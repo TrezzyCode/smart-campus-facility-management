@@ -187,6 +187,7 @@ class CampusAnnouncement {
     required this.message,
     required this.priority,
     required this.publishedAt,
+    required this.updatedAt,
   });
 
   factory CampusAnnouncement.fromJson(Map<String, dynamic> json) =>
@@ -196,6 +197,7 @@ class CampusAnnouncement {
         message: json['message'] as String,
         priority: json['priority'] as String,
         publishedAt: DateTime.parse(json['published_at'] as String).toLocal(),
+        updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
       );
 
   final String id;
@@ -203,6 +205,7 @@ class CampusAnnouncement {
   final String message;
   final String priority;
   final DateTime publishedAt;
+  final DateTime updatedAt;
 
   bool get isImportant => priority == 'important' || priority == 'urgent';
 }
@@ -423,7 +426,7 @@ class CampusServiceRepository {
     try {
       final rows = await _client
           .from('announcements')
-          .select('id,title,message,priority,published_at')
+          .select('id,title,message,priority,published_at,updated_at')
           .eq('is_active', true)
           .order('published_at', ascending: false);
       return (rows as List<dynamic>)
@@ -435,6 +438,17 @@ class CampusServiceRepository {
       throw CampusServiceFailure(_messageFor(error));
     }
   }
+
+  Stream<List<CampusAnnouncement>> watchAnnouncements() => _client
+      .from('announcements')
+      .stream(primaryKey: ['id'])
+      .eq('is_active', true)
+      .order('published_at', ascending: false)
+      .map(
+        (rows) => rows
+            .map((row) => CampusAnnouncement.fromJson(row))
+            .toList(growable: false),
+      );
 
   Future<List<CampusAnnouncement>> unreadAnnouncements() async {
     try {
@@ -462,6 +476,38 @@ class CampusServiceRepository {
           'announcement_message': message.trim(),
           'announcement_priority': priority,
         },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> updateAnnouncement({
+    required String id,
+    required String title,
+    required String message,
+    required String priority,
+  }) async {
+    try {
+      await _client.rpc<Object?>(
+        'update_announcement',
+        params: {
+          'target_announcement_id': id,
+          'announcement_title': title.trim(),
+          'announcement_message': message.trim(),
+          'announcement_priority': priority,
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> deleteAnnouncement(String id) async {
+    try {
+      await _client.rpc<Object?>(
+        'delete_announcement',
+        params: {'target_announcement_id': id},
       );
     } on PostgrestException catch (error) {
       throw CampusServiceFailure(_messageFor(error));
