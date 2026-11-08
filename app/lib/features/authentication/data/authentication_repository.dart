@@ -150,6 +150,22 @@ class AuthenticationRepository {
     }
   }
 
+  Future<void> updateSignedInPassword(String password) async {
+    if (_client.auth.currentUser == null) {
+      throw const CampusAuthFailure('Sign in to change your password.');
+    }
+    if (password.length < 8) {
+      throw const CampusAuthFailure(
+        'Use at least 8 characters for the new password.',
+      );
+    }
+    try {
+      await _client.auth.updateUser(UserAttributes(password: password));
+    } on AuthException catch (error) {
+      throw CampusAuthFailure(_friendlyAuthMessage(error));
+    }
+  }
+
   Future<void> signOut() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.remove(_sessionOnlyKey);
