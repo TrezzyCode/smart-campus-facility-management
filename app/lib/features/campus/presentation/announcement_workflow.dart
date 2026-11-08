@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -191,17 +193,18 @@ class _CampusAnnouncementsWorkflowState
   }
 }
 
-class StudentAnnouncementHomePanel extends ConsumerStatefulWidget {
-  const StudentAnnouncementHomePanel({super.key});
+class StudentCampusHero extends ConsumerStatefulWidget {
+  const StudentCampusHero({super.key, required this.profileName});
+
+  final String profileName;
 
   @override
-  ConsumerState<StudentAnnouncementHomePanel> createState() =>
-      _StudentAnnouncementHomePanelState();
+  ConsumerState<StudentCampusHero> createState() => _StudentCampusHeroState();
 }
 
-class _StudentAnnouncementHomePanelState
-    extends ConsumerState<StudentAnnouncementHomePanel> {
+class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
   List<CampusAnnouncement> _unread = const [];
+  CampusAnnouncement? _latest;
   bool _presented = false;
 
   @override
@@ -212,14 +215,147 @@ class _StudentAnnouncementHomePanelState
 
   @override
   Widget build(BuildContext context) {
-    if (_unread.isEmpty) return const SizedBox.shrink();
-    final announcement = _unread.first;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppPrimitives.space5),
-      child: _AnnouncementCard(
-        announcement: announcement,
-        unreadCount: _unread.length,
-        onTap: () => _showAnnouncement(announcement),
+    final announcement = _latest;
+    final isAnnouncement = announcement != null;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final greetingName = widget.profileName.trim().isEmpty
+        ? 'Student'
+        : widget.profileName.trim();
+    return Semantics(
+      button: isAnnouncement,
+      label: isAnnouncement
+          ? 'Campus announcement: ${announcement.title}'
+          : 'Greeting for $greetingName',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: isAnnouncement ? () => _showAnnouncement(announcement) : null,
+          borderRadius: BorderRadius.circular(28),
+          child: Ink(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: dark
+                    ? const [
+                        Color(0xFF081422),
+                        Color(0xFF183652),
+                        Color(0xFF4D6F91),
+                      ]
+                    : const [
+                        Color(0xFF10233A),
+                        Color(0xFF4E7098),
+                        Color(0xFF95BCE9),
+                      ],
+              ),
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Icon(
+                    isAnnouncement
+                        ? Icons.campaign_rounded
+                        : Icons.wb_sunny_outlined,
+                    color: Colors.white.withValues(alpha: 0.22),
+                    size: 34,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isAnnouncement
+                                  ? '${announcement.priority.toUpperCase()} CAMPUS UPDATE'
+                                  : 'SMART CAMPUS',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: Colors.white70,
+                                    letterSpacing: 1.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                          ),
+                          if (_unread.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.17),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '${_unread.length} NEW',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        isAnnouncement
+                            ? announcement.title
+                            : 'Hi $greetingName,\nhave a nice day at campus!',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              height: 1.12,
+                              letterSpacing: -0.5,
+                            ),
+                      ),
+                      const SizedBox(height: 9),
+                      Text(
+                        isAnnouncement ? announcement.message : 'Your bookings, schedule, and campus services are ready.',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.86),
+                          height: 1.45,
+                        ),
+                      ),
+                      if (isAnnouncement) ...[
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.touch_app_outlined,
+                              color: Colors.white70,
+                              size: 17,
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              'Tap to read the full announcement',
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -228,12 +364,20 @@ class _StudentAnnouncementHomePanelState
     final repository = ref.read(campusServiceRepositoryProvider);
     if (repository == null) return;
     try {
-      final values = await repository.unreadAnnouncements();
+      final values = await Future.wait([
+        repository.unreadAnnouncements(),
+        repository.announcements(),
+      ]);
       if (!mounted) return;
-      setState(() => _unread = values);
-      if (values.isNotEmpty && !_presented) {
+      final unread = values[0];
+      final all = values[1];
+      setState(() {
+        _unread = unread;
+        _latest = unread.isNotEmpty ? unread.first : all.firstOrNull;
+      });
+      if (unread.isNotEmpty && !_presented) {
         _presented = true;
-        await _showAnnouncement(values.first);
+        await _showAnnouncement(unread.first);
       }
     } on CampusServiceFailure {
       // The service card remains available after Migration 5 is installed.
@@ -242,31 +386,35 @@ class _StudentAnnouncementHomePanelState
 
   Future<void> _showAnnouncement(CampusAnnouncement announcement) async {
     if (!mounted) return;
-    final colors = Theme.of(context).colorScheme;
-    await showDialog<void>(
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    await showGeneralDialog<void>(
       context: context,
+      barrierLabel: 'Campus announcement',
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        icon: CircleAvatar(
-          backgroundColor: announcement.isImportant
-              ? colors.errorContainer
-              : colors.primaryContainer,
-          child: Icon(
-            Icons.campaign_rounded,
-            color: announcement.isImportant
-                ? colors.onErrorContainer
-                : colors.onPrimaryContainer,
-          ),
-        ),
-        title: Text(announcement.title, textAlign: TextAlign.center),
-        content: SingleChildScrollView(child: Text(announcement.message)),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Got it'),
-          ),
-        ],
+      barrierColor: Colors.black.withValues(alpha: 0.58),
+      transitionDuration: reduceMotion
+          ? const Duration(milliseconds: 100)
+          : const Duration(milliseconds: 240),
+      pageBuilder: (dialogContext, _, _) => _AnnouncementModal(
+        announcement: announcement,
+        onDone: () => Navigator.of(dialogContext).pop(),
       ),
+      transitionBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: reduceMotion
+              ? child
+              : ScaleTransition(
+                  scale: Tween<double>(begin: 0.965, end: 1).animate(curved),
+                  child: child,
+                ),
+        );
+      },
     );
     final repository = ref.read(campusServiceRepositoryProvider);
     try {
@@ -281,16 +429,163 @@ class _StudentAnnouncementHomePanelState
   }
 }
 
-class _AnnouncementCard extends StatelessWidget {
-  const _AnnouncementCard({
-    required this.announcement,
-    this.unreadCount,
-    this.onTap,
-  });
+class _AnnouncementModal extends StatelessWidget {
+  const _AnnouncementModal({required this.announcement, required this.onDone});
 
   final CampusAnnouncement announcement;
-  final int? unreadCount;
-  final VoidCallback? onTap;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final urgent = announcement.priority == 'urgent';
+    final accent = urgent ? colors.error : colors.primary;
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 620),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                child: Material(
+                  color: colors.surface.withValues(alpha: dark ? 0.92 : 0.90),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: colors.outlineVariant.withValues(alpha: 0.62),
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: dark ? 0.44 : 0.18,
+                          ),
+                          blurRadius: 42,
+                          offset: const Offset(0, 18),
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 50,
+                                height: 50,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Icon(
+                                  Icons.campaign_rounded,
+                                  color: accent,
+                                ),
+                              ),
+                              const SizedBox(width: 13),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'CAMPUS ANNOUNCEMENT',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                            letterSpacing: 1.25,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 9,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        announcement.priority.toUpperCase(),
+                                        style: TextStyle(
+                                          color: accent,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 22),
+                          Text(
+                            announcement.title,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.15,
+                                  letterSpacing: -0.4,
+                                ),
+                          ),
+                          const SizedBox(height: 12),
+                          Flexible(
+                            child: SingleChildScrollView(
+                              child: Text(
+                                announcement.message,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                      height: 1.55,
+                                    ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            'Published ${_announcementDate(announcement.publishedAt)}',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                          const SizedBox(height: 18),
+                          SizedBox(
+                            height: 52,
+                            child: FilledButton(
+                              onPressed: onDone,
+                              child: const Text('Mark as read'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AnnouncementCard extends StatelessWidget {
+  const _AnnouncementCard({required this.announcement});
+
+  final CampusAnnouncement announcement;
 
   @override
   Widget build(BuildContext context) {
@@ -300,57 +595,51 @@ class _AnnouncementCard extends StatelessWidget {
         : colors.primary;
     return Card(
       margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.all(AppPrimitives.space4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                backgroundColor: accent.withValues(alpha: 0.12),
-                child: Icon(Icons.campaign_outlined, color: accent),
-              ),
-              const SizedBox(width: AppPrimitives.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            announcement.title,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppPrimitives.space4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              backgroundColor: accent.withValues(alpha: 0.12),
+              child: Icon(Icons.campaign_outlined, color: accent),
+            ),
+            const SizedBox(width: AppPrimitives.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          announcement.title,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
-                        if (unreadCount != null)
-                          Badge(label: Text('$unreadCount')),
-                      ],
-                    ),
-                    const SizedBox(height: AppPrimitives.space1),
-                    Text(
-                      announcement.message,
-                      maxLines: onTap == null ? 4 : 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: AppPrimitives.space2),
-                    Text(
-                      '${announcement.priority.toUpperCase()} · ${_announcementDate(announcement.publishedAt)}',
-                      style: TextStyle(
-                        color: accent,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: AppPrimitives.space1),
+                  Text(
+                    announcement.message,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: AppPrimitives.space2),
+                  Text(
+                    '${announcement.priority.toUpperCase()} · ${_announcementDate(announcement.publishedAt)}',
+                    style: TextStyle(
+                      color: accent,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
