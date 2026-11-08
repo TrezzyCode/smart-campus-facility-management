@@ -1329,14 +1329,24 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
                 _scannerActive ? 'Close camera scanner' : 'Open camera scanner',
               ),
             ),
+            const SizedBox(height: 24),
+            Text(
+              'Enter your attendance code',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Enter the 6-digit code shared by your staff member.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
             const SizedBox(height: 18),
-            const _SectionHeading('Or enter a code', trailing: '6 DIGITS'),
-            _textField(
-              'Session code',
-              hint: 'Enter the six-digit code',
-              keyboard: TextInputType.number,
-              digitsOnly: true,
-              maxLength: 6,
+            _AttendanceCodePad(
+              code: _valueFor('Session code'),
+              onDigit: _appendAttendanceDigit,
+              onBackspace: _removeAttendanceDigit,
             ),
             const SizedBox(height: 14),
             _PrimaryAction(
@@ -1733,6 +1743,20 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
     });
   }
 
+  void _appendAttendanceDigit(String digit) {
+    final controller = _controllerFor('Session code');
+    if (controller.text.length >= 6) return;
+    controller.text = '${controller.text}$digit';
+    setState(() {});
+  }
+
+  void _removeAttendanceDigit() {
+    final controller = _controllerFor('Session code');
+    if (controller.text.isEmpty) return;
+    controller.text = controller.text.substring(0, controller.text.length - 1);
+    setState(() {});
+  }
+
   String _formatCountdown(int seconds) =>
       '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 
@@ -1892,6 +1916,125 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   void _showMessage(String message) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
+}
+
+class _AttendanceCodePad extends StatelessWidget {
+  const _AttendanceCodePad({
+    required this.code,
+    required this.onDigit,
+    required this.onBackspace,
+  });
+
+  final String code;
+  final ValueChanged<String> onDigit;
+  final VoidCallback onBackspace;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: '${code.length} of 6 attendance code digits entered',
+      child: Column(
+        children: [
+          Row(
+            children: List.generate(6, (index) {
+              final entered = index < code.length;
+              final active = index == code.length;
+              return Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  height: 54,
+                  margin: EdgeInsets.only(right: index == 5 ? 0 : 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: entered
+                        ? colors.primaryContainer
+                        : colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: entered || active
+                          ? colors.primary
+                          : colors.outlineVariant,
+                      width: active ? 2 : 1,
+                    ),
+                  ),
+                  child: Text(
+                    entered ? '•' : '',
+                    style: TextStyle(
+                      color: colors.onPrimaryContainer,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 18),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisExtent: 58,
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 8,
+              ),
+              itemCount: 12,
+              itemBuilder: (context, index) {
+                if (index == 9) return const SizedBox.shrink();
+                if (index == 11) {
+                  return IconButton(
+                    tooltip: 'Delete last digit',
+                    onPressed: code.isEmpty ? null : onBackspace,
+                    icon: const Icon(Icons.backspace_outlined),
+                  );
+                }
+                final digit = index == 10 ? '0' : '${index + 1}';
+                return _AttendanceNumberKey(
+                  digit: digit,
+                  enabled: code.length < 6,
+                  onPressed: () => onDigit(digit),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AttendanceNumberKey extends StatelessWidget {
+  const _AttendanceNumberKey({
+    required this.digit,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final String digit;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Enter $digit',
+    child: TextButton(
+      onPressed: enabled ? onPressed : null,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(58, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      child: Text(
+        digit,
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
 }
 
 class _TiltScheduleCard extends StatefulWidget {

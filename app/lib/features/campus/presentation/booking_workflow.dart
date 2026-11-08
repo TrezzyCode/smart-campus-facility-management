@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/adaptive_time_picker.dart';
 import '../../../core/widgets/interactive_surface.dart';
 import '../data/campus_service_repository.dart';
 
@@ -434,7 +435,7 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _pickTime,
                     icon: const Icon(Icons.schedule_outlined),
-                    label: Text(_time.format(context)),
+                    label: Text(formatTime12h(_time)),
                   ),
                 ),
               ],
@@ -531,7 +532,7 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
   }
 
   Future<void> _pickTime() async {
-    final value = await showTimePicker(
+    final value = await showAdaptiveCampusTimePicker(
       context: context,
       initialTime: _time,
       helpText: 'Select a time between 8:00 AM and 8:00 PM',
@@ -629,7 +630,7 @@ class _BookingSheetState extends State<_BookingSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _submitting ? null : _pickTime,
                     icon: const Icon(Icons.schedule_outlined),
-                    label: Text(_time.format(context)),
+                    label: Text(formatTime12h(_time)),
                   ),
                 ),
               ],
@@ -682,7 +683,7 @@ class _BookingSheetState extends State<_BookingSheet> {
   }
 
   Future<void> _pickTime() async {
-    final selected = await showTimePicker(
+    final selected = await showAdaptiveCampusTimePicker(
       context: context,
       initialTime: _time,
       helpText: 'Select a time between 8:00 AM and 8:00 PM',
@@ -973,7 +974,7 @@ String _formatDate(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 
 String _formatTime(DateTime value) =>
-    '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+    formatTime12h(TimeOfDay.fromDateTime(value));
 
 String _formatDateTime(DateTime value) =>
     '${_formatDate(value)} ${_formatTime(value)}';

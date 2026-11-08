@@ -29,6 +29,8 @@ Then run:
 
 Migration 3 adds the Monday–Sunday class schedule, links attendance sessions to the same room catalogue, and creates the avatar storage bucket and policies. Run it before testing Schedule, the new attendance setup, or profile photos.
 
+Finally, run `supabase/migrations/202611080004_booking_local_time.sql`. It stores booking input as campus-local date plus 24-hour `HH:mm`, preventing the device timezone from moving an otherwise valid 8:00 AM–8:00 PM booking outside opening hours.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.

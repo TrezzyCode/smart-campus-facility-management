@@ -108,8 +108,16 @@ class CampusSchedule {
   final String endsAt;
 
   String get timeLabel =>
-      '${startsAt.substring(0, 5)}–${endsAt.substring(0, 5)}';
+      '${_formatStoredTime(startsAt)}–${_formatStoredTime(endsAt)}';
   String get locationLabel => '$block · $roomCode · $roomName';
+}
+
+String _formatStoredTime(String value) {
+  final parts = value.split(':');
+  final hour24 = int.tryParse(parts.first) ?? 0;
+  final minute = parts.length > 1 ? parts[1].padLeft(2, '0') : '00';
+  final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+  return '$hour12:$minute ${hour24 < 12 ? 'AM' : 'PM'}';
 }
 
 class AttendanceSessionResult {
@@ -202,11 +210,12 @@ class CampusServiceRepository {
   }) async {
     try {
       await _client.rpc<Object?>(
-        'create_room_booking',
+        'create_room_booking_local',
         params: {
           'target_room_id': roomId,
-          'requested_start': startsAt.toUtc().toIso8601String(),
-          'requested_end': endsAt.toUtc().toIso8601String(),
+          'booking_date': _dateForDatabase(startsAt),
+          'start_time': _timeForDatabase(startsAt),
+          'end_time': _timeForDatabase(endsAt),
         },
       );
     } on PostgrestException catch (error) {
@@ -395,4 +404,13 @@ final campusServiceRepositoryProvider = Provider<CampusServiceRepository?>((
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : CampusServiceRepository(client);
 });
+
+String _dateForDatabase(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-'
+    '${value.month.toString().padLeft(2, '0')}-'
+    '${value.day.toString().padLeft(2, '0')}';
+
+String _timeForDatabase(DateTime value) =>
+    '${value.hour.toString().padLeft(2, '0')}:'
+    '${value.minute.toString().padLeft(2, '0')}';
 

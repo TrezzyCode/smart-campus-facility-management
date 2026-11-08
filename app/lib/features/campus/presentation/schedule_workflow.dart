@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/adaptive_time_picker.dart';
 import '../../../core/widgets/interactive_surface.dart';
 import '../data/campus_service_repository.dart';
 
@@ -347,7 +348,7 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
                 child: OutlinedButton.icon(
                   onPressed: _saving ? null : () => _pickTime(true),
                   icon: const Icon(Icons.schedule_outlined),
-                  label: Text('Start ${_start.format(context)}'),
+                  label: Text('Start ${formatTime12h(_start)}'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -355,7 +356,7 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
                 child: OutlinedButton.icon(
                   onPressed: _saving ? null : () => _pickTime(false),
                   icon: const Icon(Icons.schedule_outlined),
-                  label: Text('End ${_end.format(context)}'),
+                  label: Text('End ${formatTime12h(_end)}'),
                 ),
               ),
             ],
@@ -379,9 +380,10 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
   );
 
   Future<void> _pickTime(bool start) async {
-    final value = await showTimePicker(
+    final value = await showAdaptiveCampusTimePicker(
       context: context,
       initialTime: start ? _start : _end,
+      helpText: start ? 'Select class start time' : 'Select class end time',
     );
     if (value != null) setState(() => start ? _start = value : _end = value);
   }
@@ -421,6 +423,5 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
   }
 }
 
-String _sqlTime(TimeOfDay value) =>
-    '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}:00';
+String _sqlTime(TimeOfDay value) => '${formatTime24h(value)}:00';
 
