@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../authentication/application/authentication_providers.dart';
 import '../../authentication/data/authentication_repository.dart';
 import '../../authentication/domain/campus_profile.dart';
@@ -17,6 +18,7 @@ import '../data/campus_service_repository.dart';
 import 'account_workflow.dart';
 import 'announcement_workflow.dart';
 import 'booking_workflow.dart';
+import 'maintenance_workflow.dart';
 import 'schedule_workflow.dart';
 
 enum CampusRole { student, staff }
@@ -664,16 +666,6 @@ class _RoleHome extends StatelessWidget {
             );
           },
         ),
-        const _SectionHeading('Coming up', trailing: 'VIEW SCHEDULE'),
-        _InfoCard(
-          icon: isStudent
-              ? Icons.calendar_month_outlined
-              : Icons.pending_actions_outlined,
-          title: isStudent ? 'No classes added yet' : 'Requests are up to date',
-          body: isStudent
-              ? 'Your upcoming campus events and schedules will show here.'
-              : 'New bookings and maintenance requests will appear here.',
-        ),
       ],
     );
   }
@@ -1238,6 +1230,12 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       case 'attendance':
         if (isStudent) {
           return [
+            OutlinedButton.icon(
+              onPressed: _showAttendanceToday,
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('Attendance today'),
+            ),
+            const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(26),
               child: SizedBox(
@@ -1432,10 +1430,6 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
                 prefixIcon: Icon(Icons.schedule_outlined),
               ),
               items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('Ad-hoc session (no class)'),
-                ),
                 ..._attendanceSchedules
                     .where((item) => item.roomId == _attendanceRoomId)
                     .map(
@@ -1454,7 +1448,10 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
             label: _attendanceCode == null
                 ? 'Generate code'
                 : 'Generate new code',
-            onPressed: _attendanceRoomId == null || _attendanceOptionsLoading
+            onPressed:
+                _attendanceRoomId == null ||
+                    _attendanceScheduleId == null ||
+                    _attendanceOptionsLoading
                 ? null
                 : _generateAttendanceCode,
           ),
@@ -1463,7 +1460,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
             const _InfoCard(
               icon: Icons.qr_code_2_rounded,
               title: 'No active attendance session',
-              body: 'Select the location and schedule before sharing a code with students.',
+              body: 'Select a scheduled class before sharing a code with its enrolled students.',
             ),
           ] else ...[
             const SizedBox(height: 16),
@@ -1530,67 +1527,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
           ],
         ];
       case 'maintenance':
-        if (!isStudent) {
-          return [
-            const _SectionHeading('Open requests', trailing: '3 ACTIVE'),
-            _ChoiceTile(
-              title: 'Projector not responding',
-              subtitle: 'Lecture Hall B · Submitted 09:12',
-              icon: Icons.build_outlined,
-              selected: _choice == '1',
-              onTap: () => setState(() => _choice = '1'),
-            ),
-            _ChoiceTile(
-              title: 'Air conditioning issue',
-              subtitle: 'Innovation Hub 204 · Submitted yesterday',
-              icon: Icons.ac_unit_outlined,
-              selected: _choice == '2',
-              onTap: () => setState(() => _choice = '2'),
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              decoration: const InputDecoration(labelText: 'Update status'),
-              items: const [
-                DropdownMenuItem(
-                  value: 'assigned',
-                  child: Text('Assigned to technician'),
-                ),
-                DropdownMenuItem(value: 'progress', child: Text('In progress')),
-                DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
-              ],
-              onChanged: (value) => _choice = value,
-            ),
-            const SizedBox(height: 14),
-            _PrimaryAction(
-              label: 'Save request update',
-              onPressed: _choice == null ? null : _submit,
-            ),
-          ];
-        }
-        return [
-          _textField('Location', hint: 'Building and room'),
-          const SizedBox(height: 12),
-          _textField(
-            'What needs attention?',
-            hint: 'Describe the issue so the campus team can help.',
-            maxLines: 4,
-          ),
-          const SizedBox(height: 14),
-          const _ChoiceTile(
-            title: 'Add a photo',
-            subtitle: 'Optional · Helps us understand the issue',
-            icon: Icons.add_a_photo_outlined,
-          ),
-          const SizedBox(height: 14),
-          _PrimaryAction(
-            label: 'Send maintenance report',
-            onPressed:
-                _valueFor('Location').trim().isEmpty ||
-                    _valueFor('What needs attention?').trim().isEmpty
-                ? null
-                : _submit,
-          ),
-        ];
+        return [CampusMaintenanceWorkflow(isStaff: !isStudent)];
       case 'schedule':
         return [CampusScheduleWorkflow(isStaff: !isStudent)];
       case 'announcements':
@@ -1782,7 +1719,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   }
 
   Future<void> _generateAttendanceCode() async {
-    if (_attendanceRoomId == null) return;
+    if (_attendanceRoomId == null || _attendanceScheduleId == null) return;
     final repository = ref.read(campusServiceRepositoryProvider);
     if (repository == null) {
       _showMessage('Supabase is not configured for this run.');
@@ -1822,6 +1759,53 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       }
     });
     _showMessage('Attendance code generated for $_attendanceLocation.');
+  }
+
+  Future<void> _showAttendanceToday() async {
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) return;
+    try {
+      final items = await repository.attendanceToday();
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (context) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Attendance today',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 14),
+              if (items.isEmpty)
+                const _InfoCard(
+                  icon: Icons.event_available_outlined,
+                  title: 'No classes today',
+                  body: 'There are no enrolled classes scheduled for today.',
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) =>
+                        _AttendanceTodayTile(item: items[index]),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    } on CampusServiceFailure catch (error) {
+      if (mounted) _showMessage(error.message);
+    }
   }
 
   Future<void> _refreshAttendanceCode() => _generateAttendanceCode();
@@ -2023,6 +2007,41 @@ class _AttendanceNumberKey extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _AttendanceTodayTile extends StatelessWidget {
+  const _AttendanceTodayTile({required this.item});
+
+  final AttendanceTodayItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final color = item.attended ? context.appTokens.positive : colors.error;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: color.withValues(alpha: 0.12),
+          child: Icon(
+            item.attended ? Icons.check_rounded : Icons.close_rounded,
+            color: color,
+          ),
+        ),
+        title: Text(item.title),
+        subtitle: Text('${item.timeLabel}\n${item.locationLabel}'),
+        isThreeLine: true,
+        trailing: Text(
+          item.attended ? 'ATTENDED' : 'NOT TAKEN',
+          style: TextStyle(
+            color: color,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _TiltScheduleCard extends StatefulWidget {
