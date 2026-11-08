@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -129,6 +131,90 @@ class CampusSchedule {
   String get timeLabel =>
       '${_formatStoredTime(startsAt)}–${_formatStoredTime(endsAt)}';
   String get locationLabel => '$block · $roomCode · $roomName';
+}
+
+class CampusStudent {
+  const CampusStudent({
+    required this.id,
+    required this.email,
+    required this.fullName,
+  });
+
+  factory CampusStudent.fromJson(Map<String, dynamic> json) => CampusStudent(
+    id: json['id'] as String,
+    email: json['email'] as String,
+    fullName: json['full_name'] as String,
+  );
+
+  final String id;
+  final String email;
+  final String fullName;
+}
+
+class AttendanceTodayItem {
+  const AttendanceTodayItem({
+    required this.scheduleId,
+    required this.title,
+    required this.roomCode,
+    required this.roomName,
+    required this.block,
+    required this.startsAt,
+    required this.endsAt,
+    required this.attended,
+  });
+
+  factory AttendanceTodayItem.fromJson(Map<String, dynamic> json) =>
+      AttendanceTodayItem(
+        scheduleId: json['schedule_id'] as String,
+        title: json['title'] as String,
+        roomCode: json['room_code'] as String,
+        roomName: json['room_name'] as String,
+        block: json['block'] as String,
+        startsAt: json['starts_at'] as String,
+        endsAt: json['ends_at'] as String,
+        attended: json['attended'] as bool,
+      );
+
+  final String scheduleId;
+  final String title;
+  final String roomCode;
+  final String roomName;
+  final String block;
+  final String startsAt;
+  final String endsAt;
+  final bool attended;
+
+  String get timeLabel =>
+      '${_formatStoredTime(startsAt)}–${_formatStoredTime(endsAt)}';
+  String get locationLabel => '$block · $roomCode · $roomName';
+}
+
+class MaintenanceRequestItem {
+  const MaintenanceRequestItem({
+    required this.id,
+    required this.location,
+    required this.description,
+    required this.photoPath,
+    required this.status,
+    required this.createdAt,
+  });
+
+  factory MaintenanceRequestItem.fromJson(Map<String, dynamic> json) =>
+      MaintenanceRequestItem(
+        id: json['id'] as String,
+        location: json['location'] as String,
+        description: json['description'] as String,
+        photoPath: json['photo_path'] as String?,
+        status: json['status'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      );
+
+  final String id;
+  final String location;
+  final String description;
+  final String? photoPath;
+  final String status;
+  final DateTime createdAt;
 }
 
 String _formatStoredTime(String value) {
@@ -344,26 +430,149 @@ class CampusServiceRepository {
     }
   }
 
+  Future<List<CampusStudent>> students() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>('list_active_students');
+      return rows
+          .map((row) => CampusStudent.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
   Future<void> createSchedule({
     required String title,
     required String roomId,
     required int weekday,
     required String startsAt,
     required String endsAt,
+    required List<String> studentIds,
   }) async {
     try {
       await _client.rpc<Object?>(
-        'create_class_schedule',
+        'create_class_schedule_with_students',
         params: {
           'class_title': title.trim(),
           'target_room_id': roomId,
           'class_weekday': weekday,
           'class_start': startsAt,
           'class_end': endsAt,
+          'student_ids': studentIds,
         },
       );
     } on PostgrestException catch (error) {
       throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<List<AttendanceTodayItem>> attendanceToday() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>('get_attendance_today');
+      return rows
+          .map(
+            (row) => AttendanceTodayItem.fromJson(row as Map<String, dynamic>),
+          )
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<String> uploadMaintenancePhoto({
+    required Uint8List bytes,
+    required String extension,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw const CampusServiceFailure('Sign in to upload a photo.');
+    }
+    if (bytes.length > 5 * 1024 * 1024) {
+      throw const CampusServiceFailure('Choose an image smaller than 5 MB.');
+    }
+    final normalized = switch (extension.toLowerCase()) {
+      'png' => 'png',
+      'webp' => 'webp',
+      _ => 'jpg',
+    };
+    final contentType = normalized == 'png'
+        ? 'image/png'
+        : normalized == 'webp'
+        ? 'image/webp'
+        : 'image/jpeg';
+    final path = '$userId/${DateTime.now().microsecondsSinceEpoch}.$normalized';
+    try {
+      await _client.storage
+          .from('maintenance-photos')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: contentType),
+          );
+      return path;
+    } on StorageException catch (error) {
+      throw CampusServiceFailure(error.message);
+    }
+  }
+
+  Future<void> createMaintenanceRequest({
+    required String location,
+    required String description,
+    String? photoPath,
+  }) async {
+    try {
+      await _client.rpc<Object?>(
+        'create_maintenance_request',
+        params: {
+          'request_location': location.trim(),
+          'request_description': description.trim(),
+          'request_photo_path': photoPath,
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<List<MaintenanceRequestItem>> maintenanceRequests() async {
+    try {
+      final rows = await _client
+          .from('maintenance_requests')
+          .select('id,location,description,photo_path,status,created_at')
+          .order('created_at', ascending: false);
+      return (rows as List<dynamic>)
+          .map(
+            (row) =>
+                MaintenanceRequestItem.fromJson(row as Map<String, dynamic>),
+          )
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> updateMaintenanceStatus({
+    required String id,
+    required String status,
+  }) async {
+    try {
+      await _client.rpc<Object?>(
+        'update_maintenance_request_status',
+        params: {'target_request_id': id, 'next_status': status},
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<String?> maintenancePhotoUrl(String? path) async {
+    if (path == null || path.isEmpty) return null;
+    try {
+      return await _client.storage
+          .from('maintenance-photos')
+          .createSignedUrl(path, 3600);
+    } on StorageException {
+      return null;
     }
   }
 
@@ -546,8 +755,12 @@ class CampusServiceRepository {
       return 'The device network address is unavailable. Reconnect and try again.';
     }
     if (message.contains('duplicate key') ||
-        message.contains('already checked')) {
+        message.contains('already checked') ||
+        message.contains('already recorded')) {
       return 'Attendance has already been recorded for this session.';
+    }
+    if (message.contains('not enrolled')) {
+      return 'This class is not assigned to your student account.';
     }
     if (message.contains('schedule belongs to another room')) {
       return 'Choose a schedule that uses the selected room.';
