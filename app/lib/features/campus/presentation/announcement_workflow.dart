@@ -27,6 +27,7 @@ class _CampusAnnouncementsWorkflowState
   String? _error;
   List<CampusAnnouncement> _announcements = const [];
   StreamSubscription<List<CampusAnnouncement>>? _announcementSubscription;
+  bool _editorOpen = false;
 
   @override
   void initState() {
@@ -223,108 +224,22 @@ class _CampusAnnouncementsWorkflowState
   }
 
   Future<void> _editAnnouncement(CampusAnnouncement announcement) async {
-    final title = TextEditingController(text: announcement.title);
-    final message = TextEditingController(text: announcement.message);
-    var priority = announcement.priority;
-    final result =
-        await showModalBottomSheet<
-          ({String title, String message, String priority})
-        >(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: (sheetContext) => StatefulBuilder(
-            builder: (context, setSheetState) => Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                8,
-                20,
-                20 + MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Edit announcement',
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 18),
-                    TextField(
-                      controller: title,
-                      maxLength: 120,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Title'),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: message,
-                      minLines: 3,
-                      maxLines: 6,
-                      maxLength: 1200,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Message'),
-                    ),
-                    const SizedBox(height: 10),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'normal', label: Text('Normal')),
-                        ButtonSegment(
-                          value: 'important',
-                          label: Text('Important'),
-                        ),
-                        ButtonSegment(value: 'urgent', label: Text('Urgent')),
-                      ],
-                      selected: {priority},
-                      onSelectionChanged: (value) =>
-                          setSheetState(() => priority = value.first),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton(
-                        onPressed: () {
-                          if (title.text.trim().length < 3 ||
-                              message.text.trim().length < 3) {
-                            ScaffoldMessenger.of(sheetContext).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Enter a valid title and message.',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-                          Navigator.of(sheetContext).pop((
-                            title: title.text,
-                            message: message.text,
-                            priority: priority,
-                          ));
-                        },
-                        child: const Text('Save changes'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-    title.dispose();
-    message.dispose();
+    if (_editorOpen) return;
+    _editorOpen = true;
+    ({String title, String message, String priority})? result;
+    try {
+      result =
+          await showModalBottomSheet<
+            ({String title, String message, String priority})
+          >(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (_) => _EditAnnouncementSheet(announcement: announcement),
+          );
+    } finally {
+      _editorOpen = false;
+    }
     if (result == null || !mounted) return;
     final repository = ref.read(campusServiceRepositoryProvider);
     try {
@@ -385,6 +300,127 @@ class _CampusAnnouncementsWorkflowState
             .showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
+  }
+}
+
+class _EditAnnouncementSheet extends StatefulWidget {
+  const _EditAnnouncementSheet({required this.announcement});
+
+  final CampusAnnouncement announcement;
+
+  @override
+  State<_EditAnnouncementSheet> createState() => _EditAnnouncementSheetState();
+}
+
+class _EditAnnouncementSheetState extends State<_EditAnnouncementSheet> {
+  late final TextEditingController _title;
+  late final TextEditingController _message;
+  late String _priority;
+  String? _validationMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _title = TextEditingController(text: widget.announcement.title);
+    _message = TextEditingController(text: widget.announcement.message);
+    _priority = widget.announcement.priority;
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _message.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      8,
+      20,
+      20 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 5,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Edit announcement',
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            controller: _title,
+            maxLength: 120,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Title'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _message,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1200,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Message'),
+          ),
+          const SizedBox(height: 10),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'normal', label: Text('Normal')),
+              ButtonSegment(value: 'important', label: Text('Important')),
+              ButtonSegment(value: 'urgent', label: Text('Urgent')),
+            ],
+            selected: {_priority},
+            onSelectionChanged: (value) => setState(() {
+              _priority = value.first;
+              _validationMessage = null;
+            }),
+          ),
+          if (_validationMessage != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _validationMessage!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: _submit,
+              child: const Text('Save changes'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  void _submit() {
+    if (_title.text.trim().length < 3 || _message.text.trim().length < 3) {
+      setState(() {
+        _validationMessage = 'Enter a valid title and message.';
+      });
+      return;
+    }
+    Navigator.of(context)
+        .pop((title: _title.text, message: _message.text, priority: _priority));
   }
 }
 
