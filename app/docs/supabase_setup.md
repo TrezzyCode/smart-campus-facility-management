@@ -37,6 +37,8 @@ Then run `supabase/migrations/202611080006_booking_availability_local.sql`. It m
 
 Finally, run `supabase/migrations/202611090007_announcement_management_realtime.sql`. It adds staff edit/delete controls and enables realtime announcement changes across signed-in devices.
 
+Run `supabase/migrations/202611090008_course_enrollment_attendance_maintenance.sql` after Migration 7. It adds class enrolment, student-only schedules, one attendance record per class/day, Attendance Today, and maintenance requests with photo storage.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
