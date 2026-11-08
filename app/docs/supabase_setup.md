@@ -44,7 +44,20 @@ Run:
 flutter run --dart-define-from-file=config/app_config.local.json
 ```
 
-Without this file, the app intentionally starts without initializing Supabase so the existing UI prototype remains usable during setup.
+For Android Studio, open **Run > Edit Configurations** and add this to
+**Additional run args** for the Flutter `main.dart` configuration:
+
+```text
+--dart-define-from-file=config/app_config.local.json
+```
+
+Verify the saved URL and publishable key without printing either value:
+
+```powershell
+dart run tools/verify_supabase_connection.dart
+```
+
+Without this file, the app still opens, but secure Student and Staff sign-in remains disabled and the login page explains that Supabase is not configured.
 
 ## 5. Required verification
 
@@ -55,4 +68,7 @@ Without this file, the app intentionally starts without initializing Supabase so
 - Only an admin can call `admin_set_user_access` successfully.
 - Secret keys and the database password do not appear in Git status.
 
+## 6. Demo accounts
+
+After creating the three Auth users from the Dashboard with **Auto Confirm User** enabled, run `supabase/seed.sql` in the SQL Editor. The script contains no passwords. It verifies that all profiles exist before assigning the student, staff and admin demo roles.
 

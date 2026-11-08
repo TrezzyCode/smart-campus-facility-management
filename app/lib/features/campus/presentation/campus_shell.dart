@@ -5,9 +5,14 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+
+import '../../authentication/application/authentication_providers.dart';
+import '../../authentication/data/authentication_repository.dart';
+import '../../authentication/domain/campus_profile.dart';
 
 enum CampusRole { student, staff }
 
@@ -25,7 +30,7 @@ class _AttendanceSession {
 
 _AttendanceSession? _activeAttendanceSession;
 
-class CampusShell extends StatefulWidget {
+class CampusShell extends ConsumerStatefulWidget {
   const CampusShell({
     super.key,
     required this.themeMode,
@@ -36,16 +41,25 @@ class CampusShell extends StatefulWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
-  State<CampusShell> createState() => _CampusShellState();
+  ConsumerState<CampusShell> createState() => _CampusShellState();
 }
 
-class _CampusShellState extends State<CampusShell> {
+class _CampusShellState extends ConsumerState<CampusShell> {
   int _tab = 0;
-  bool _studentSignedIn = false;
-  bool _staffSignedIn = false;
+  CampusProfile? _profile;
+  bool _restoringSession = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreSession());
+  }
 
   @override
   Widget build(BuildContext context) {
+    final repository = ref.watch(authenticationRepositoryProvider);
+    final studentSignedIn = _profile?.canUse(CampusPortal.student) ?? false;
+    final staffSignedIn = _profile?.canUse(CampusPortal.staff) ?? false;
     final pages = <Widget>[
       _HomePage(
         themeMode: widget.themeMode,
@@ -54,29 +68,51 @@ class _CampusShellState extends State<CampusShell> {
           setState(() => _tab = role == CampusRole.student ? 1 : 2);
         },
       ),
-      _studentSignedIn
+      _restoringSession
+          ? const _SessionLoadingPage()
+          : studentSignedIn
           ? _RoleHome(
               role: CampusRole.student,
+              profile: _profile!,
               themeMode: widget.themeMode,
               onThemeModeChanged: widget.onThemeModeChanged,
+              onSignOut: _signOut,
             )
           : _RoleLoginPage(
               role: CampusRole.student,
+              backendConfigured: repository != null,
               themeMode: widget.themeMode,
               onThemeModeChanged: widget.onThemeModeChanged,
-              onContinue: () => setState(() => _studentSignedIn = true),
+              onContinue: (email, password, rememberMe) => _signIn(
+                email: email,
+                password: password,
+                rememberMe: rememberMe,
+                portal: CampusPortal.student,
+              ),
+              onForgotPassword: _sendPasswordReset,
             ),
-      _staffSignedIn
+      _restoringSession
+          ? const _SessionLoadingPage()
+          : staffSignedIn
           ? _RoleHome(
               role: CampusRole.staff,
+              profile: _profile!,
               themeMode: widget.themeMode,
               onThemeModeChanged: widget.onThemeModeChanged,
+              onSignOut: _signOut,
             )
           : _RoleLoginPage(
               role: CampusRole.staff,
+              backendConfigured: repository != null,
               themeMode: widget.themeMode,
               onThemeModeChanged: widget.onThemeModeChanged,
-              onContinue: () => setState(() => _staffSignedIn = true),
+              onContinue: (email, password, rememberMe) => _signIn(
+                email: email,
+                password: password,
+                rememberMe: rememberMe,
+                portal: CampusPortal.staff,
+              ),
+              onForgotPassword: _sendPasswordReset,
             ),
     ];
 
@@ -89,6 +125,98 @@ class _CampusShellState extends State<CampusShell> {
       ),
     );
   }
+
+  Future<void> _restoreSession() async {
+    final repository = ref.read(authenticationRepositoryProvider);
+    if (repository == null) {
+      if (mounted) setState(() => _restoringSession = false);
+      return;
+    }
+
+    try {
+      final profile = await repository.restoreProfile();
+      if (!mounted) return;
+      setState(() {
+        _profile = profile;
+        _restoringSession = false;
+        if (profile != null) {
+          _tab = profile.canUse(CampusPortal.student) ? 1 : 2;
+        }
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() => _restoringSession = false);
+      _showMessage(
+        'The previous session could not be restored. Sign in again.',
+      );
+    }
+  }
+
+  Future<String?> _signIn({
+    required String email,
+    required String password,
+    required bool rememberMe,
+    required CampusPortal portal,
+  }) async {
+    final repository = ref.read(authenticationRepositoryProvider);
+    if (repository == null) {
+      return 'Supabase is not configured for this run. Add the local configuration to the Android Studio run arguments.';
+    }
+
+    try {
+      final profile = await repository.signIn(
+        email: email,
+        password: password,
+        portal: portal,
+        rememberMe: rememberMe,
+      );
+      if (!mounted) return 'The sign-in screen is no longer active.';
+      setState(() => _profile = profile);
+      return null;
+    } on CampusAuthFailure catch (error) {
+      if (!repository.hasSession && mounted) {
+        setState(() => _profile = null);
+      }
+      return error.message;
+    } on Object {
+      return 'Could not connect to campus authentication. Try again.';
+    }
+  }
+
+  Future<String?> _sendPasswordReset(String email) async {
+    final repository = ref.read(authenticationRepositoryProvider);
+    if (repository == null) return 'Supabase is not configured for this run.';
+    try {
+      await repository.sendPasswordReset(email);
+      return null;
+    } on CampusAuthFailure catch (error) {
+      return error.message;
+    } on Object {
+      return 'Password recovery is unavailable. Try again.';
+    }
+  }
+
+  Future<void> _signOut() async {
+    final repository = ref.read(authenticationRepositoryProvider);
+    try {
+      await repository?.signOut();
+    } on Object {
+      if (mounted) _showMessage('The remote sign-out could not be confirmed.');
+    }
+    if (mounted) setState(() => _profile = null);
+  }
+
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+}
+
+class _SessionLoadingPage extends StatelessWidget {
+  const _SessionLoadingPage();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Center(child: CircularProgressIndicator.adaptive());
 }
 
 class _GlassNavigationBar extends StatefulWidget {
@@ -236,98 +364,97 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
                     child: AnimatedBuilder(
                       animation: _indicatorController,
                       builder: (context, child) {
-                      final index = _animatedIndex;
-                      final segmentWidth = constraints.maxWidth / 3;
-                      final baseWidth = segmentWidth - 12;
-                      final distance = (_toIndex - _fromIndex).abs();
-                      final progress = _isDragging
-                          ? 0.0
-                          : sin(pi * _indicatorController.value);
-                      final stretch = _isDragging
-                          ? 1 + (_dragVelocity.abs() * 0.8).clamp(0.0, 0.24)
-                          : 1 + (0.14 + distance * 0.035) * progress;
-                      final verticalSqueeze = 1 - (stretch - 1) * 0.28;
+                        final index = _animatedIndex;
+                        final segmentWidth = constraints.maxWidth / 3;
+                        final baseWidth = segmentWidth - 12;
+                        final distance = (_toIndex - _fromIndex).abs();
+                        final progress = _isDragging
+                            ? 0.0
+                            : sin(pi * _indicatorController.value);
+                        final stretch = _isDragging
+                            ? 1 + (_dragVelocity.abs() * 0.8).clamp(0.0, 0.24)
+                            : 1 + (0.14 + distance * 0.035) * progress;
+                        final verticalSqueeze = 1 - (stretch - 1) * 0.28;
 
                         return Stack(
                           alignment: Alignment.center,
                           children: [
-                          Align(
-                            alignment: Alignment.center,
-                            child: IgnorePointer(
-                              child: Transform.translate(
-                                offset: Offset(
-                                  (index - 1) * segmentWidth,
-                                  0,
-                                ),
-                                child: Transform.scale(
-                                  alignment: Alignment.center,
-                                  scaleX: stretch,
-                                  scaleY: verticalSqueeze,
-                                  child: SizedBox(
-                                    width: baseWidth,
-                                    height: 58,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            scheme.primary,
-                                            Color.lerp(
+                            Align(
+                              alignment: Alignment.center,
+                              child: IgnorePointer(
+                                child: Transform.translate(
+                                  offset: Offset((index - 1) * segmentWidth, 0),
+                                  child: Transform.scale(
+                                    alignment: Alignment.center,
+                                    scaleX: stretch,
+                                    scaleY: verticalSqueeze,
+                                    child: SizedBox(
+                                      width: baseWidth,
+                                      height: 58,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
                                               scheme.primary,
-                                              scheme.primaryContainer,
-                                              0.72,
-                                            )!,
+                                              Color.lerp(
+                                                scheme.primary,
+                                                scheme.primaryContainer,
+                                                0.72,
+                                              )!,
+                                            ],
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            24,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: scheme.primary.withValues(
+                                                alpha: dark ? 0.28 : 0.22,
+                                              ),
+                                              blurRadius: 14,
+                                              offset: const Offset(0, 5),
+                                            ),
                                           ],
                                         ),
-                                        borderRadius: BorderRadius.circular(24),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: scheme.primary.withValues(
-                                              alpha: dark ? 0.28 : 0.22,
-                                            ),
-                                            blurRadius: 14,
-                                            offset: const Offset(0, 5),
-                                          ),
-                                        ],
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          Row(
-                            children: [
-                              _NavItem(
-                                icon: Icons.grid_view_rounded,
-                                label: 'Home',
-                                selected: widget.selectedIndex == 0,
-                                onTap: () {
-                                  _animateTo(0);
-                                  widget.onSelected(0);
-                                },
-                              ),
-                              _NavItem(
-                                icon: Icons.school_outlined,
-                                label: 'Student',
-                                selected: widget.selectedIndex == 1,
-                                onTap: () {
-                                  _animateTo(1);
-                                  widget.onSelected(1);
-                                },
-                              ),
-                              _NavItem(
-                                icon: Icons.badge_outlined,
-                                label: 'Staff',
-                                selected: widget.selectedIndex == 2,
-                                onTap: () {
-                                  _animateTo(2);
-                                  widget.onSelected(2);
-                                },
-                              ),
-                            ],
-                          ),
+                            Row(
+                              children: [
+                                _NavItem(
+                                  icon: Icons.grid_view_rounded,
+                                  label: 'Home',
+                                  selected: widget.selectedIndex == 0,
+                                  onTap: () {
+                                    _animateTo(0);
+                                    widget.onSelected(0);
+                                  },
+                                ),
+                                _NavItem(
+                                  icon: Icons.school_outlined,
+                                  label: 'Student',
+                                  selected: widget.selectedIndex == 1,
+                                  onTap: () {
+                                    _animateTo(1);
+                                    widget.onSelected(1);
+                                  },
+                                ),
+                                _NavItem(
+                                  icon: Icons.badge_outlined,
+                                  label: 'Staff',
+                                  selected: widget.selectedIndex == 2,
+                                  onTap: () {
+                                    _animateTo(2);
+                                    widget.onSelected(2);
+                                  },
+                                ),
+                              ],
+                            ),
                           ],
                         );
                       },
@@ -380,7 +507,9 @@ class _NavItem extends StatelessWidget {
                 Text(
                   label,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                    color: selected
+                        ? scheme.onPrimary
+                        : scheme.onSurfaceVariant,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
@@ -453,12 +582,16 @@ class _HomePage extends StatelessWidget {
 class _RoleHome extends StatelessWidget {
   const _RoleHome({
     required this.role,
+    required this.profile,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.onSignOut,
   });
   final CampusRole role;
+  final CampusProfile profile;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final Future<void> Function() onSignOut;
 
   bool get isStudent => role == CampusRole.student;
 
@@ -468,9 +601,25 @@ class _RoleHome extends StatelessWidget {
     return _PageFrame(
       title: isStudent ? 'Student' : 'Staff workspace',
       subtitle: isStudent
-          ? 'Good morning. What do you need today?'
-          : 'Your campus operations, at a glance.',
-      trailing: _AvatarBadge(label: isStudent ? 'ST' : 'SF'),
+          ? 'Welcome, ${profile.fullName}. What do you need today?'
+          : 'Welcome, ${profile.fullName}. Your campus operations, at a glance.',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: onSignOut,
+            icon: const Icon(Icons.logout_rounded),
+          ),
+          _AvatarBadge(
+            label: profile.role == CampusAccountRole.admin
+                ? 'AD'
+                : isStudent
+                ? 'ST'
+                : 'SF',
+          ),
+        ],
+      ),
       themeMode: themeMode,
       onThemeModeChanged: onThemeModeChanged,
       children: [
@@ -529,13 +678,18 @@ class _RoleHome extends StatelessWidget {
 class _RoleLoginPage extends StatefulWidget {
   const _RoleLoginPage({
     required this.role,
+    required this.backendConfigured,
     required this.onContinue,
+    required this.onForgotPassword,
     required this.themeMode,
     required this.onThemeModeChanged,
   });
 
   final CampusRole role;
-  final VoidCallback onContinue;
+  final bool backendConfigured;
+  final Future<String?> Function(String email, String password, bool rememberMe)
+  onContinue;
+  final Future<String?> Function(String email) onForgotPassword;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
@@ -548,6 +702,8 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
   final _password = TextEditingController();
   bool _obscurePassword = true;
   bool _rememberMe = true;
+  bool _submitting = false;
+  bool _resettingPassword = false;
 
   bool get isStudent => widget.role == CampusRole.student;
 
@@ -585,6 +741,7 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
               children: [
                 TextField(
                   controller: _email,
+                  enabled: !_submitting && !_resettingPassword,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
@@ -596,8 +753,11 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                 const SizedBox(height: 14),
                 TextField(
                   controller: _password,
+                  enabled: !_submitting && !_resettingPassword,
                   obscureText: _obscurePassword,
-                  onSubmitted: (_) => _continue(),
+                  onSubmitted: (_) {
+                    if (!_submitting && widget.backendConfigured) _continue();
+                  },
                   decoration: InputDecoration(
                     labelText: 'Password',
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
@@ -605,8 +765,11 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                       tooltip: _obscurePassword
                           ? 'Show password'
                           : 'Hide password',
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
+                      onPressed: _submitting || _resettingPassword
+                          ? null
+                          : () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_outlined
@@ -620,10 +783,15 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                   builder: (context, constraints) {
                     final compact = constraints.maxWidth < 300;
                     final forgotPassword = TextButton(
-                      onPressed: () => _showMessage(
-                        'Password recovery will be connected to campus authentication.',
+                      onPressed:
+                          widget.backendConfigured &&
+                              !_submitting &&
+                              !_resettingPassword
+                          ? _forgotPassword
+                          : null,
+                      child: Text(
+                        _resettingPassword ? 'Sending…' : 'Forgot password?',
                       ),
-                      child: const Text('Forgot password?'),
                     );
 
                     final rememberMe = Row(
@@ -632,8 +800,11 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                         Checkbox(
                           value: _rememberMe,
                           visualDensity: VisualDensity.compact,
-                          onChanged: (value) =>
-                              setState(() => _rememberMe = value ?? false),
+                          onChanged: _submitting || _resettingPassword
+                              ? null
+                              : (value) => setState(
+                                  () => _rememberMe = value ?? false,
+                                ),
                         ),
                         const Text('Remember me'),
                       ],
@@ -653,24 +824,26 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                     }
 
                     return Row(
-                      children: [
-                        rememberMe,
-                        const Spacer(),
-                        forgotPassword,
-                      ],
+                      children: [rememberMe, const Spacer(), forgotPassword],
                     );
                   },
                 ),
                 const SizedBox(height: 8),
                 _PrimaryAction(
-                  label: isStudent
+                  label: _submitting
+                      ? 'Signing in…'
+                      : isStudent
                       ? 'Continue as student'
                       : 'Continue as staff',
-                  onPressed: _continue,
+                  onPressed: widget.backendConfigured && !_submitting
+                      ? _continue
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Prototype sign-in · campus authentication is not connected yet.',
+                  widget.backendConfigured
+                      ? 'Secure sign-in is connected to the campus database.'
+                      : 'Supabase is not configured for this run.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -684,12 +857,34 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
     );
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     if (!_email.text.trim().contains('@') || _password.text.isEmpty) {
       _showMessage('Enter your campus email and password to continue.');
       return;
     }
-    widget.onContinue();
+    setState(() => _submitting = true);
+    final error = await widget.onContinue(
+      _email.text,
+      _password.text,
+      _rememberMe,
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (error != null) _showMessage(error);
+  }
+
+  Future<void> _forgotPassword() async {
+    if (!_email.text.trim().contains('@')) {
+      _showMessage('Enter your campus email first.');
+      return;
+    }
+    setState(() => _resettingPassword = true);
+    final error = await widget.onForgotPassword(_email.text);
+    if (!mounted) return;
+    setState(() => _resettingPassword = false);
+    _showMessage(
+      error ?? 'Password recovery instructions were sent to your email.',
+    );
   }
 
   void _showMessage(String message) =>
@@ -1198,8 +1393,11 @@ class _ServicePageState extends State<_ServicePage> {
           ),
           const SizedBox(height: 16),
           _PrimaryAction(
-            label: _attendanceCode == null ? 'Generate code' : 'Generate new code',
-            onPressed: _attendanceLocation == null || _attendanceSchedule == null
+            label: _attendanceCode == null
+                ? 'Generate code'
+                : 'Generate new code',
+            onPressed:
+                _attendanceLocation == null || _attendanceSchedule == null
                 ? null
                 : _generateAttendanceCode,
           ),
@@ -1215,7 +1413,8 @@ class _ServicePageState extends State<_ServicePage> {
             _InfoCard(
               icon: Icons.link_rounded,
               title: _attendanceLocation!,
-              body: '${_attendanceSchedule!}\nThis code is linked to this session.',
+              body:
+                  '${_attendanceSchedule!}\nThis code is linked to this session.',
             ),
             const SizedBox(height: 16),
             Container(
@@ -1236,8 +1435,10 @@ class _ServicePageState extends State<_ServicePage> {
                   ),
                   Text(
                     '${_attendanceCode!.substring(0, 3)} ${_attendanceCode!.substring(3)}',
-                    style: Theme.of(context).textTheme.headlineMedium
-                        ?.copyWith(letterSpacing: 8, fontWeight: FontWeight.w800),
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      letterSpacing: 8,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text('Expires in ${_formatCountdown(_secondsRemaining)}'),
@@ -1265,7 +1466,10 @@ class _ServicePageState extends State<_ServicePage> {
               ],
             ),
             const SizedBox(height: 10),
-            _PrimaryAction(label: 'End session', onPressed: _endAttendanceSession),
+            _PrimaryAction(
+              label: 'End session',
+              onPressed: _endAttendanceSession,
+            ),
           ],
         ];
       case 'maintenance':
@@ -1628,7 +1832,8 @@ class _ServicePageState extends State<_ServicePage> {
       );
       for (final networkInterface in interfaces) {
         for (final address in networkInterface.addresses) {
-          if (!address.isLoopback && address.type == io.InternetAddressType.IPv4) {
+          if (!address.isLoopback &&
+              address.type == io.InternetAddressType.IPv4) {
             ipAddress = address.address;
             break;
           }
@@ -1697,7 +1902,8 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
   double _mouseY = 0.5;
   bool _engaged = false;
 
-  bool get _reducedMotion => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+  bool get _reducedMotion =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
   void _track(Offset localPosition, Size size) {
     if (_reducedMotion || size.width <= 0 || size.height <= 0) return;
@@ -1760,7 +1966,11 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                   gradient: LinearGradient(
                     colors: [
                       colors.surfaceContainerHighest,
-                      Color.lerp(colors.surfaceContainerHighest, widget.accent, 0.12)!,
+                      Color.lerp(
+                        colors.surfaceContainerHighest,
+                        widget.accent,
+                        0.12,
+                      )!,
                     ],
                   ),
                   borderRadius: BorderRadius.circular(24),
@@ -1843,7 +2053,10 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                               ],
                             ),
                           ),
-                          Icon(Icons.chevron_right_rounded, color: colors.outline),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: colors.outline,
+                          ),
                         ],
                       ),
                     ),
@@ -2000,10 +2213,7 @@ class _CampusLogo extends StatelessWidget {
 }
 
 class _ThemeModeButton extends StatelessWidget {
-  const _ThemeModeButton({
-    required this.themeMode,
-    required this.onChanged,
-  });
+  const _ThemeModeButton({required this.themeMode, required this.onChanged});
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onChanged;
@@ -2090,8 +2300,16 @@ class _GradientPanel extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: dark
-              ? [const Color(0xFF07111F), colors.primary, const Color(0xFF2B435E)]
-              : [const Color(0xFF111F34), const Color(0xFF415C80), const Color(0xFF7D91AA)],
+              ? [
+                  const Color(0xFF07111F),
+                  colors.primary,
+                  const Color(0xFF2B435E),
+                ]
+              : [
+                  const Color(0xFF111F34),
+                  const Color(0xFF415C80),
+                  const Color(0xFF7D91AA),
+                ],
         ),
         borderRadius: BorderRadius.circular(28),
       ),
