@@ -33,6 +33,7 @@ class _CampusScheduleWorkflowState
   String? _error;
   List<CampusSchedule> _schedules = const [];
   List<CampusRoom> _rooms = const [];
+  List<CampusStudent> _students = const [];
 
   @override
   void initState() {
@@ -132,11 +133,15 @@ class _CampusScheduleWorkflowState
       final values = await Future.wait([
         repository.schedules(),
         repository.rooms(),
+        if (widget.isStaff) repository.students(),
       ]);
       if (!mounted) return;
       setState(() {
         _schedules = values[0] as List<CampusSchedule>;
         _rooms = values[1] as List<CampusRoom>;
+        _students = widget.isStaff
+            ? values[2] as List<CampusStudent>
+            : const [];
         _loading = false;
       });
     } on CampusServiceFailure catch (error) {
@@ -156,6 +161,7 @@ class _CampusScheduleWorkflowState
       showDragHandle: true,
       builder: (_) => _CreateScheduleSheet(
         rooms: _rooms,
+        students: _students,
         initialWeekday: _weekday,
         repository: ref.read(campusServiceRepositoryProvider)!,
       ),
@@ -258,10 +264,12 @@ class _ScheduleMessage extends StatelessWidget {
 class _CreateScheduleSheet extends StatefulWidget {
   const _CreateScheduleSheet({
     required this.rooms,
+    required this.students,
     required this.initialWeekday,
     required this.repository,
   });
   final List<CampusRoom> rooms;
+  final List<CampusStudent> students;
   final int initialWeekday;
   final CampusServiceRepository repository;
 
@@ -277,6 +285,7 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
   TimeOfDay _end = const TimeOfDay(hour: 10, minute: 0);
   bool _saving = false;
   String? _error;
+  final Set<String> _studentIds = {};
 
   @override
   void dispose() {
@@ -361,6 +370,54 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
               ),
             ],
           ),
+          const SizedBox(height: 18),
+          Text(
+            'Add students',
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Only selected students will see this class and be able to check in.',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (widget.students.isEmpty)
+            const Text('No active student accounts are available.')
+          else
+            Container(
+              constraints: const BoxConstraints(maxHeight: 220),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.students.length,
+                itemBuilder: (context, index) {
+                  final student = widget.students[index];
+                  final selected = _studentIds.contains(student.id);
+                  return CheckboxListTile(
+                    value: selected,
+                    title: Text(student.fullName),
+                    subtitle: Text(student.email),
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() {
+                            if (value == true) {
+                              _studentIds.add(student.id);
+                            } else {
+                              _studentIds.remove(student.id);
+                            }
+                          }),
+                  );
+                },
+              ),
+            ),
           if (_error != null) ...[
             const SizedBox(height: 10),
             Text(
@@ -399,6 +456,10 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
       setState(() => _error = 'End time must be later than start time.');
       return;
     }
+    if (_studentIds.isEmpty) {
+      setState(() => _error = 'Add at least one student to this class.');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -410,6 +471,7 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
         weekday: _weekday,
         startsAt: _sqlTime(_start),
         endsAt: _sqlTime(_end),
+        studentIds: _studentIds.toList(),
       );
       if (mounted) Navigator.of(context).pop(true);
     } on CampusServiceFailure catch (error) {
