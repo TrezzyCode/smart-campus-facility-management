@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -25,15 +26,18 @@ class _CampusAnnouncementsWorkflowState
   bool _publishing = false;
   String? _error;
   List<CampusAnnouncement> _announcements = const [];
+  StreamSubscription<List<CampusAnnouncement>>? _announcementSubscription;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    _watchAnnouncements();
   }
 
   @override
   void dispose() {
+    _announcementSubscription?.cancel();
     _title.dispose();
     _message.dispose();
     super.dispose();
@@ -126,7 +130,15 @@ class _CampusAnnouncementsWorkflowState
         )
       else
         for (var index = 0; index < _announcements.length; index++) ...[
-          _AnnouncementCard(announcement: _announcements[index]),
+          _AnnouncementCard(
+            announcement: _announcements[index],
+            onEdit: widget.isStaff
+                ? () => _editAnnouncement(_announcements[index])
+                : null,
+            onDelete: widget.isStaff
+                ? () => _deleteAnnouncement(_announcements[index])
+                : null,
+          ),
           if (index != _announcements.length - 1)
             const SizedBox(height: AppPrimitives.space3),
         ],
@@ -154,6 +166,24 @@ class _CampusAnnouncementsWorkflowState
         _error = error.message;
       });
     }
+  }
+
+  void _watchAnnouncements() {
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) return;
+    _announcementSubscription = repository.watchAnnouncements().listen(
+      (values) {
+        if (!mounted) return;
+        setState(() {
+          _announcements = values;
+          _loading = false;
+          _error = null;
+        });
+      },
+      onError: (_) {
+        // The initial REST load remains available if Realtime is interrupted.
+      },
+    );
   }
 
   Future<void> _publish() async {
@@ -191,6 +221,171 @@ class _CampusAnnouncementsWorkflowState
       });
     }
   }
+
+  Future<void> _editAnnouncement(CampusAnnouncement announcement) async {
+    final title = TextEditingController(text: announcement.title);
+    final message = TextEditingController(text: announcement.message);
+    var priority = announcement.priority;
+    final result =
+        await showModalBottomSheet<
+          ({String title, String message, String priority})
+        >(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (sheetContext) => StatefulBuilder(
+            builder: (context, setSheetState) => Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                20 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Edit announcement',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 18),
+                    TextField(
+                      controller: title,
+                      maxLength: 120,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(labelText: 'Title'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: message,
+                      minLines: 3,
+                      maxLines: 6,
+                      maxLength: 1200,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(labelText: 'Message'),
+                    ),
+                    const SizedBox(height: 10),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'normal', label: Text('Normal')),
+                        ButtonSegment(
+                          value: 'important',
+                          label: Text('Important'),
+                        ),
+                        ButtonSegment(value: 'urgent', label: Text('Urgent')),
+                      ],
+                      selected: {priority},
+                      onSelectionChanged: (value) =>
+                          setSheetState(() => priority = value.first),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: () {
+                          if (title.text.trim().length < 3 ||
+                              message.text.trim().length < 3) {
+                            ScaffoldMessenger.of(sheetContext).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Enter a valid title and message.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          Navigator.of(sheetContext).pop((
+                            title: title.text,
+                            message: message.text,
+                            priority: priority,
+                          ));
+                        },
+                        child: const Text('Save changes'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+    title.dispose();
+    message.dispose();
+    if (result == null || !mounted) return;
+    final repository = ref.read(campusServiceRepositoryProvider);
+    try {
+      await repository?.updateAnnouncement(
+        id: announcement.id,
+        title: result.title,
+        message: result.message,
+        priority: result.priority,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Announcement updated for everyone.')),
+        );
+      }
+    } on CampusServiceFailure catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
+  }
+
+  Future<void> _deleteAnnouncement(CampusAnnouncement announcement) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete announcement?'),
+        content: Text(
+          '“${announcement.title}” will be removed from every student device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final repository = ref.read(campusServiceRepositoryProvider);
+    try {
+      await repository?.deleteAnnouncement(announcement.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Announcement deleted for everyone.')),
+        );
+      }
+    } on CampusServiceFailure catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
+  }
 }
 
 class StudentCampusHero extends ConsumerStatefulWidget {
@@ -205,12 +400,20 @@ class StudentCampusHero extends ConsumerStatefulWidget {
 class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
   List<CampusAnnouncement> _unread = const [];
   CampusAnnouncement? _latest;
-  bool _presented = false;
+  final Set<String> _presentedVersions = {};
+  StreamSubscription<List<CampusAnnouncement>>? _announcementSubscription;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    _watchAnnouncements();
+  }
+
+  @override
+  void dispose() {
+    _announcementSubscription?.cancel();
+    super.dispose();
   }
 
   @override
@@ -375,13 +578,27 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
         _unread = unread;
         _latest = unread.isNotEmpty ? unread.first : all.firstOrNull;
       });
-      if (unread.isNotEmpty && !_presented) {
-        _presented = true;
-        await _showAnnouncement(unread.first);
+      if (unread.isNotEmpty) {
+        final first = unread.first;
+        final version = '${first.id}:${first.updatedAt.toIso8601String()}';
+        if (_presentedVersions.add(version)) {
+          await _showAnnouncement(first);
+        }
       }
     } on CampusServiceFailure {
       // The service card remains available after Migration 5 is installed.
     }
+  }
+
+  void _watchAnnouncements() {
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) return;
+    _announcementSubscription = repository.watchAnnouncements().listen(
+      (_) => _load(),
+      onError: (_) {
+        // REST loading remains the fallback when Realtime is unavailable.
+      },
+    );
   }
 
   Future<void> _showAnnouncement(CampusAnnouncement announcement) async {
@@ -583,9 +800,15 @@ class _AnnouncementModal extends StatelessWidget {
 }
 
 class _AnnouncementCard extends StatelessWidget {
-  const _AnnouncementCard({required this.announcement});
+  const _AnnouncementCard({
+    required this.announcement,
+    this.onEdit,
+    this.onDelete,
+  });
 
   final CampusAnnouncement announcement;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -617,6 +840,38 @@ class _AnnouncementCard extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
+                      if (onEdit != null || onDelete != null)
+                        PopupMenuButton<String>(
+                          tooltip: 'Manage announcement',
+                          onSelected: (value) {
+                            if (value == 'edit') onEdit?.call();
+                            if (value == 'delete') onDelete?.call();
+                          },
+                          itemBuilder: (context) => [
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(Icons.edit_outlined),
+                                title: Text('Edit'),
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: colors.error,
+                                ),
+                                title: Text(
+                                  'Delete',
+                                  style: TextStyle(color: colors.error),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                   const SizedBox(height: AppPrimitives.space1),
