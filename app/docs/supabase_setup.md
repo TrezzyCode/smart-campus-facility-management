@@ -35,6 +35,8 @@ Run `supabase/migrations/202611080005_attendance_announcements.sql` last. It fix
 
 Then run `supabase/migrations/202611080006_booking_availability_local.sql`. It makes Room Status use the same Malaysia campus time as booking creation and returns each room's booked intervals for the selected day.
 
+Finally, run `supabase/migrations/202611090007_announcement_management_realtime.sql`. It adds staff edit/delete controls and enables realtime announcement changes across signed-in devices.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
