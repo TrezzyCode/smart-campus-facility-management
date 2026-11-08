@@ -1,0 +1,426 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/interactive_surface.dart';
+import '../data/campus_service_repository.dart';
+
+class CampusScheduleWorkflow extends ConsumerStatefulWidget {
+  const CampusScheduleWorkflow({super.key, required this.isStaff});
+
+  final bool isStaff;
+
+  @override
+  ConsumerState<CampusScheduleWorkflow> createState() =>
+      _CampusScheduleWorkflowState();
+}
+
+class _CampusScheduleWorkflowState
+    extends ConsumerState<CampusScheduleWorkflow> {
+  static const _days = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  int _weekday = DateTime.now().weekday;
+  bool _loading = true;
+  String? _error;
+  List<CampusSchedule> _schedules = const [];
+  List<CampusRoom> _rooms = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _schedules
+        .where((item) => item.weekday == _weekday)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Weekly schedule',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            if (widget.isStaff)
+              FilledButton.icon(
+                onPressed: _loading ? null : _addClass,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add class'),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppPrimitives.space3),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: [
+              for (var index = 0; index < _days.length; index++)
+                ButtonSegment(
+                  value: index + 1,
+                  label: Text(_days[index].substring(0, 3)),
+                ),
+            ],
+            selected: {_weekday},
+            onSelectionChanged: (value) =>
+                setState(() => _weekday = value.first),
+          ),
+        ),
+        const SizedBox(height: AppPrimitives.space5),
+        Text(
+          _days[_weekday - 1],
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppPrimitives.space3),
+        if (_loading)
+          const Center(child: CircularProgressIndicator.adaptive())
+        else if (_error != null)
+          _ScheduleMessage(
+            icon: Icons.cloud_off_outlined,
+            message: _error!,
+            action: TextButton(
+              onPressed: _load,
+              child: const Text('Try again'),
+            ),
+          )
+        else if (selected.isEmpty)
+          const _ScheduleMessage(
+            icon: Icons.wb_sunny_outlined,
+            message: 'No Class!! Enjoy your day',
+          )
+        else
+          for (var index = 0; index < selected.length; index++) ...[
+            _ScheduleCard(schedule: selected[index]),
+            if (index != selected.length - 1)
+              const SizedBox(height: AppPrimitives.space3),
+          ],
+      ],
+    );
+  }
+
+  Future<void> _load() async {
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) {
+      setState(() {
+        _loading = false;
+        _error = 'Supabase is not configured for this run.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final values = await Future.wait([
+        repository.schedules(),
+        repository.rooms(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _schedules = values[0] as List<CampusSchedule>;
+        _rooms = values[1] as List<CampusRoom>;
+        _loading = false;
+      });
+    } on CampusServiceFailure catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error.message;
+      });
+    }
+  }
+
+  Future<void> _addClass() async {
+    if (_rooms.isEmpty) return;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _CreateScheduleSheet(
+        rooms: _rooms,
+        initialWeekday: _weekday,
+        repository: ref.read(campusServiceRepositoryProvider)!,
+      ),
+    );
+    if (saved == true) await _load();
+  }
+}
+
+class _ScheduleCard extends StatelessWidget {
+  const _ScheduleCard({required this.schedule});
+
+  final CampusSchedule schedule;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InteractiveSurface(
+      spotlight: Theme.of(context).brightness == Brightness.dark,
+      semanticLabel:
+          '${schedule.title}, ${schedule.timeLabel}, ${schedule.locationLabel}',
+      child: Padding(
+        padding: const EdgeInsets.all(AppPrimitives.space4),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(AppPrimitives.radiusMedium),
+              ),
+              child: Icon(
+                Icons.menu_book_outlined,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(width: AppPrimitives.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    schedule.timeLabel,
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: AppPrimitives.space1),
+                  Text(
+                    schedule.title,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: AppPrimitives.space1),
+                  Text(
+                    schedule.locationLabel,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScheduleMessage extends StatelessWidget {
+  const _ScheduleMessage({
+    required this.icon,
+    required this.message,
+    this.action,
+  });
+  final IconData icon;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(AppPrimitives.space6),
+      child: Column(
+        children: [
+          Icon(icon, size: 38, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: AppPrimitives.space2),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          ?action,
+        ],
+      ),
+    ),
+  );
+}
+
+class _CreateScheduleSheet extends StatefulWidget {
+  const _CreateScheduleSheet({
+    required this.rooms,
+    required this.initialWeekday,
+    required this.repository,
+  });
+  final List<CampusRoom> rooms;
+  final int initialWeekday;
+  final CampusServiceRepository repository;
+
+  @override
+  State<_CreateScheduleSheet> createState() => _CreateScheduleSheetState();
+}
+
+class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
+  final _title = TextEditingController();
+  late CampusRoom _room = widget.rooms.first;
+  late int _weekday = widget.initialWeekday;
+  TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
+  TimeOfDay _end = const TimeOfDay(hour: 10, minute: 0);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Create class',
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _title,
+            decoration: const InputDecoration(labelText: 'Course / class name'),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            initialValue: _weekday,
+            decoration: const InputDecoration(labelText: 'Day'),
+            items: [
+              for (
+                var i = 0;
+                i < _CampusScheduleWorkflowState._days.length;
+                i++
+              )
+                DropdownMenuItem(
+                  value: i + 1,
+                  child: Text(_CampusScheduleWorkflowState._days[i]),
+                ),
+            ],
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _weekday = value ?? _weekday),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<CampusRoom>(
+            initialValue: _room,
+            decoration: const InputDecoration(labelText: 'Building and room'),
+            items: widget.rooms
+                .map(
+                  (room) => DropdownMenuItem(
+                    value: room,
+                    child: Text('${room.block} · ${room.code}'),
+                  ),
+                )
+                .toList(),
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _room = value ?? _room),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _saving ? null : () => _pickTime(true),
+                  icon: const Icon(Icons.schedule_outlined),
+                  label: Text('Start ${_start.format(context)}'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _saving ? null : () => _pickTime(false),
+                  icon: const Icon(Icons.schedule_outlined),
+                  label: Text('End ${_end.format(context)}'),
+                ),
+              ),
+            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          const SizedBox(height: 18),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'Saving…' : 'Save class'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _pickTime(bool start) async {
+    final value = await showTimePicker(
+      context: context,
+      initialTime: start ? _start : _end,
+    );
+    if (value != null) setState(() => start ? _start = value : _end = value);
+  }
+
+  Future<void> _save() async {
+    if (_title.text.trim().length < 2) {
+      setState(() => _error = 'Enter a course or class name.');
+      return;
+    }
+    final startMinutes = _start.hour * 60 + _start.minute;
+    final endMinutes = _end.hour * 60 + _end.minute;
+    if (endMinutes <= startMinutes) {
+      setState(() => _error = 'End time must be later than start time.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.createSchedule(
+        title: _title.text,
+        roomId: _room.id,
+        weekday: _weekday,
+        startsAt: _sqlTime(_start),
+        endsAt: _sqlTime(_end),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on CampusServiceFailure catch (error) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = error.message;
+        });
+      }
+    }
+  }
+}
+
+String _sqlTime(TimeOfDay value) =>
+    '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}:00';
+

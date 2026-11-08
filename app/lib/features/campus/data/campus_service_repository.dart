@@ -69,6 +69,49 @@ class CampusBooking {
   final String status;
 }
 
+class CampusSchedule {
+  const CampusSchedule({
+    required this.id,
+    required this.title,
+    required this.roomId,
+    required this.roomCode,
+    required this.roomName,
+    required this.block,
+    required this.weekday,
+    required this.startsAt,
+    required this.endsAt,
+  });
+
+  factory CampusSchedule.fromJson(Map<String, dynamic> json) {
+    final room = json['campus_rooms'] as Map<String, dynamic>;
+    return CampusSchedule(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      roomId: json['room_id'] as String,
+      roomCode: room['code'] as String,
+      roomName: room['name'] as String,
+      block: room['block'] as String,
+      weekday: json['weekday'] as int,
+      startsAt: json['starts_at'] as String,
+      endsAt: json['ends_at'] as String,
+    );
+  }
+
+  final String id;
+  final String title;
+  final String roomId;
+  final String roomCode;
+  final String roomName;
+  final String block;
+  final int weekday;
+  final String startsAt;
+  final String endsAt;
+
+  String get timeLabel =>
+      '${startsAt.substring(0, 5)}–${endsAt.substring(0, 5)}';
+  String get locationLabel => '$block · $roomCode · $roomName';
+}
+
 class AttendanceSessionResult {
   const AttendanceSessionResult({
     required this.id,
@@ -195,14 +238,56 @@ class CampusServiceRepository {
     }
   }
 
+  Future<List<CampusSchedule>> schedules() async {
+    try {
+      final rows = await _client
+          .from('class_schedules')
+          .select(
+            'id,title,room_id,weekday,starts_at,ends_at,'
+            'campus_rooms!inner(block,code,name)',
+          )
+          .eq('is_active', true)
+          .order('weekday')
+          .order('starts_at');
+      return (rows as List<dynamic>)
+          .map((row) => CampusSchedule.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> createSchedule({
+    required String title,
+    required String roomId,
+    required int weekday,
+    required String startsAt,
+    required String endsAt,
+  }) async {
+    try {
+      await _client.rpc<Object?>(
+        'create_class_schedule',
+        params: {
+          'class_title': title.trim(),
+          'target_room_id': roomId,
+          'class_weekday': weekday,
+          'class_start': startsAt,
+          'class_end': endsAt,
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
   Future<AttendanceSessionResult> createAttendanceSession({
-    required String location,
-    required String schedule,
+    required String roomId,
+    String? scheduleId,
   }) async {
     try {
       final response = await _client.rpc<Map<String, dynamic>>(
         'create_attendance_session',
-        params: {'session_location': location, 'session_schedule': schedule},
+        params: {'session_room_id': roomId, 'session_schedule_id': scheduleId},
       );
       return AttendanceSessionResult.fromJson(response);
     } on PostgrestException catch (error) {
@@ -258,6 +343,31 @@ class CampusServiceRepository {
     if (message.contains('attendance session not found')) {
       return 'The code is incorrect or the session has ended.';
     }
+    if (message.contains('staff access required')) {
+      return 'This action requires a staff or administrator account.';
+    }
+    if (message.contains('student access required')) {
+      return 'Attendance check-in requires a student account.';
+    }
+    if (message.contains('invalid input syntax for type inet')) {
+      return 'The device network address is unavailable. Reconnect and try again.';
+    }
+    if (message.contains('duplicate key') ||
+        message.contains('already checked')) {
+      return 'Attendance has already been recorded for this session.';
+    }
+    if (message.contains('schedule belongs to another room')) {
+      return 'Choose a schedule that uses the selected room.';
+    }
+    if (message.contains('schedule not found')) {
+      return 'That class is no longer available. Refresh the schedule.';
+    }
+    if (message.contains('already has a class')) {
+      return 'That room already has a class during the selected time.';
+    }
+    if (message.contains('end time')) {
+      return 'The class end time must be later than its start time.';
+    }
     if (message.contains('room is already booked')) {
       return 'That room is already booked for the selected time.';
     }
@@ -274,7 +384,8 @@ class CampusServiceRepository {
     if (message.contains('function') || message.contains('relation')) {
       return 'The campus database update has not been installed yet.';
     }
-    return 'The campus service could not complete this request.';
+    return 'The campus service could not complete this request. '
+        'Please refresh and try again (${error.code ?? 'database error'}).';
   }
 }
 
@@ -284,3 +395,4 @@ final campusServiceRepositoryProvider = Provider<CampusServiceRepository?>((
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : CampusServiceRepository(client);
 });
+

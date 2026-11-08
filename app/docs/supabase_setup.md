@@ -23,6 +23,12 @@ After the authentication migration succeeds, run:
 
 This second migration creates the shared Block A–C room catalogue, conflict-safe room bookings, cross-device attendance sessions and attendance records. It is required before testing Booking or Attendance on multiple devices.
 
+Then run:
+
+`supabase/migrations/202611080003_schedule_attendance_profile.sql`
+
+Migration 3 adds the Monday–Sunday class schedule, links attendance sessions to the same room catalogue, and creates the avatar storage bucket and policies. Run it before testing Schedule, the new attendance setup, or profile photos.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
@@ -83,4 +89,5 @@ After creating the three Auth users from the Dashboard with **Auto Confirm User*
 Add `smartcampus://reset-password` under **Authentication > URL Configuration > Redirect URLs**. The Android app is registered to open this link and shows the new-password screen.
 
 The demo addresses ending in `.test` are intentionally non-deliverable and cannot receive recovery mail. Supabase's built-in mail service also sends only to organization Team member addresses and is limited to two emails per hour. To test without custom SMTP, create an Auth account using a real email that is also a project Team member. For delivery to normal users, configure a custom SMTP provider.
+
 

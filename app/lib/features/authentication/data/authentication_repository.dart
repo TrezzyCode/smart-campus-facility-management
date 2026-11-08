@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -21,6 +23,16 @@ class AuthenticationRepository {
   final SupabaseClient _client;
 
   bool get hasSession => _client.auth.currentUser != null;
+
+  Future<CampusProfile> currentProfile() async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const CampusAuthFailure('Sign in to continue.');
+    return _loadProfile(user.id);
+  }
+
+  String? avatarUrl(String? path) => path == null || path.isEmpty
+      ? null
+      : _client.storage.from('avatars').getPublicUrl(path);
 
   Stream<void> get passwordRecoveryEvents => _client.auth.onAuthStateChange
       .where((state) => state.event == AuthChangeEvent.passwordRecovery)
@@ -144,10 +156,78 @@ class AuthenticationRepository {
     await _client.auth.signOut();
   }
 
+  Future<CampusProfile> updateProfile({required String fullName}) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const CampusAuthFailure('Sign in to continue.');
+    final cleaned = fullName.trim();
+    if (cleaned.length < 2) {
+      throw const CampusAuthFailure(
+        'Enter at least 2 characters for your name.',
+      );
+    }
+    try {
+      await _client
+          .from('profiles')
+          .update({'full_name': cleaned})
+          .eq('id', user.id);
+      return await _loadProfile(user.id);
+    } on PostgrestException {
+      throw const CampusAuthFailure('Your profile name could not be saved.');
+    }
+  }
+
+  Future<CampusProfile> uploadAvatar({
+    required Uint8List bytes,
+    required String extension,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const CampusAuthFailure('Sign in to continue.');
+    if (bytes.length > 5 * 1024 * 1024) {
+      throw const CampusAuthFailure('Choose an image smaller than 5 MB.');
+    }
+    final normalized = switch (extension.toLowerCase()) {
+      'png' => 'png',
+      'webp' => 'webp',
+      _ => 'jpg',
+    };
+    final contentType = normalized == 'png'
+        ? 'image/png'
+        : normalized == 'webp'
+        ? 'image/webp'
+        : 'image/jpeg';
+    final path = '${user.id}/profile.$normalized';
+    try {
+      await _client.storage
+          .from('avatars')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(
+              cacheControl: '3600',
+              upsert: true,
+              contentType: contentType,
+            ),
+          );
+      await _client
+          .from('profiles')
+          .update({'avatar_path': path})
+          .eq('id', user.id);
+      return await _loadProfile(user.id);
+    } on StorageException {
+      throw const CampusAuthFailure(
+        'The avatar could not be uploaded. Confirm Migration 3 is installed.',
+      );
+    } on PostgrestException {
+      throw const CampusAuthFailure(
+        'The avatar could not be linked to your profile.',
+      );
+    }
+  }
+
   Future<CampusProfile> _loadProfile(String userId) async {
     final json = await _client
         .from('profiles')
-        .select('id,email,full_name,role,is_active')
+        .select('id,email,full_name,role,is_active,avatar_path')
         .eq('id', userId)
         .single();
     return CampusProfile.fromJson(json);
@@ -178,3 +258,4 @@ class AuthenticationRepository {
     return 'Campus authentication is unavailable. Please try again.';
   }
 }
+

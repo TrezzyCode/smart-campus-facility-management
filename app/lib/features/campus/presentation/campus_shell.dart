@@ -14,7 +14,9 @@ import '../../authentication/application/authentication_providers.dart';
 import '../../authentication/data/authentication_repository.dart';
 import '../../authentication/domain/campus_profile.dart';
 import '../data/campus_service_repository.dart';
+import 'account_workflow.dart';
 import 'booking_workflow.dart';
+import 'schedule_workflow.dart';
 
 enum CampusRole { student, staff }
 
@@ -65,6 +67,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
               themeMode: widget.themeMode,
               onThemeModeChanged: widget.onThemeModeChanged,
               onSignOut: _signOut,
+              onProfileChanged: (profile) => setState(() => _profile = profile),
             )
           : _RoleLoginPage(
               role: CampusRole.student,
@@ -88,6 +91,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
               themeMode: widget.themeMode,
               onThemeModeChanged: widget.onThemeModeChanged,
               onSignOut: _signOut,
+              onProfileChanged: (profile) => setState(() => _profile = profile),
             )
           : _RoleLoginPage(
               role: CampusRole.staff,
@@ -574,12 +578,14 @@ class _RoleHome extends StatelessWidget {
     required this.themeMode,
     required this.onThemeModeChanged,
     required this.onSignOut,
+    required this.onProfileChanged,
   });
   final CampusRole role;
   final CampusProfile profile;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final Future<void> Function() onSignOut;
+  final ValueChanged<CampusProfile> onProfileChanged;
 
   bool get isStudent => role == CampusRole.student;
 
@@ -643,8 +649,12 @@ class _RoleHome extends StatelessWidget {
                 mainAxisSpacing: 12,
                 mainAxisExtent: isWide ? 108 : 154,
               ),
-              itemBuilder: (context, index) =>
-                  _ServiceCard(action: actions[index], role: role),
+              itemBuilder: (context, index) => _ServiceCard(
+                action: actions[index],
+                role: role,
+                profile: profile,
+                onProfileChanged: onProfileChanged,
+              ),
             );
           },
         ),
@@ -967,9 +977,16 @@ const _staffActions = [
 ];
 
 class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({required this.action, required this.role});
+  const _ServiceCard({
+    required this.action,
+    required this.role,
+    required this.profile,
+    required this.onProfileChanged,
+  });
   final _ServiceAction action;
   final CampusRole role;
+  final CampusProfile profile;
+  final ValueChanged<CampusProfile> onProfileChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -979,7 +996,12 @@ class _ServiceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => _ServicePage(action: action, role: role),
+            builder: (_) => _ServicePage(
+              action: action,
+              role: role,
+              profile: profile,
+              onProfileChanged: onProfileChanged,
+            ),
           ),
         ),
         child: Padding(
@@ -1030,9 +1052,16 @@ class _ServiceCard extends StatelessWidget {
 }
 
 class _ServicePage extends ConsumerStatefulWidget {
-  const _ServicePage({required this.action, required this.role});
+  const _ServicePage({
+    required this.action,
+    required this.role,
+    required this.profile,
+    required this.onProfileChanged,
+  });
   final _ServiceAction action;
   final CampusRole role;
+  final CampusProfile profile;
+  final ValueChanged<CampusProfile> onProfileChanged;
 
   @override
   ConsumerState<_ServicePage> createState() => _ServicePageState();
@@ -1049,6 +1078,12 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   DateTime? _attendanceExpiresAt;
   String? _attendanceLocation;
   String? _attendanceSchedule;
+  String? _attendanceRoomId;
+  String? _attendanceScheduleId;
+  bool _attendanceOptionsLoading = false;
+  String? _attendanceOptionsError;
+  List<CampusRoom> _attendanceRooms = const [];
+  List<CampusSchedule> _attendanceSchedules = const [];
   String _deviceName = 'This device';
   String _deviceIp = 'Unavailable';
   String? _studentSessionLocation;
@@ -1060,6 +1095,11 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   @override
   void initState() {
     super.initState();
+    if (widget.action.kind == 'attendance' && !isStudent) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _loadAttendanceOptions(),
+      );
+    }
   }
 
   @override
@@ -1312,58 +1352,75 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
         }
         return [
           const _SectionHeading('Session setup', trailing: 'STAFF ONLY'),
-          DropdownButtonFormField<String>(
-            initialValue: _attendanceLocation,
-            decoration: const InputDecoration(
-              labelText: 'Location',
-              prefixIcon: Icon(Icons.location_on_outlined),
+          if (_attendanceOptionsLoading)
+            const Center(child: CircularProgressIndicator.adaptive()),
+          if (_attendanceOptionsError != null) ...[
+            _InfoCard(
+              icon: Icons.cloud_off_outlined,
+              title: 'Attendance setup unavailable',
+              body: _attendanceOptionsError!,
             ),
-            items: const [
-              DropdownMenuItem(
-                value: 'Innovation Hub · Room 204',
-                child: Text('Innovation Hub · Room 204'),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _loadAttendanceOptions,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
+            ),
+          ],
+          if (!_attendanceOptionsLoading && _attendanceOptionsError == null)
+            DropdownButtonFormField<String>(
+              initialValue: _attendanceRoomId,
+              decoration: const InputDecoration(
+                labelText: 'Building and room',
+                prefixIcon: Icon(Icons.location_on_outlined),
               ),
-              DropdownMenuItem(
-                value: 'Learning Commons · Studio A',
-                child: Text('Learning Commons · Studio A'),
-              ),
-              DropdownMenuItem(
-                value: 'Lecture Hall B',
-                child: Text('Lecture Hall B'),
-              ),
-            ],
-            onChanged: (value) => setState(() => _attendanceLocation = value),
-          ),
+              items: _attendanceRooms
+                  .map(
+                    (room) => DropdownMenuItem(
+                      value: room.id,
+                      child: Text('${room.block} · ${room.code}'),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) => setState(() {
+                _attendanceRoomId = value;
+                _attendanceScheduleId = null;
+                _attendanceLocation = null;
+                _attendanceSchedule = null;
+              }),
+            ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _attendanceSchedule,
-            decoration: const InputDecoration(
-              labelText: 'Schedule',
-              prefixIcon: Icon(Icons.schedule_outlined),
+          if (!_attendanceOptionsLoading && _attendanceOptionsError == null)
+            DropdownButtonFormField<String?>(
+              initialValue: _attendanceScheduleId,
+              decoration: const InputDecoration(
+                labelText: 'Class schedule',
+                prefixIcon: Icon(Icons.schedule_outlined),
+              ),
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Ad-hoc session (no class)'),
+                ),
+                ..._attendanceSchedules
+                    .where((item) => item.roomId == _attendanceRoomId)
+                    .map(
+                      (item) => DropdownMenuItem<String?>(
+                        value: item.id,
+                        child: Text('${item.title} · ${item.timeLabel}'),
+                      ),
+                    ),
+              ],
+              onChanged: _attendanceRoomId == null
+                  ? null
+                  : (value) => setState(() => _attendanceScheduleId = value),
             ),
-            items: const [
-              DropdownMenuItem(
-                value: 'Today · 09:00–10:30',
-                child: Text('Today · 09:00–10:30'),
-              ),
-              DropdownMenuItem(
-                value: 'Today · 14:00–15:00',
-                child: Text('Today · 14:00–15:00'),
-              ),
-              DropdownMenuItem(
-                value: 'Tomorrow · 10:00–12:00',
-                child: Text('Tomorrow · 10:00–12:00'),
-              ),
-            ],
-            onChanged: (value) => setState(() => _attendanceSchedule = value),
-          ),
           const SizedBox(height: 16),
           _PrimaryAction(
             label: _attendanceCode == null
                 ? 'Generate code'
                 : 'Generate new code',
-            onPressed:
-                _attendanceLocation == null || _attendanceSchedule == null
+            onPressed: _attendanceRoomId == null || _attendanceOptionsLoading
                 ? null
                 : _generateAttendanceCode,
           ),
@@ -1501,79 +1558,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
           ),
         ];
       case 'schedule':
-        if (!isStudent) {
-          return [
-            const _SectionHeading('Schedule routine', trailing: 'PREVIEW'),
-            _TiltScheduleCard(
-              accent: colors.primary,
-              icon: Icons.menu_book_outlined,
-              time: '09:00 – 10:30',
-              title: 'Database Systems',
-              location: 'Lecture Hall B',
-            ),
-            const SizedBox(height: 10),
-            _TiltScheduleCard(
-              accent: colors.tertiary,
-              icon: Icons.meeting_room_outlined,
-              time: '14:00 – 15:00',
-              title: 'Study room booking',
-              location: 'Innovation Hub · Room 204',
-            ),
-            const SizedBox(height: 20),
-            const _SectionHeading('Publish an update', trailing: 'STAFF'),
-            _textField('Event title', hint: 'e.g. Library maintenance notice'),
-            const SizedBox(height: 12),
-            _textField('Date and time', hint: 'Choose a date and time'),
-            const SizedBox(height: 12),
-            _textField(
-              'Message',
-              hint: 'Details for students and staff',
-              maxLines: 3,
-            ),
-            const SizedBox(height: 12),
-            const _ChoiceTile(
-              title: 'Send push notification',
-              subtitle: 'Notify the people affected by this update',
-              icon: Icons.notifications_active_outlined,
-            ),
-            const SizedBox(height: 14),
-            _PrimaryAction(
-              label: 'Publish schedule update',
-              onPressed:
-                  _valueFor('Event title').trim().isEmpty ||
-                      _valueFor('Date and time').trim().isEmpty ||
-                      _valueFor('Message').trim().isEmpty
-                  ? null
-                  : _submit,
-            ),
-          ];
-        }
-        return [
-          const _SectionHeading('Thursday, November 7', trailing: 'TODAY'),
-          _TiltScheduleCard(
-            accent: colors.primary,
-            icon: Icons.menu_book_outlined,
-            time: '09:00 – 10:30',
-            title: 'Database Systems',
-            location: 'Lecture Hall B',
-          ),
-          const SizedBox(height: 10),
-          _TiltScheduleCard(
-            accent: colors.tertiary,
-            icon: Icons.meeting_room_outlined,
-            time: '14:00 – 15:00',
-            title: 'Study room booking',
-            location: 'Innovation Hub · Room 204',
-          ),
-          const SizedBox(height: 10),
-          _TiltScheduleCard(
-            accent: colors.secondary,
-            icon: Icons.notifications_none_rounded,
-            time: '18:00',
-            title: 'Campus notice',
-            location: 'Library level 2 will close',
-          ),
-        ];
+        return [CampusScheduleWorkflow(isStaff: !isStudent)];
       case 'messages':
         if (!isStudent) {
           return [
@@ -1628,31 +1613,18 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       default:
         if (isStudent) {
           return [
-            const _InfoCard(
-              icon: Icons.verified_user_outlined,
-              title: 'Student access',
-              body: 'Your account is set up for student services.',
-            ),
-            const SizedBox(height: 12),
-            _textField('Full name', hint: 'Your name'),
-            const SizedBox(height: 12),
-            _textField(
-              'Student email',
-              hint: 'name@campus.edu',
-              keyboard: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 14),
-            _PrimaryAction(
-              label: 'Save profile',
-              onPressed:
-                  _valueFor('Full name').trim().isEmpty ||
-                      !_valueFor('Student email').contains('@')
-                  ? null
-                  : _submit,
+            AccountWorkflow(
+              profile: widget.profile,
+              onChanged: widget.onProfileChanged,
             ),
           ];
         }
         return [
+          AccountWorkflow(
+            profile: widget.profile,
+            onChanged: widget.onProfileChanged,
+          ),
+          const SizedBox(height: 24),
           const _SectionHeading('Campus accounts', trailing: 'ROLE MANAGEMENT'),
           _ChoiceTile(
             title: 'Aisha Tan',
@@ -1764,8 +1736,41 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   String _formatCountdown(int seconds) =>
       '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 
+  Future<void> _loadAttendanceOptions() async {
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) {
+      setState(() {
+        _attendanceOptionsLoading = false;
+        _attendanceOptionsError = 'Supabase is not configured for this run.';
+      });
+      return;
+    }
+    setState(() {
+      _attendanceOptionsLoading = true;
+      _attendanceOptionsError = null;
+    });
+    try {
+      final values = await Future.wait([
+        repository.rooms(),
+        repository.schedules(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _attendanceRooms = values[0] as List<CampusRoom>;
+        _attendanceSchedules = values[1] as List<CampusSchedule>;
+        _attendanceOptionsLoading = false;
+      });
+    } on CampusServiceFailure catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _attendanceOptionsLoading = false;
+        _attendanceOptionsError = error.message;
+      });
+    }
+  }
+
   Future<void> _generateAttendanceCode() async {
-    if (_attendanceLocation == null || _attendanceSchedule == null) return;
+    if (_attendanceRoomId == null) return;
     final repository = ref.read(campusServiceRepositoryProvider);
     if (repository == null) {
       _showMessage('Supabase is not configured for this run.');
@@ -1773,14 +1778,16 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
     }
     try {
       final session = await repository.createAttendanceSession(
-        location: _attendanceLocation!,
-        schedule: _attendanceSchedule!,
+        roomId: _attendanceRoomId!,
+        scheduleId: _attendanceScheduleId,
       );
       if (!mounted) return;
       setState(() {
         _attendanceSessionId = session.id;
         _attendanceCode = session.code;
         _attendanceExpiresAt = session.expiresAt;
+        _attendanceLocation = session.location;
+        _attendanceSchedule = session.schedule;
         _secondsRemaining = max(
           0,
           session.expiresAt.difference(DateTime.now().toUtc()).inSeconds,
@@ -2672,3 +2679,4 @@ class _AvatarBadge extends StatelessWidget {
     ),
   );
 }
+
