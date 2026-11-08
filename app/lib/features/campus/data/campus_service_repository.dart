@@ -161,6 +161,33 @@ class AttendanceCheckInResult {
   final String schedule;
 }
 
+class CampusAnnouncement {
+  const CampusAnnouncement({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.priority,
+    required this.publishedAt,
+  });
+
+  factory CampusAnnouncement.fromJson(Map<String, dynamic> json) =>
+      CampusAnnouncement(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        message: json['message'] as String,
+        priority: json['priority'] as String,
+        publishedAt: DateTime.parse(json['published_at'] as String).toLocal(),
+      );
+
+  final String id;
+  final String title;
+  final String message;
+  final String priority;
+  final DateTime publishedAt;
+
+  bool get isImportant => priority == 'important' || priority == 'urgent';
+}
+
 class CampusServiceRepository {
   CampusServiceRepository(this._client);
 
@@ -218,6 +245,15 @@ class CampusServiceRepository {
           'end_time': _timeForDatabase(endsAt),
         },
       );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<DateTime> campusNow() async {
+    try {
+      final value = await _client.rpc<String>('campus_current_datetime');
+      return DateTime.parse(value);
     } on PostgrestException catch (error) {
       throw CampusServiceFailure(_messageFor(error));
     }
@@ -344,10 +380,73 @@ class CampusServiceRepository {
     }
   }
 
+  Future<List<CampusAnnouncement>> announcements() async {
+    try {
+      final rows = await _client
+          .from('announcements')
+          .select('id,title,message,priority,published_at')
+          .eq('is_active', true)
+          .order('published_at', ascending: false);
+      return (rows as List<dynamic>)
+          .map(
+            (row) => CampusAnnouncement.fromJson(row as Map<String, dynamic>),
+          )
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<List<CampusAnnouncement>> unreadAnnouncements() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>('get_unread_announcements');
+      return rows
+          .map(
+            (row) => CampusAnnouncement.fromJson(row as Map<String, dynamic>),
+          )
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> publishAnnouncement({
+    required String title,
+    required String message,
+    required String priority,
+  }) async {
+    try {
+      await _client.rpc<Object?>(
+        'publish_announcement',
+        params: {
+          'announcement_title': title.trim(),
+          'announcement_message': message.trim(),
+          'announcement_priority': priority,
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> markAnnouncementRead(String announcementId) async {
+    try {
+      await _client.rpc<Object?>(
+        'mark_announcement_read',
+        params: {'target_announcement_id': announcementId},
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
   String _messageFor(PostgrestException error) {
     final message = error.message.toLowerCase();
     if (message.contains('attendance session has expired')) {
       return 'This attendance session has expired.';
+    }
+    if (error.code == '42702') {
+      return 'The attendance database fix is not installed yet. Run Migration 5.';
     }
     if (message.contains('attendance session not found')) {
       return 'The code is incorrect or the session has ended.';
@@ -380,6 +479,9 @@ class CampusServiceRepository {
     if (message.contains('room is already booked')) {
       return 'That room is already booked for the selected time.';
     }
+    if (message.contains('booking must start in the future')) {
+      return 'That start time has already passed according to campus time. Choose a later date and time.';
+    }
     if (message.contains('opening hours')) {
       return 'Bookings are available from 8:00 AM to 8:00 PM.';
     }
@@ -393,6 +495,7 @@ class CampusServiceRepository {
     if (message.contains('function') || message.contains('relation')) {
       return 'The campus database update has not been installed yet.';
     }
+    if (error.code == 'P0001') return error.message;
     return 'The campus service could not complete this request. '
         'Please refresh and try again (${error.code ?? 'database error'}).';
   }

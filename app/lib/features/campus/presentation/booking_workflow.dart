@@ -386,7 +386,11 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    _setInitialTime(DateTime.now());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCampusTime());
+  }
+
+  void _setInitialTime(DateTime now) {
     _date = DateTime(now.year, now.month, now.day);
     if (now.hour >= 8 && now.hour < 19) {
       _time = TimeOfDay(hour: now.hour + 1, minute: 0);
@@ -395,6 +399,16 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
       _date = DateTime(tomorrow.year, tomorrow.month, tomorrow.day);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  Future<void> _loadCampusTime() async {
+    try {
+      final now = await widget.repository.campusNow();
+      if (!mounted) return;
+      setState(() => _setInitialTime(now));
+    } on CampusServiceFailure {
+      // Migration 5 may not be installed yet; use device time as fallback.
+    }
   }
 
   @override
@@ -570,13 +584,27 @@ class _BookingSheetState extends State<_BookingSheet> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    _setInitialTime(DateTime.now());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCampusTime());
+  }
+
+  void _setInitialTime(DateTime now) {
     _date = DateTime(now.year, now.month, now.day);
     if (now.hour >= 8 && now.hour < 19) {
       _time = TimeOfDay(hour: now.hour + 1, minute: 0);
     } else if (now.hour >= 19) {
       final tomorrow = now.add(const Duration(days: 1));
       _date = DateTime(tomorrow.year, tomorrow.month, tomorrow.day);
+    }
+  }
+
+  Future<void> _loadCampusTime() async {
+    try {
+      final now = await widget.repository.campusNow();
+      if (!mounted) return;
+      setState(() => _setInitialTime(now));
+    } on CampusServiceFailure {
+      // Migration 5 may not be installed yet; database validation still wins.
     }
   }
 
@@ -700,10 +728,6 @@ class _BookingSheetState extends State<_BookingSheet> {
       _time.minute,
     );
     final end = start.add(Duration(hours: _durationHours));
-    if (!start.isAfter(DateTime.now())) {
-      setState(() => _error = 'Choose a future start time.');
-      return;
-    }
     if (start.hour < 8 || end.hour > 20 || (end.hour == 20 && end.minute > 0)) {
       setState(
         () => _error =

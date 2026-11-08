@@ -15,6 +15,7 @@ import '../../authentication/data/authentication_repository.dart';
 import '../../authentication/domain/campus_profile.dart';
 import '../data/campus_service_repository.dart';
 import 'account_workflow.dart';
+import 'announcement_workflow.dart';
 import 'booking_workflow.dart';
 import 'schedule_workflow.dart';
 
@@ -627,6 +628,7 @@ class _RoleHome extends StatelessWidget {
               : 'Review requests, coordinate spaces, and support students.',
           icon: isStudent ? Icons.auto_awesome_outlined : Icons.tune_rounded,
         ),
+        if (isStudent) const StudentAnnouncementHomePanel(),
         _SectionHeading(
           isStudent ? 'Your services' : 'Operations',
           trailing: '${actions.length} SERVICES',
@@ -924,6 +926,12 @@ const _studentActions = [
     'schedule',
   ),
   _ServiceAction(
+    'Announcements',
+    'Important campus messages',
+    Icons.campaign_outlined,
+    'announcements',
+  ),
+  _ServiceAction(
     'Messages',
     'Chat with staff or students',
     Icons.chat_bubble_outline_rounded,
@@ -958,9 +966,15 @@ const _staffActions = [
   ),
   _ServiceAction(
     'Schedule',
-    'Publish campus updates',
+    'Create the weekly routine',
     Icons.calendar_month_outlined,
     'schedule',
+  ),
+  _ServiceAction(
+    'Announcements',
+    'Publish important updates',
+    Icons.campaign_outlined,
+    'announcements',
   ),
   _ServiceAction(
     'Messages',
@@ -969,9 +983,9 @@ const _staffActions = [
     'messages',
   ),
   _ServiceAction(
-    'People & roles',
-    'Manage campus access',
-    Icons.manage_accounts_outlined,
+    'My account',
+    'Profile and account settings',
+    Icons.person_outline_rounded,
     'account',
   ),
 ];
@@ -1149,6 +1163,8 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       isStudent ? 'Something needs attention?' : 'Maintenance requests',
     'schedule' =>
       isStudent ? 'Your campus schedule.' : 'Plan and publish updates.',
+    'announcements' =>
+      isStudent ? 'Important campus updates.' : 'Publish an announcement.',
     'messages' => isStudent ? 'Stay connected.' : 'Student support, together.',
     _ => isStudent ? 'Your campus profile.' : 'People & access.',
   };
@@ -1170,6 +1186,10 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       isStudent
           ? 'Classes, bookings, and campus notices in one timeline.'
           : 'Create schedules and send an update to the campus community.',
+    'announcements' =>
+      isStudent
+          ? 'Read important messages published by campus staff.'
+          : 'Publish important information directly to every student homepage.',
     'messages' =>
       isStudent
           ? 'Choose a campus team or start a conversation with another student.'
@@ -1569,6 +1589,8 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
         ];
       case 'schedule':
         return [CampusScheduleWorkflow(isStaff: !isStudent)];
+      case 'announcements':
+        return [CampusAnnouncementsWorkflow(isStaff: !isStudent)];
       case 'messages':
         if (!isStudent) {
           return [
@@ -1621,48 +1643,10 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
           ),
         ];
       default:
-        if (isStudent) {
-          return [
-            AccountWorkflow(
-              profile: widget.profile,
-              onChanged: widget.onProfileChanged,
-            ),
-          ];
-        }
         return [
           AccountWorkflow(
             profile: widget.profile,
             onChanged: widget.onProfileChanged,
-          ),
-          const SizedBox(height: 24),
-          const _SectionHeading('Campus accounts', trailing: 'ROLE MANAGEMENT'),
-          _ChoiceTile(
-            title: 'Aisha Tan',
-            subtitle: 'Student · aisha.tan@campus.edu',
-            icon: Icons.school_outlined,
-            selected: _choice == 'aisha',
-            onTap: () => setState(() => _choice = 'aisha'),
-          ),
-          _ChoiceTile(
-            title: 'Daniel Lee',
-            subtitle: 'Staff · Facilities coordinator',
-            icon: Icons.badge_outlined,
-            selected: _choice == 'daniel',
-            onTap: () => setState(() => _choice = 'daniel'),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            decoration: const InputDecoration(labelText: 'Access role'),
-            items: const [
-              DropdownMenuItem(value: 'student', child: Text('Student')),
-              DropdownMenuItem(value: 'staff', child: Text('Staff')),
-            ],
-            onChanged: (value) => _choice = value,
-          ),
-          const SizedBox(height: 14),
-          _PrimaryAction(
-            label: 'Save access role',
-            onPressed: _choice == null ? null : _submit,
           ),
         ];
     }

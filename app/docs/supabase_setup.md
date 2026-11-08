@@ -31,6 +31,8 @@ Migration 3 adds the Monday–Sunday class schedule, links attendance sessions t
 
 Finally, run `supabase/migrations/202611080004_booking_local_time.sql`. It stores booking input as campus-local date plus 24-hour `HH:mm`, preventing the device timezone from moving an otherwise valid 8:00 AM–8:00 PM booking outside opening hours.
 
+Run `supabase/migrations/202611080005_attendance_announcements.sql` last. It fixes attendance check-in error `42702` and adds staff announcements, student unread receipts, and the homepage announcement pop-up.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
