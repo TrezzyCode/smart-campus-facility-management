@@ -69,6 +69,25 @@ class CampusBooking {
   final String status;
 }
 
+class CampusRoomBookingWindow {
+  const CampusRoomBookingWindow({
+    required this.roomId,
+    required this.startsAt,
+    required this.endsAt,
+  });
+
+  factory CampusRoomBookingWindow.fromJson(Map<String, dynamic> json) =>
+      CampusRoomBookingWindow(
+        roomId: json['room_id'] as String,
+        startsAt: _timeOfDayFromDatabase(json['starts_at'] as String),
+        endsAt: _timeOfDayFromDatabase(json['ends_at'] as String),
+      );
+
+  final String roomId;
+  final DateTime startsAt;
+  final DateTime endsAt;
+}
+
 class CampusSchedule {
   const CampusSchedule({
     required this.id,
@@ -215,16 +234,36 @@ class CampusServiceRepository {
   }) async {
     try {
       final rows = await _client.rpc<List<dynamic>>(
-        'get_room_availability',
+        'get_room_availability_local',
         params: {
-          'requested_start': startsAt.toUtc().toIso8601String(),
-          'requested_end': endsAt.toUtc().toIso8601String(),
+          'booking_date': _dateForDatabase(startsAt),
+          'start_time': _timeForDatabase(startsAt),
+          'end_time': _timeForDatabase(endsAt),
         },
       );
       return rows
           .where((row) => (row as Map<String, dynamic>)['is_booked'] as bool)
           .map((row) => (row as Map<String, dynamic>)['room_id'] as String)
           .toSet();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<List<CampusRoomBookingWindow>> roomBookingWindows(
+    DateTime date,
+  ) async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'get_room_booking_windows_local',
+        params: {'booking_date': _dateForDatabase(date)},
+      );
+      return rows
+          .map(
+            (row) =>
+                CampusRoomBookingWindow.fromJson(row as Map<String, dynamic>),
+          )
+          .toList();
     } on PostgrestException catch (error) {
       throw CampusServiceFailure(_messageFor(error));
     }
@@ -516,4 +555,15 @@ String _dateForDatabase(DateTime value) =>
 String _timeForDatabase(DateTime value) =>
     '${value.hour.toString().padLeft(2, '0')}:'
     '${value.minute.toString().padLeft(2, '0')}';
+
+DateTime _timeOfDayFromDatabase(String value) {
+  final parts = value.split(':');
+  return DateTime(
+    2000,
+    1,
+    1,
+    int.tryParse(parts.first) ?? 0,
+    parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
+  );
+}
 
