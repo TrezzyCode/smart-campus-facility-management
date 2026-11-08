@@ -53,6 +53,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
     final staffSignedIn = _profile?.canUse(CampusPortal.staff) ?? false;
     final pages = <Widget>[
       _HomePage(
+        profile: _profile,
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
         onSelectRole: (role) {
@@ -517,10 +518,12 @@ class _NavItem extends StatelessWidget {
 
 class _HomePage extends StatelessWidget {
   const _HomePage({
+    required this.profile,
     required this.onSelectRole,
     required this.themeMode,
     required this.onThemeModeChanged,
   });
+  final CampusProfile? profile;
   final ValueChanged<CampusRole> onSelectRole;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
@@ -533,17 +536,19 @@ class _HomePage extends StatelessWidget {
       themeMode: themeMode,
       onThemeModeChanged: onThemeModeChanged,
       children: [
-        _GradientPanel(
-          eyebrow: 'CAMPUS SERVICES',
-          title: 'Everything you need\nto get things done.',
-          body: 'Book spaces, report issues, check in, and stay connected.',
-          icon: Icons.apartment_rounded,
-          action: FilledButton.tonalIcon(
-            onPressed: () => onSelectRole(CampusRole.student),
-            icon: const Icon(Icons.arrow_forward_rounded),
-            label: const Text('Explore campus'),
+        if (profile?.canUse(CampusPortal.student) ?? false)
+          StudentCampusHero(profileName: profile!.fullName)
+        else
+          _GradientPanel(
+            eyebrow: 'SMART CAMPUS',
+            title: profile == null
+                ? 'Welcome to campus.'
+                : 'Hi ${profile!.fullName},\nhave a nice day at campus!',
+            body: profile == null
+                ? 'Sign in to see your bookings, schedule, and campus updates.'
+                : 'Your campus services are ready when you are.',
+            icon: Icons.apartment_rounded,
           ),
-        ),
         const _SectionHeading(
           'Choose your space',
           trailing: 'PERSONALIZED ACCESS',
@@ -628,7 +633,6 @@ class _RoleHome extends StatelessWidget {
               : 'Review requests, coordinate spaces, and support students.',
           icon: isStudent ? Icons.auto_awesome_outlined : Icons.tune_rounded,
         ),
-        if (isStudent) const StudentAnnouncementHomePanel(),
         _SectionHeading(
           isStudent ? 'Your services' : 'Operations',
           trailing: '${actions.length} SERVICES',
@@ -2436,13 +2440,11 @@ class _GradientPanel extends StatelessWidget {
     required this.title,
     required this.body,
     required this.icon,
-    this.action,
   });
   final String eyebrow;
   final String title;
   final String body;
   final IconData icon;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -2508,7 +2510,6 @@ class _GradientPanel extends StatelessWidget {
                   ),
                 ),
               ),
-              if (action != null) ...[const SizedBox(height: 18), action!],
             ],
           );
           if (!wide) {
