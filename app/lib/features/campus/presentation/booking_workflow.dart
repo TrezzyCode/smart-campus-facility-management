@@ -322,44 +322,87 @@ class _BlockCard extends StatelessWidget {
 }
 
 class _RoomStatusTile extends StatelessWidget {
-  const _RoomStatusTile({required this.room, required this.booked});
+  const _RoomStatusTile({
+    required this.room,
+    required this.booked,
+    required this.selectedWindow,
+    required this.dayWindows,
+  });
 
   final CampusRoom room;
   final bool booked;
+  final String selectedWindow;
+  final List<CampusRoomBookingWindow> dayWindows;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final color = booked ? colors.error : context.appTokens.positive;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: color.withValues(alpha: 0.12),
-        child: Icon(
-          booked ? Icons.event_busy_outlined : Icons.event_available_outlined,
-          color: color,
-        ),
-      ),
-      title: Text('${room.code} · ${room.name}'),
-      subtitle: Text('Capacity ${room.capacity}'),
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          booked ? 'BOOKED' : 'EMPTY',
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.w800,
-            fontSize: 11,
+    final bookedToday = dayWindows.isEmpty
+        ? 'No bookings that day'
+        : 'Booked today: ${dayWindows.map(_formatBookingWindow).join(', ')}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            backgroundColor: color.withValues(alpha: 0.12),
+            child: Icon(
+              booked
+                  ? Icons.event_busy_outlined
+                  : Icons.event_available_outlined,
+              color: color,
+            ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${room.code} · ${room.name}',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Capacity ${room.capacity} · $selectedWindow',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  bookedToday,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              booked ? 'BOOKED' : 'AVAILABLE',
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontSize: 10,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
+
+String _formatBookingWindow(CampusRoomBookingWindow window) =>
+    '${formatTime12h(TimeOfDay.fromDateTime(window.startsAt))}–'
+    '${formatTime12h(TimeOfDay.fromDateTime(window.endsAt))}';
 
 class _RoomStatusSheet extends StatefulWidget {
   const _RoomStatusSheet({
@@ -382,6 +425,7 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
   bool _loading = true;
   String? _error;
   Set<String> _booked = const {};
+  List<CampusRoomBookingWindow> _dayWindows = const [];
 
   @override
   void initState() {
@@ -484,6 +528,14 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
                   itemBuilder: (_, index) => _RoomStatusTile(
                     room: widget.rooms[index],
                     booked: _booked.contains(widget.rooms[index].id),
+                    selectedWindow:
+                        '${formatTime12h(TimeOfDay.fromDateTime(_start))}–'
+                        '${formatTime12h(TimeOfDay.fromDateTime(_start.add(Duration(hours: _duration))))}',
+                    dayWindows: _dayWindows
+                        .where(
+                          (window) => window.roomId == widget.rooms[index].id,
+                        )
+                        .toList(),
                   ),
                 ),
               ),
@@ -511,13 +563,14 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
       _error = null;
     });
     try {
-      final booked = await widget.repository.bookedRoomIds(
-        startsAt: start,
-        endsAt: end,
-      );
+      final results = await Future.wait<Object>([
+        widget.repository.bookedRoomIds(startsAt: start, endsAt: end),
+        widget.repository.roomBookingWindows(_date),
+      ]);
       if (mounted) {
         setState(() {
-          _booked = booked;
+          _booked = results[0] as Set<String>;
+          _dayWindows = results[1] as List<CampusRoomBookingWindow>;
           _loading = false;
         });
       }
