@@ -13,22 +13,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../authentication/application/authentication_providers.dart';
 import '../../authentication/data/authentication_repository.dart';
 import '../../authentication/domain/campus_profile.dart';
+import '../data/campus_service_repository.dart';
+import 'booking_workflow.dart';
 
 enum CampusRole { student, staff }
-
-class _AttendanceSession {
-  const _AttendanceSession({
-    required this.code,
-    required this.location,
-    required this.schedule,
-  });
-
-  final String code;
-  final String location;
-  final String schedule;
-}
-
-_AttendanceSession? _activeAttendanceSession;
 
 class CampusShell extends ConsumerStatefulWidget {
   const CampusShell({
@@ -1041,21 +1029,24 @@ class _ServiceCard extends StatelessWidget {
   }
 }
 
-class _ServicePage extends StatefulWidget {
+class _ServicePage extends ConsumerStatefulWidget {
   const _ServicePage({required this.action, required this.role});
   final _ServiceAction action;
   final CampusRole role;
 
   @override
-  State<_ServicePage> createState() => _ServicePageState();
+  ConsumerState<_ServicePage> createState() => _ServicePageState();
 }
 
-class _ServicePageState extends State<_ServicePage> {
+class _ServicePageState extends ConsumerState<_ServicePage> {
   final Map<String, TextEditingController> _controllers = {};
   bool _submitted = false;
   bool _scannerActive = false;
+  bool _attendanceSubmitting = false;
   String? _choice;
   String? _attendanceCode;
+  String? _attendanceSessionId;
+  DateTime? _attendanceExpiresAt;
   String? _attendanceLocation;
   String? _attendanceSchedule;
   String _deviceName = 'This device';
@@ -1179,34 +1170,7 @@ class _ServicePageState extends State<_ServicePage> {
   List<Widget> _buildWorkflow(BuildContext context, ColorScheme colors) {
     switch (widget.action.kind) {
       case 'booking':
-        return [
-          const _SectionHeading('Available spaces', trailing: 'TODAY'),
-          _ChoiceTile(
-            title: 'Innovation Hub · Room 204',
-            subtitle: 'Study room · Up to 8 people · 10:00–12:00',
-            icon: Icons.meeting_room_outlined,
-            selected: _choice == 'room',
-            onTap: () => setState(() => _choice = 'room'),
-          ),
-          _ChoiceTile(
-            title: 'Learning Commons · Studio A',
-            subtitle: 'Project space · Up to 12 people · 13:00–15:00',
-            icon: Icons.groups_2_outlined,
-            selected: _choice == 'studio',
-            onTap: () => setState(() => _choice = 'studio'),
-          ),
-          const SizedBox(height: 16),
-          if (isStudent)
-            _PrimaryAction(
-              label: 'Request this space',
-              onPressed: _choice == null ? null : _submit,
-            )
-          else
-            _PrimaryAction(
-              label: 'Approve selected booking',
-              onPressed: _choice == null ? null : _submit,
-            ),
-        ];
+        return const [CampusBookingWorkflow()];
       case 'attendance':
         if (isStudent) {
           return [
@@ -1336,9 +1300,11 @@ class _ServicePageState extends State<_ServicePage> {
             ),
             const SizedBox(height: 14),
             _PrimaryAction(
-              label: 'Check in',
+              label: _attendanceSubmitting ? 'Checking in…' : 'Check in',
               onPressed:
-                  RegExp(r'^\d{6}$').hasMatch(_valueFor('Session code').trim())
+                  !_attendanceSubmitting &&
+                      RegExp(r'^\d{6}$')
+                          .hasMatch(_valueFor('Session code').trim())
                   ? _submit
                   : null,
             ),
@@ -1750,69 +1716,114 @@ class _ServicePageState extends State<_ServicePage> {
   Future<void> _submit() async {
     if (widget.action.kind == 'attendance' &&
         isStudent &&
+        _attendanceSubmitting) {
+      return;
+    }
+    if (widget.action.kind == 'attendance' &&
+        isStudent &&
         !RegExp(r'^\d{6}$').hasMatch(_valueFor('Session code').trim())) {
       _showMessage('Enter the six-digit code shared by staff.');
       return;
     }
     if (widget.action.kind == 'attendance' && isStudent) {
+      setState(() => _attendanceSubmitting = true);
       await _loadDeviceIdentity();
     }
     if (!mounted) return;
     if (widget.action.kind == 'attendance' && isStudent) {
-      final session = _activeAttendanceSession;
       final enteredCode = _valueFor('Session code').trim();
-      if (session == null || session.code != enteredCode) {
-        _showMessage('This code is not active or has expired.');
+      final repository = ref.read(campusServiceRepositoryProvider);
+      if (repository == null) {
+        setState(() => _attendanceSubmitting = false);
+        _showMessage('Supabase is not configured for this run.');
         return;
       }
-      _studentSessionLocation = session.location;
-      _studentSessionSchedule = session.schedule;
+      try {
+        final result = await repository.checkInAttendance(
+          code: enteredCode,
+          deviceName: _deviceName,
+          localIp: _deviceIp,
+        );
+        _studentSessionLocation = result.location;
+        _studentSessionSchedule = result.schedule;
+      } on CampusServiceFailure catch (error) {
+        if (mounted) {
+          setState(() => _attendanceSubmitting = false);
+          _showMessage(error.message);
+        }
+        return;
+      }
     }
-    setState(() => _submitted = true);
+    if (!mounted) return;
+    setState(() {
+      _attendanceSubmitting = false;
+      _submitted = true;
+    });
   }
-
-  String _newAttendanceCode() =>
-      (100000 + Random.secure().nextInt(900000)).toString();
 
   String _formatCountdown(int seconds) =>
       '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 
-  void _generateAttendanceCode() {
+  Future<void> _generateAttendanceCode() async {
     if (_attendanceLocation == null || _attendanceSchedule == null) return;
-    setState(() {
-      _attendanceCode = _newAttendanceCode();
-      _secondsRemaining = 900;
-    });
-    _activeAttendanceSession = _AttendanceSession(
-      code: _attendanceCode!,
-      location: _attendanceLocation!,
-      schedule: _attendanceSchedule!,
-    );
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) {
+      _showMessage('Supabase is not configured for this run.');
+      return;
+    }
+    try {
+      final session = await repository.createAttendanceSession(
+        location: _attendanceLocation!,
+        schedule: _attendanceSchedule!,
+      );
+      if (!mounted) return;
+      setState(() {
+        _attendanceSessionId = session.id;
+        _attendanceCode = session.code;
+        _attendanceExpiresAt = session.expiresAt;
+        _secondsRemaining = max(
+          0,
+          session.expiresAt.difference(DateTime.now().toUtc()).inSeconds,
+        );
+      });
+    } on CampusServiceFailure catch (error) {
+      if (mounted) _showMessage(error.message);
+      return;
+    }
     _attendanceTimer?.cancel();
     _attendanceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || _attendanceCode == null) return;
-      if (_secondsRemaining <= 1) {
-        _endAttendanceSession(showMessage: true);
+      final remaining = _attendanceExpiresAt
+          ?.difference(DateTime.now().toUtc())
+          .inSeconds;
+      if (remaining == null || remaining <= 0) {
+        unawaited(_endAttendanceSession(showMessage: true));
       } else {
-        setState(() => _secondsRemaining--);
+        setState(() => _secondsRemaining = remaining);
       }
     });
     _showMessage('Attendance code generated for $_attendanceLocation.');
   }
 
-  void _refreshAttendanceCode() {
-    _generateAttendanceCode();
-  }
+  Future<void> _refreshAttendanceCode() => _generateAttendanceCode();
 
-  void _endAttendanceSession({bool showMessage = true}) {
+  Future<void> _endAttendanceSession({bool showMessage = true}) async {
     _attendanceTimer?.cancel();
     _attendanceTimer = null;
+    final sessionId = _attendanceSessionId;
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (sessionId != null && repository != null) {
+      try {
+        await repository.endAttendanceSession(sessionId);
+      } on CampusServiceFailure catch (error) {
+        if (showMessage && mounted) _showMessage(error.message);
+      }
+    }
     if (!mounted) return;
     setState(() {
-      if (_activeAttendanceSession?.code == _attendanceCode) {
-        _activeAttendanceSession = null;
-      }
       _attendanceCode = null;
+      _attendanceSessionId = null;
+      _attendanceExpiresAt = null;
       _secondsRemaining = 900;
     });
     if (showMessage) _showMessage('Attendance session ended.');
@@ -1851,7 +1862,7 @@ class _ServicePageState extends State<_ServicePage> {
   }
 
   void _handleScannedCode(BarcodeCapture capture) {
-    if (_submitted) return;
+    if (_submitted || _attendanceSubmitting) return;
     for (final barcode in capture.barcodes) {
       final rawValue = barcode.rawValue;
       if (rawValue == null) continue;

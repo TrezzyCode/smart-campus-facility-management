@@ -1,0 +1,286 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/backend/backend_providers.dart';
+
+class CampusServiceFailure implements Exception {
+  const CampusServiceFailure(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+class CampusRoom {
+  const CampusRoom({
+    required this.id,
+    required this.block,
+    required this.code,
+    required this.name,
+    required this.capacity,
+  });
+
+  factory CampusRoom.fromJson(Map<String, dynamic> json) => CampusRoom(
+    id: json['id'] as String,
+    block: json['block'] as String,
+    code: json['code'] as String,
+    name: json['name'] as String,
+    capacity: json['capacity'] as int,
+  );
+
+  final String id;
+  final String block;
+  final String code;
+  final String name;
+  final int capacity;
+}
+
+class CampusBooking {
+  const CampusBooking({
+    required this.id,
+    required this.roomCode,
+    required this.roomName,
+    required this.block,
+    required this.startsAt,
+    required this.endsAt,
+    required this.status,
+  });
+
+  factory CampusBooking.fromJson(Map<String, dynamic> json) {
+    final room = json['campus_rooms'] as Map<String, dynamic>;
+    return CampusBooking(
+      id: json['id'] as String,
+      roomCode: room['code'] as String,
+      roomName: room['name'] as String,
+      block: room['block'] as String,
+      startsAt: DateTime.parse(json['starts_at'] as String).toLocal(),
+      endsAt: DateTime.parse(json['ends_at'] as String).toLocal(),
+      status: json['status'] as String,
+    );
+  }
+
+  final String id;
+  final String roomCode;
+  final String roomName;
+  final String block;
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final String status;
+}
+
+class AttendanceSessionResult {
+  const AttendanceSessionResult({
+    required this.id,
+    required this.code,
+    required this.location,
+    required this.schedule,
+    required this.expiresAt,
+  });
+
+  factory AttendanceSessionResult.fromJson(Map<String, dynamic> json) =>
+      AttendanceSessionResult(
+        id: json['id'] as String,
+        code: json['code'] as String,
+        location: json['location'] as String,
+        schedule: json['schedule_label'] as String,
+        expiresAt: DateTime.parse(json['expires_at'] as String).toUtc(),
+      );
+
+  final String id;
+  final String code;
+  final String location;
+  final String schedule;
+  final DateTime expiresAt;
+}
+
+class AttendanceCheckInResult {
+  const AttendanceCheckInResult({
+    required this.location,
+    required this.schedule,
+  });
+
+  factory AttendanceCheckInResult.fromJson(Map<String, dynamic> json) =>
+      AttendanceCheckInResult(
+        location: json['location'] as String,
+        schedule: json['schedule_label'] as String,
+      );
+
+  final String location;
+  final String schedule;
+}
+
+class CampusServiceRepository {
+  CampusServiceRepository(this._client);
+
+  final SupabaseClient _client;
+
+  Future<List<CampusRoom>> rooms({String? block}) async {
+    try {
+      var query = _client
+          .from('campus_rooms')
+          .select('id,block,code,name,capacity')
+          .eq('is_active', true);
+      if (block != null) query = query.eq('block', block);
+      final rows = await query.order('code');
+      return (rows as List<dynamic>)
+          .map((row) => CampusRoom.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<Set<String>> bookedRoomIds({
+    required DateTime startsAt,
+    required DateTime endsAt,
+  }) async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'get_room_availability',
+        params: {
+          'requested_start': startsAt.toUtc().toIso8601String(),
+          'requested_end': endsAt.toUtc().toIso8601String(),
+        },
+      );
+      return rows
+          .where((row) => (row as Map<String, dynamic>)['is_booked'] as bool)
+          .map((row) => (row as Map<String, dynamic>)['room_id'] as String)
+          .toSet();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> createBooking({
+    required String roomId,
+    required DateTime startsAt,
+    required DateTime endsAt,
+  }) async {
+    try {
+      await _client.rpc<Object?>(
+        'create_room_booking',
+        params: {
+          'target_room_id': roomId,
+          'requested_start': startsAt.toUtc().toIso8601String(),
+          'requested_end': endsAt.toUtc().toIso8601String(),
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<List<CampusBooking>> myBookings() async {
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) {
+        throw const CampusServiceFailure('Sign in to view your bookings.');
+      }
+      final rows = await _client
+          .from('room_bookings')
+          .select(
+            'id,starts_at,ends_at,status,'
+            'campus_rooms!inner(block,code,name)',
+          )
+          .eq('user_id', userId)
+          .order('starts_at', ascending: false);
+      return (rows as List<dynamic>)
+          .map((row) => CampusBooking.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on CampusServiceFailure {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<AttendanceSessionResult> createAttendanceSession({
+    required String location,
+    required String schedule,
+  }) async {
+    try {
+      final response = await _client.rpc<Map<String, dynamic>>(
+        'create_attendance_session',
+        params: {'session_location': location, 'session_schedule': schedule},
+      );
+      return AttendanceSessionResult.fromJson(response);
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<AttendanceCheckInResult> checkInAttendance({
+    required String code,
+    required String deviceName,
+    required String localIp,
+  }) async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'check_in_attendance',
+        params: {
+          'session_code': code,
+          'student_device_name': deviceName,
+          'student_local_ip': localIp == 'Unavailable' ? null : localIp,
+        },
+      );
+      if (rows.isEmpty) {
+        throw const CampusServiceFailure(
+          'The attendance session could not be found.',
+        );
+      }
+      return AttendanceCheckInResult.fromJson(
+        rows.first as Map<String, dynamic>,
+      );
+    } on CampusServiceFailure {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> endAttendanceSession(String sessionId) async {
+    try {
+      await _client.rpc<Object?>(
+        'end_attendance_session',
+        params: {'target_session_id': sessionId},
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  String _messageFor(PostgrestException error) {
+    final message = error.message.toLowerCase();
+    if (message.contains('attendance session has expired')) {
+      return 'This attendance session has expired.';
+    }
+    if (message.contains('attendance session not found')) {
+      return 'The code is incorrect or the session has ended.';
+    }
+    if (message.contains('room is already booked')) {
+      return 'That room is already booked for the selected time.';
+    }
+    if (message.contains('opening hours')) {
+      return 'Bookings are available from 8:00 AM to 8:00 PM.';
+    }
+    if (message.contains('two hours')) {
+      return 'Each booking can be no longer than 2 hours.';
+    }
+    if (message.contains('not authorized') ||
+        message.contains('permission denied')) {
+      return 'Your account does not have permission for this action.';
+    }
+    if (message.contains('function') || message.contains('relation')) {
+      return 'The campus database update has not been installed yet.';
+    }
+    return 'The campus service could not complete this request.';
+  }
+}
+
+final campusServiceRepositoryProvider = Provider<CampusServiceRepository?>((
+  ref,
+) {
+  final client = ref.watch(supabaseClientProvider);
+  return client == null ? null : CampusServiceRepository(client);
+});

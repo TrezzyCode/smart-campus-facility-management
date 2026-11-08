@@ -17,6 +17,12 @@ Use the Supabase SQL Editor to run:
 
 The migration creates profiles, roles, audit logs, user creation trigger, Row Level Security and the protected admin access function.
 
+After the authentication migration succeeds, run:
+
+`supabase/migrations/202611080002_facilities_attendance_booking.sql`
+
+This second migration creates the shared Block A–C room catalogue, conflict-safe room bookings, cross-device attendance sessions and attendance records. It is required before testing Booking or Attendance on multiple devices.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.

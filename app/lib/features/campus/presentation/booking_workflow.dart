@@ -1,0 +1,802 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/campus_service_repository.dart';
+
+class CampusBookingWorkflow extends ConsumerStatefulWidget {
+  const CampusBookingWorkflow({super.key});
+
+  @override
+  ConsumerState<CampusBookingWorkflow> createState() =>
+      _CampusBookingWorkflowState();
+}
+
+class _CampusBookingWorkflowState extends ConsumerState<CampusBookingWorkflow> {
+  static const _blocks = ['Block A', 'Block B', 'Block C'];
+  late Future<List<CampusRoom>> _roomsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _roomsFuture = _loadRooms();
+  }
+
+  CampusServiceRepository? get _repository =>
+      ref.read(campusServiceRepositoryProvider);
+
+  Future<List<CampusRoom>> _loadRooms() async {
+    final repository = _repository;
+    if (repository == null) {
+      throw const CampusServiceFailure(
+        'Supabase is not configured for this run.',
+      );
+    }
+    return repository.rooms();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<CampusRoom>>(
+      future: _roomsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator.adaptive());
+        }
+        if (snapshot.hasError) {
+          return _BookingError(
+            message: _errorText(snapshot.error),
+            onRetry: () => setState(() => _roomsFuture = _loadRooms()),
+          );
+        }
+        final rooms = snapshot.data ?? const <CampusRoom>[];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _OpeningHoursBanner(roomCount: rooms.length),
+            const SizedBox(height: 16),
+            _MyBookingsTiltCard(onTap: _showMyBookings),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Campus blocks',
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Text(
+                  '${_blocks.length} BLOCKS',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    letterSpacing: 1.2,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 680 ? 3 : 1;
+                final width =
+                    (constraints.maxWidth - (columns - 1) * 12) / columns;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: _blocks.map((block) {
+                    final blockRooms = rooms
+                        .where((room) => room.block == block)
+                        .toList();
+                    return SizedBox(
+                      width: width,
+                      child: _BlockCard(
+                        block: block,
+                        rooms: blockRooms,
+                        onStatus: () => _showRoomStatus(block, blockRooms),
+                        onBook: () => _showBookingSheet(block, blockRooms),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _showRoomStatus(String block, List<CampusRoom> rooms) async {
+    final repository = _repository;
+    if (repository == null) return;
+    final window = _currentAvailabilityWindow();
+    try {
+      final booked = await repository.bookedRoomIds(
+        startsAt: window.$1,
+        endsAt: window.$2,
+      );
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '$block room status',
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${_formatDateTime(window.$1)}–${_formatTime(window.$2)}',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ...rooms.map(
+                  (room) => _RoomStatusTile(
+                    room: room,
+                    booked: booked.contains(room.id),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } on CampusServiceFailure catch (error) {
+      _showMessage(error.message);
+    }
+  }
+
+  Future<void> _showBookingSheet(String block, List<CampusRoom> rooms) async {
+    if (rooms.isEmpty || _repository == null) return;
+    final booked = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) =>
+          _BookingSheet(block: block, rooms: rooms, repository: _repository!),
+    );
+    if (booked == true && mounted) {
+      _showMessage('Room booked. It is now listed under My bookings.');
+    }
+  }
+
+  Future<void> _showMyBookings() async {
+    final repository = _repository;
+    if (repository == null) return;
+    try {
+      final bookings = await repository.myBookings();
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'My bookings',
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    bookings.isEmpty
+                        ? 'No room bookings yet.'
+                        : '${bookings.length} booking${bookings.length == 1 ? '' : 's'}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (bookings.isEmpty)
+                    const _EmptyBookings()
+                  else
+                    Expanded(
+                      child: ListView.separated(
+                        itemCount: bookings.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) =>
+                            _BookingTile(booking: bookings[index]),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } on CampusServiceFailure catch (error) {
+      _showMessage(error.message);
+    }
+  }
+
+  (DateTime, DateTime) _currentAvailabilityWindow() {
+    final now = DateTime.now();
+    DateTime start;
+    if (now.hour < 8) {
+      start = DateTime(now.year, now.month, now.day, 8);
+    } else if (now.hour >= 20) {
+      final tomorrow = now.add(const Duration(days: 1));
+      start = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 8);
+    } else {
+      start = now;
+    }
+    final close = DateTime(start.year, start.month, start.day, 20);
+    final end = start.add(const Duration(hours: 1));
+    return (start, end.isAfter(close) ? close : end);
+  }
+
+  String _errorText(Object? error) => error is CampusServiceFailure
+      ? error.message
+      : 'Room information could not be loaded.';
+
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+}
+
+class _OpeningHoursBanner extends StatelessWidget {
+  const _OpeningHoursBanner({required this.roomCount});
+
+  final int roomCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.access_time_rounded, color: colors.onPrimaryContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Open daily · 8:00 AM–8:00 PM',
+                  style: TextStyle(
+                    color: colors.onPrimaryContainer,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$roomCount rooms · Maximum 2 hours per booking',
+                  style: TextStyle(
+                    color: colors.onPrimaryContainer.withValues(alpha: 0.78),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BlockCard extends StatelessWidget {
+  const _BlockCard({
+    required this.block,
+    required this.rooms,
+    required this.onStatus,
+    required this.onBook,
+  });
+
+  final String block;
+  final List<CampusRoom> rooms;
+  final VoidCallback onStatus;
+  final VoidCallback onBook;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.secondaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.apartment_rounded,
+                    color: colors.onSecondaryContainer,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        block,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        '${rooms.length} rooms',
+                        style: TextStyle(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: onStatus,
+              icon: const Icon(Icons.meeting_room_outlined),
+              label: const Text('Room status'),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: onBook,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Book a room'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoomStatusTile extends StatelessWidget {
+  const _RoomStatusTile({required this.room, required this.booked});
+
+  final CampusRoom room;
+  final bool booked;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final color = booked ? colors.error : const Color(0xFF16845B);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: 0.12),
+        child: Icon(
+          booked ? Icons.event_busy_outlined : Icons.event_available_outlined,
+          color: color,
+        ),
+      ),
+      title: Text('${room.code} · ${room.name}'),
+      subtitle: Text('Capacity ${room.capacity}'),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          booked ? 'BOOKED' : 'EMPTY',
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w800,
+            fontSize: 11,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BookingSheet extends StatefulWidget {
+  const _BookingSheet({
+    required this.block,
+    required this.rooms,
+    required this.repository,
+  });
+
+  final String block;
+  final List<CampusRoom> rooms;
+  final CampusServiceRepository repository;
+
+  @override
+  State<_BookingSheet> createState() => _BookingSheetState();
+}
+
+class _BookingSheetState extends State<_BookingSheet> {
+  late CampusRoom _room = widget.rooms.first;
+  late DateTime _date;
+  TimeOfDay _time = const TimeOfDay(hour: 9, minute: 0);
+  int _durationHours = 1;
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _date = DateTime(now.year, now.month, now.day);
+    if (now.hour >= 8 && now.hour < 19) {
+      _time = TimeOfDay(hour: now.hour + 1, minute: 0);
+    } else if (now.hour >= 19) {
+      final tomorrow = now.add(const Duration(days: 1));
+      _date = DateTime(tomorrow.year, tomorrow.month, tomorrow.day);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottomInset),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Book ${widget.block}',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            const Text('Opening hours 8:00 AM–8:00 PM · Maximum 2 hours'),
+            const SizedBox(height: 18),
+            DropdownButtonFormField<CampusRoom>(
+              initialValue: _room,
+              decoration: const InputDecoration(
+                labelText: 'Room',
+                prefixIcon: Icon(Icons.meeting_room_outlined),
+              ),
+              items: widget.rooms
+                  .map(
+                    (room) => DropdownMenuItem(
+                      value: room,
+                      child: Text('${room.code} · ${room.name}'),
+                    ),
+                  )
+                  .toList(),
+              onChanged: _submitting
+                  ? null
+                  : (room) => setState(() => _room = room ?? _room),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _submitting ? null : _pickDate,
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: Text(_formatDate(_date)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _submitting ? null : _pickTime,
+                    icon: const Icon(Icons.schedule_outlined),
+                    label: Text(_time.format(context)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 1, label: Text('1 hour')),
+                ButtonSegment(value: 2, label: Text('2 hours')),
+              ],
+              selected: {_durationHours},
+              onSelectionChanged: _submitting
+                  ? null
+                  : (selection) =>
+                        setState(() => _durationHours = selection.first),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 52,
+              child: FilledButton(
+                onPressed: _submitting ? null : _submit,
+                child: Text(_submitting ? 'Booking…' : 'Confirm booking'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _date.isBefore(DateTime(now.year, now.month, now.day))
+          ? now
+          : _date,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 30)),
+    );
+    if (selected != null) setState(() => _date = selected);
+  }
+
+  Future<void> _pickTime() async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: _time,
+      helpText: 'Select a time between 8:00 AM and 8:00 PM',
+    );
+    if (selected != null) setState(() => _time = selected);
+  }
+
+  Future<void> _submit() async {
+    final start = DateTime(
+      _date.year,
+      _date.month,
+      _date.day,
+      _time.hour,
+      _time.minute,
+    );
+    final end = start.add(Duration(hours: _durationHours));
+    if (!start.isAfter(DateTime.now())) {
+      setState(() => _error = 'Choose a future start time.');
+      return;
+    }
+    if (start.hour < 8 || end.hour > 20 || (end.hour == 20 && end.minute > 0)) {
+      setState(
+        () => _error =
+            'The complete booking must be between 8:00 AM and 8:00 PM.',
+      );
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.createBooking(
+        roomId: _room.id,
+        startsAt: start,
+        endsAt: end,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on CampusServiceFailure catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _error = error.message;
+      });
+    }
+  }
+}
+
+class _MyBookingsTiltCard extends StatefulWidget {
+  const _MyBookingsTiltCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  State<_MyBookingsTiltCard> createState() => _MyBookingsTiltCardState();
+}
+
+class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
+  double _x = 0;
+  double _y = 0;
+
+  void _track(Offset position, Size size) {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    setState(() {
+      _x = ((position.dy / size.height) - 0.5) * -0.10;
+      _y = ((position.dx / size.width) - 0.5) * 0.10;
+    });
+  }
+
+  void _reset() => setState(() {
+    _x = 0;
+    _y = 0;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, 112);
+        return MouseRegion(
+          onHover: (event) => _track(event.localPosition, size),
+          onExit: (_) => _reset(),
+          child: Semantics(
+            button: true,
+            label: 'My bookings. Review your room schedule.',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) => _track(details.localPosition, size),
+              onTapUp: (_) => _reset(),
+              onTapCancel: _reset,
+              onTap: widget.onTap,
+              child: AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 150),
+                curve: Curves.easeOutCubic,
+                transformAlignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0012)
+                  ..rotateX(_x)
+                  ..rotateY(_y),
+                height: 112,
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [colors.primary, colors.secondary],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.primary.withValues(alpha: 0.22),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(17),
+                      ),
+                      child: const Icon(
+                        Icons.event_note_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'My bookings',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Tap to review your room schedule',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BookingTile extends StatelessWidget {
+  const _BookingTile({required this.booking});
+
+  final CampusBooking booking;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: ListTile(
+      leading: const Icon(Icons.event_available_outlined),
+      title: Text('${booking.roomCode} · ${booking.roomName}'),
+      subtitle: Text(
+        '${_formatDateTime(booking.startsAt)}–${_formatTime(booking.endsAt)}\n'
+        '${booking.block} · ${booking.status.toUpperCase()}',
+      ),
+      isThreeLine: true,
+    ),
+  );
+}
+
+class _EmptyBookings extends StatelessWidget {
+  const _EmptyBookings();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 32),
+    child: Column(
+      children: [
+        Icon(
+          Icons.event_busy_outlined,
+          size: 42,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(height: 10),
+        const Text('Choose a campus block to make your first booking.'),
+      ],
+    ),
+  );
+}
+
+class _BookingError extends StatelessWidget {
+  const _BookingError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 36,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(height: 10),
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+String _formatDate(DateTime value) =>
+    '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+
+String _formatTime(DateTime value) =>
+    '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+
+String _formatDateTime(DateTime value) =>
+    '${_formatDate(value)} ${_formatTime(value)}';
