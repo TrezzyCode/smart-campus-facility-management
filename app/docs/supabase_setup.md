@@ -33,6 +33,8 @@ Finally, run `supabase/migrations/202611080004_booking_local_time.sql`. It store
 
 Run `supabase/migrations/202611080005_attendance_announcements.sql` last. It fixes attendance check-in error `42702` and adds staff announcements, student unread receipts, and the homepage announcement pop-up.
 
+Then run `supabase/migrations/202611080006_booking_availability_local.sql`. It makes Room Status use the same Malaysia campus time as booking creation and returns each room's booked intervals for the selected day.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
