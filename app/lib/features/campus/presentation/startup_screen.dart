@@ -13,24 +13,33 @@ class StartupScreen extends StatefulWidget {
 
 class _StartupScreenState extends State<StartupScreen>
     with SingleTickerProviderStateMixin {
+  static const _referenceDuration = Duration(milliseconds: 3300);
+  static const _reducedMotionDuration = Duration(milliseconds: 500);
+  static const _easeOut = Cubic(0.23, 1, 0.32, 1);
+  static const _easeInOut = Cubic(0.77, 0, 0.175, 1);
+
   late final AnimationController _controller;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3600),
-    )..addStatusListener((status) {
+    _controller = AnimationController(vsync: this, duration: _referenceDuration)
+      ..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
           widget.onComplete();
         }
       });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (MediaQuery.of(context).disableAnimations) {
-        _controller.duration = const Duration(milliseconds: 500);
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+      if (reduceMotion != _reduceMotion) {
+        setState(() => _reduceMotion = reduceMotion);
       }
+      _controller.duration = reduceMotion
+          ? _reducedMotionDuration
+          : _referenceDuration;
       _controller.forward();
     });
   }
@@ -41,171 +50,237 @@ class _StartupScreenState extends State<StartupScreen>
     super.dispose();
   }
 
+  double _interval(
+    double value,
+    double begin,
+    double end, {
+    Curve curve = _easeOut,
+  }) {
+    if (value <= begin) return 0;
+    if (value >= end) return 1;
+    return curve.transform((value - begin) / (end - begin));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final background = dark ? const Color(0xFF050607) : const Color(0xFFF2F0EA);
+    final foreground = dark ? const Color(0xFFF4F0E6) : const Color(0xFF171717);
+    final muted = dark ? const Color(0xFF9E9A91) : const Color(0xFF6E6A62);
+
     return Scaffold(
+      backgroundColor: background,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final width = constraints.maxWidth;
+          final shortestSide = constraints.biggest.shortestSide;
+          final logoSize = (shortestSide * 0.38).clamp(132.0, 190.0);
+          final beamTravel = constraints.maxWidth + shortestSide * 0.7;
+
           return AnimatedBuilder(
             animation: _controller,
             builder: (context, child) {
-              final reveal = CurvedAnimation(
-                parent: _controller,
-                curve: const Interval(0.24, 0.62, curve: Curves.easeOutCubic),
-              ).value;
-              final logoOpacity = CurvedAnimation(
-                parent: _controller,
-                curve: const Interval(0.04, 0.25, curve: Curves.easeOut),
-              ).value;
-              final fadeOut = CurvedAnimation(
-                parent: _controller,
-                curve: const Interval(0.78, 1, curve: Curves.easeIn),
-              ).value;
-              final sweepProgress = CurvedAnimation(
-                parent: _controller,
-                curve: const Interval(0.18, 0.78, curve: Curves.easeInOut),
-              ).value;
-              final sweepLeft = lerpDouble(
-                -width * 0.35,
-                width * 1.1,
-                sweepProgress,
-              )!;
-              final background = dark
-                  ? const [Color(0xFF060B13), Color(0xFF0D1A2A)]
-                  : const [Color(0xFFF7F9FC), Color(0xFFE7EEF6)];
+              final progress = _controller.value;
+
+              if (_reduceMotion) {
+                final appear = _interval(progress, 0, 0.55);
+                final exit = _interval(progress, 0.78, 1);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ColoredBox(color: background),
+                    Opacity(
+                      opacity: (appear * (1 - exit)).clamp(0, 1),
+                      child: child,
+                    ),
+                    Opacity(
+                      opacity: exit,
+                      child: ColoredBox(color: theme.scaffoldBackgroundColor),
+                    ),
+                  ],
+                );
+              }
+
+              final logoIn = _interval(progress, 0.20, 0.39);
+              final titleIn = _interval(progress, 0.27, 0.45);
+              final sweep = _interval(progress, 0.64, 0.83, curve: _easeInOut);
+              final exit = _interval(progress, 0.84, 1);
+              final contentOpacity = (1 - exit).clamp(0.0, 1.0);
+              final beamX = lerpDouble(-beamTravel / 2, beamTravel / 2, sweep)!;
 
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: background,
-                      ),
-                    ),
-                  ),
-                  IgnorePointer(
-                    child: Opacity(
-                      opacity: fadeOut,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: Alignment.center,
-                            radius: 0.8,
-                            colors: [
-                              colors.primary.withValues(alpha: 0.12),
-                              Colors.transparent,
-                            ],
-                          ),
+                  ColoredBox(color: background),
+                  Opacity(
+                    opacity: logoIn * 0.42 * contentOpacity,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          radius: 0.52,
+                          colors: [
+                            const Color(0xFFD8C29A).withValues(alpha: 0.24),
+                            Colors.transparent,
+                          ],
                         ),
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: sweepLeft,
-                    top: -width * 0.1,
-                    bottom: -width * 0.1,
-                    width: width * 0.18,
-                    child: IgnorePointer(
-                      child: Transform.rotate(
-                        angle: -0.18,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.transparent,
-                                Colors.white.withValues(alpha: dark ? 0.08 : 0.38),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: Opacity(
-                      opacity: (1 - fadeOut).clamp(0.0, 1.0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Opacity(
-                            opacity: logoOpacity,
-                            child: Transform.scale(
-                              scale: 0.92 + logoOpacity * 0.08,
-                              child: Container(
-                                width: 178,
-                                height: 178,
+                  if (sweep > 0 && sweep < 1)
+                    IgnorePointer(
+                      child: Opacity(
+                        opacity: contentOpacity,
+                        child: Transform.translate(
+                          offset: Offset(beamX, 0),
+                          child: Center(
+                            child: SizedBox(
+                              width: shortestSide * 0.58,
+                              height: constraints.maxHeight * 1.15,
+                              child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(38),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: dark ? 0.35 : 0.15,
-                                      ),
-                                      blurRadius: 34,
-                                      offset: const Offset(0, 16),
-                                    ),
-                                  ],
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: Image.asset(
-                                  'assets/logo_transparent.png',
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          SizedBox(
-                            width: 260,
-                            height: 52,
-                            child: Center(
-                              child: ShaderMask(
-                                blendMode: BlendMode.srcIn,
-                                shaderCallback: (bounds) {
-                                  final stop = reveal.clamp(0.01, 1.0);
-                                  return LinearGradient(
+                                  gradient: LinearGradient(
                                     colors: [
-                                      colors.onSurface,
-                                      colors.onSurface,
+                                      Colors.transparent,
+                                      foreground.withValues(
+                                        alpha: dark ? 0.045 : 0.07,
+                                      ),
+                                      foreground.withValues(
+                                        alpha: dark ? 0.16 : 0.12,
+                                      ),
+                                      foreground.withValues(
+                                        alpha: dark ? 0.045 : 0.07,
+                                      ),
                                       Colors.transparent,
                                     ],
-                                    stops: [0, stop * 0.82, stop],
-                                  ).createShader(bounds);
-                                },
-                                child: Text(
-                                  'Smart Campus',
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium
-                                      ?.copyWith(
-                                        color: Colors.white,
-                                        fontStyle: FontStyle.italic,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.4,
-                                      ),
+                                    stops: const [0, 0.30, 0.5, 0.70, 1],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
+                  Opacity(
+                    opacity: contentOpacity,
+                    child: Center(
+                      child: Transform.translate(
+                        offset: Offset(0, lerpDouble(8, 0, logoIn)!),
+                        child: Transform.scale(
+                          scale: lerpDouble(0.95, 1, logoIn)!,
+                          child: _StartupMark(
+                            logoSize: logoSize,
+                            logoOpacity: logoIn,
+                            titleOpacity: titleIn,
+                            foreground: foreground,
+                            muted: muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Opacity(
+                    opacity: exit,
+                    child: ColoredBox(color: theme.scaffoldBackgroundColor),
                   ),
                 ],
               );
             },
+            child: _StartupMark(
+              logoSize: logoSize,
+              logoOpacity: 1,
+              titleOpacity: 1,
+              foreground: foreground,
+              muted: muted,
+            ),
           );
         },
       ),
     );
   }
 }
+
+class _StartupMark extends StatelessWidget {
+  const _StartupMark({
+    required this.logoSize,
+    required this.logoOpacity,
+    required this.titleOpacity,
+    required this.foreground,
+    required this.muted,
+  });
+
+  final double logoSize;
+  final double logoOpacity;
+  final double titleOpacity;
+  final Color foreground;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final wordmarkWidth = (logoSize * 2).clamp(240.0, 360.0);
+
+    return Semantics(
+      label: 'Smart Campus',
+      image: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Opacity(
+            opacity: logoOpacity,
+            child: SizedBox.square(
+              dimension: logoSize,
+              child: Image.asset(
+                'assets/logo_transparent.png',
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Opacity(
+            opacity: titleOpacity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: wordmarkWidth,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'SMART CAMPUS',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: foreground,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 4.2,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: wordmarkWidth,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'FACILITY  •  SERVICE  •  CAMPUS',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: muted,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.35,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
