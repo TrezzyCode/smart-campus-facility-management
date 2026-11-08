@@ -106,6 +106,27 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
           icon: const Icon(Icons.check_rounded),
           label: Text(_saving ? 'Saving…' : 'Save profile'),
         ),
+        const SizedBox(height: 24),
+        const Divider(),
+        const SizedBox(height: 12),
+        Text(
+          'Password',
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Choose a new password for this signed-in campus account.',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _saving ? null : _changePassword,
+          icon: const Icon(Icons.lock_reset_rounded),
+          label: const Text('Change password'),
+        ),
       ],
     );
   }
@@ -175,6 +196,116 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
         });
       }
     }
+  }
+
+  Future<void> _changePassword() async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ChangePasswordDialog(),
+    );
+    if (result == null || !mounted) return;
+    final repository = ref.read(authenticationRepositoryProvider);
+    if (repository == null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await repository.updateSignedInPassword(result);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password updated successfully.')),
+      );
+    } on CampusAuthFailure catch (error) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = error.message;
+        });
+      }
+    }
+  }
+}
+
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _password = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _obscure = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Change password'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _password,
+          obscureText: _obscure,
+          autofillHints: const [AutofillHints.newPassword],
+          decoration: InputDecoration(
+            labelText: 'New password',
+            suffixIcon: IconButton(
+              tooltip: _obscure ? 'Show password' : 'Hide password',
+              onPressed: () => setState(() => _obscure = !_obscure),
+              icon: Icon(
+                _obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _confirmation,
+          obscureText: _obscure,
+          autofillHints: const [AutofillHints.newPassword],
+          decoration: const InputDecoration(labelText: 'Confirm new password'),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Update password')),
+    ],
+  );
+
+  void _submit() {
+    if (_password.text.length < 8) {
+      setState(() => _error = 'Use at least 8 characters.');
+      return;
+    }
+    if (_password.text != _confirmation.text) {
+      setState(() => _error = 'The passwords do not match.');
+      return;
+    }
+    Navigator.of(context).pop(_password.text);
   }
 }
 
