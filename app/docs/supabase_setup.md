@@ -72,3 +72,9 @@ Without this file, the app still opens, but secure Student and Staff sign-in rem
 
 After creating the three Auth users from the Dashboard with **Auto Confirm User** enabled, run `supabase/seed.sql` in the SQL Editor. The script contains no passwords. It verifies that all profiles exist before assigning the student, staff and admin demo roles.
 
+## 7. Password recovery email
+
+Add `smartcampus://reset-password` under **Authentication > URL Configuration > Redirect URLs**. The Android app is registered to open this link and shows the new-password screen.
+
+The demo addresses ending in `.test` are intentionally non-deliverable and cannot receive recovery mail. Supabase's built-in mail service also sends only to organization Team member addresses and is limited to two emails per hour. To test without custom SMTP, create an Auth account using a real email that is also a project Team member. For delivery to normal users, configure a custom SMTP provider.
+

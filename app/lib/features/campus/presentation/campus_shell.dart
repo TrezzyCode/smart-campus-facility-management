@@ -2096,88 +2096,98 @@ class _PageFrame extends StatelessWidget {
             : constraints.maxWidth >= 600
             ? 24.0
             : 18.0;
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(pagePadding, 28, pagePadding, 8),
-                  sliver: SliverToBoxAdapter(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              const _CampusLogo(size: 42),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      title,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .headlineSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: -0.5,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      subtitle,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
+        return SafeArea(
+          bottom: false,
+          minimum: const EdgeInsets.only(top: 4),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      pagePadding,
+                      12,
+                      pagePadding,
+                      8,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const _CampusLogo(size: 42),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: -0.5,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        subtitle,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
+                              ],
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (trailing != null) ...[
+                                trailing!,
+                                const SizedBox(width: 8),
+                              ],
+                              _ThemeModeButton(
+                                themeMode: themeMode,
+                                onChanged: onThemeModeChanged,
                               ),
                             ],
                           ),
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (trailing != null) ...[
-                              trailing!,
-                              const SizedBox(width: 8),
-                            ],
-                            _ThemeModeButton(
-                              themeMode: themeMode,
-                              onChanged: onThemeModeChanged,
-                            ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    pagePadding,
-                    12,
-                    pagePadding,
-                    118,
-                  ),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate(
-                      children
-                          .expand(
-                            (child) => [child, const SizedBox(height: 14)],
-                          )
-                          .toList(),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      pagePadding,
+                      12,
+                      pagePadding,
+                      118,
+                    ),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate(
+                        children
+                            .expand(
+                              (child) => [child, const SizedBox(height: 14)],
+                            )
+                            .toList(),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

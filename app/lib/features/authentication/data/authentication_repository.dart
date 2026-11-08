@@ -16,10 +16,15 @@ class AuthenticationRepository {
   AuthenticationRepository(this._client);
 
   static const _sessionOnlyKey = 'auth.session_only';
+  static const _passwordRecoveryRedirect = 'smartcampus://reset-password';
 
   final SupabaseClient _client;
 
   bool get hasSession => _client.auth.currentUser != null;
+
+  Stream<void> get passwordRecoveryEvents => _client.auth.onAuthStateChange
+      .where((state) => state.event == AuthChangeEvent.passwordRecovery)
+      .map((_) {});
 
   Future<CampusProfile?> restoreProfile() async {
     final preferences = await SharedPreferences.getInstance();
@@ -101,9 +106,33 @@ class AuthenticationRepository {
     if (!normalizedEmail.contains('@')) {
       throw const CampusAuthFailure('Enter your campus email first.');
     }
+    if (normalizedEmail.endsWith('.test')) {
+      throw const CampusAuthFailure(
+        'Demo .test addresses cannot receive email. Reset this demo password '
+        'in Supabase Authentication > Users, or use an account with a real '
+        'email address.',
+      );
+    }
 
     try {
-      await _client.auth.resetPasswordForEmail(normalizedEmail);
+      await _client.auth.resetPasswordForEmail(
+        normalizedEmail,
+        redirectTo: _passwordRecoveryRedirect,
+      );
+    } on AuthException catch (error) {
+      throw CampusAuthFailure(_friendlyAuthMessage(error));
+    }
+  }
+
+  Future<void> completePasswordRecovery(String password) async {
+    if (password.length < 8) {
+      throw const CampusAuthFailure(
+        'Use at least 8 characters for the new password.',
+      );
+    }
+    try {
+      await _client.auth.updateUser(UserAttributes(password: password));
+      await signOut();
     } on AuthException catch (error) {
       throw CampusAuthFailure(_friendlyAuthMessage(error));
     }
@@ -126,6 +155,17 @@ class AuthenticationRepository {
 
   String _friendlyAuthMessage(AuthException error) {
     final message = error.message.toLowerCase();
+    final code = error.code?.toLowerCase();
+    if (code == 'email_address_not_authorized' ||
+        message.contains('email address not authorized')) {
+      return 'Supabase can only email project Team members until custom SMTP '
+          'is configured.';
+    }
+    if (code == 'over_email_send_rate_limit' ||
+        message.contains('email rate limit')) {
+      return 'The project email limit has been reached. Wait before trying '
+          'again.';
+    }
     if (message.contains('invalid login credentials')) {
       return 'Incorrect campus email or password.';
     }
