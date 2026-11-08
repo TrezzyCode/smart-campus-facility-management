@@ -1,0 +1,2435 @@
+import 'dart:async';
+import 'dart:io' as io;
+import 'dart:math';
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+enum CampusRole { student, staff }
+
+class _AttendanceSession {
+  const _AttendanceSession({
+    required this.code,
+    required this.location,
+    required this.schedule,
+  });
+
+  final String code;
+  final String location;
+  final String schedule;
+}
+
+_AttendanceSession? _activeAttendanceSession;
+
+class CampusShell extends StatefulWidget {
+  const CampusShell({
+    super.key,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  @override
+  State<CampusShell> createState() => _CampusShellState();
+}
+
+class _CampusShellState extends State<CampusShell> {
+  int _tab = 0;
+  bool _studentSignedIn = false;
+  bool _staffSignedIn = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = <Widget>[
+      _HomePage(
+        themeMode: widget.themeMode,
+        onThemeModeChanged: widget.onThemeModeChanged,
+        onSelectRole: (role) {
+          setState(() => _tab = role == CampusRole.student ? 1 : 2);
+        },
+      ),
+      _studentSignedIn
+          ? _RoleHome(
+              role: CampusRole.student,
+              themeMode: widget.themeMode,
+              onThemeModeChanged: widget.onThemeModeChanged,
+            )
+          : _RoleLoginPage(
+              role: CampusRole.student,
+              themeMode: widget.themeMode,
+              onThemeModeChanged: widget.onThemeModeChanged,
+              onContinue: () => setState(() => _studentSignedIn = true),
+            ),
+      _staffSignedIn
+          ? _RoleHome(
+              role: CampusRole.staff,
+              themeMode: widget.themeMode,
+              onThemeModeChanged: widget.onThemeModeChanged,
+            )
+          : _RoleLoginPage(
+              role: CampusRole.staff,
+              themeMode: widget.themeMode,
+              onThemeModeChanged: widget.onThemeModeChanged,
+              onContinue: () => setState(() => _staffSignedIn = true),
+            ),
+    ];
+
+    return Scaffold(
+      extendBody: true,
+      body: IndexedStack(index: _tab, children: pages),
+      bottomNavigationBar: _GlassNavigationBar(
+        selectedIndex: _tab,
+        onSelected: (index) => setState(() => _tab = index),
+      ),
+    );
+  }
+}
+
+class _GlassNavigationBar extends StatefulWidget {
+  const _GlassNavigationBar({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_GlassNavigationBar> createState() => _GlassNavigationBarState();
+}
+
+class _GlassNavigationBarState extends State<_GlassNavigationBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _indicatorController;
+  double _fromIndex = 0;
+  double _toIndex = 0;
+  double _dragIndex = 0;
+  bool _isDragging = false;
+  double _dragVelocity = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _fromIndex = widget.selectedIndex.toDouble();
+    _toIndex = _fromIndex;
+    _dragIndex = _fromIndex;
+    _indicatorController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _GlassNavigationBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedIndex != oldWidget.selectedIndex && !_isDragging) {
+      _animateTo(widget.selectedIndex);
+    }
+  }
+
+  @override
+  void dispose() {
+    _indicatorController.dispose();
+    super.dispose();
+  }
+
+  double get _animatedIndex {
+    if (_isDragging) return _dragIndex;
+    return _fromIndex + (_toIndex - _fromIndex) * _indicatorController.value;
+  }
+
+  void _animateTo(int index) {
+    final target = index.clamp(0, 2).toDouble();
+    final current = _animatedIndex;
+    _fromIndex = current;
+    _toIndex = target;
+    _indicatorController
+      ..stop()
+      ..value = 0;
+    _indicatorController.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 380, damping: 28),
+        0,
+        1,
+        0,
+      ),
+    );
+  }
+
+  void _handleDragStart(DragStartDetails details) {
+    _indicatorController.stop();
+    _dragIndex = _animatedIndex;
+    _dragVelocity = 0;
+    setState(() => _isDragging = true);
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details, double width) {
+    if (width <= 0) return;
+    final deltaIndex = details.delta.dx / (width / 3);
+    setState(() {
+      _dragIndex = (_dragIndex + deltaIndex).clamp(0.0, 2.0);
+      _dragVelocity = deltaIndex;
+    });
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    final projected = _dragIndex + (_dragVelocity * 3.5).clamp(-0.42, 0.42);
+    final target = projected.round().clamp(0, 2);
+    setState(() => _isDragging = false);
+    _fromIndex = _dragIndex;
+    _toIndex = target.toDouble();
+    _indicatorController
+      ..stop()
+      ..value = 0;
+    _indicatorController.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 420, damping: 30),
+        0,
+        1,
+        (_dragVelocity * 3.5).clamp(-1.5, 1.5),
+      ),
+    );
+    if (target != widget.selectedIndex) widget.onSelected(target);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: Container(
+            decoration: BoxDecoration(
+              color: scheme.surface.withValues(alpha: dark ? 0.78 : 0.82),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.55),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.35 : 0.10),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: SizedBox(
+              height: 64,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragStart: _handleDragStart,
+                    onHorizontalDragUpdate: (details) =>
+                        _handleDragUpdate(details, constraints.maxWidth),
+                    onHorizontalDragEnd: _handleDragEnd,
+                    child: AnimatedBuilder(
+                      animation: _indicatorController,
+                      builder: (context, child) {
+                      final index = _animatedIndex;
+                      final segmentWidth = constraints.maxWidth / 3;
+                      final baseWidth = segmentWidth - 12;
+                      final distance = (_toIndex - _fromIndex).abs();
+                      final progress = _isDragging
+                          ? 0.0
+                          : sin(pi * _indicatorController.value);
+                      final stretch = _isDragging
+                          ? 1 + (_dragVelocity.abs() * 0.8).clamp(0.0, 0.24)
+                          : 1 + (0.14 + distance * 0.035) * progress;
+                      final verticalSqueeze = 1 - (stretch - 1) * 0.28;
+
+                        return Stack(
+                          alignment: Alignment.center,
+                          children: [
+                          Align(
+                            alignment: Alignment.center,
+                            child: IgnorePointer(
+                              child: Transform.translate(
+                                offset: Offset(
+                                  (index - 1) * segmentWidth,
+                                  0,
+                                ),
+                                child: Transform.scale(
+                                  alignment: Alignment.center,
+                                  scaleX: stretch,
+                                  scaleY: verticalSqueeze,
+                                  child: SizedBox(
+                                    width: baseWidth,
+                                    height: 58,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                          colors: [
+                                            scheme.primary,
+                                            Color.lerp(
+                                              scheme.primary,
+                                              scheme.primaryContainer,
+                                              0.72,
+                                            )!,
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(24),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: scheme.primary.withValues(
+                                              alpha: dark ? 0.28 : 0.22,
+                                            ),
+                                            blurRadius: 14,
+                                            offset: const Offset(0, 5),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              _NavItem(
+                                icon: Icons.grid_view_rounded,
+                                label: 'Home',
+                                selected: widget.selectedIndex == 0,
+                                onTap: () {
+                                  _animateTo(0);
+                                  widget.onSelected(0);
+                                },
+                              ),
+                              _NavItem(
+                                icon: Icons.school_outlined,
+                                label: 'Student',
+                                selected: widget.selectedIndex == 1,
+                                onTap: () {
+                                  _animateTo(1);
+                                  widget.onSelected(1);
+                                },
+                              ),
+                              _NavItem(
+                                icon: Icons.badge_outlined,
+                                label: 'Staff',
+                                selected: widget.selectedIndex == 2,
+                                onTap: () {
+                                  _animateTo(2);
+                                  widget.onSelected(2);
+                                },
+                              ),
+                            ],
+                          ),
+                          ],
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: '$label tab',
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomePage extends StatelessWidget {
+  const _HomePage({
+    required this.onSelectRole,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+  final ValueChanged<CampusRole> onSelectRole;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return _PageFrame(
+      title: 'Smart Campus',
+      subtitle: 'Your campus, one clear place.',
+      themeMode: themeMode,
+      onThemeModeChanged: onThemeModeChanged,
+      children: [
+        _GradientPanel(
+          eyebrow: 'CAMPUS SERVICES',
+          title: 'Everything you need\nto get things done.',
+          body: 'Book spaces, report issues, check in, and stay connected.',
+          icon: Icons.apartment_rounded,
+          action: FilledButton.tonalIcon(
+            onPressed: () => onSelectRole(CampusRole.student),
+            icon: const Icon(Icons.arrow_forward_rounded),
+            label: const Text('Explore campus'),
+          ),
+        ),
+        const _SectionHeading(
+          'Choose your space',
+          trailing: 'PERSONALIZED ACCESS',
+        ),
+        _RoleCard(
+          icon: Icons.school_outlined,
+          title: 'Student',
+          subtitle: 'Bookings, attendance, requests & messages',
+          onTap: () => onSelectRole(CampusRole.student),
+        ),
+        _RoleCard(
+          icon: Icons.badge_outlined,
+          title: 'Staff',
+          subtitle: 'Manage facilities, schedules & student support',
+          onTap: () => onSelectRole(CampusRole.staff),
+        ),
+        const _SectionHeading('Campus at a glance', trailing: 'TODAY'),
+        const _InfoCard(
+          icon: Icons.event_available_outlined,
+          title: 'Your day, simplified',
+          body:
+              'Schedules and updates appear in the right place for your role.',
+        ),
+      ],
+    );
+  }
+}
+
+class _RoleHome extends StatelessWidget {
+  const _RoleHome({
+    required this.role,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+  final CampusRole role;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  bool get isStudent => role == CampusRole.student;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = isStudent ? _studentActions : _staffActions;
+    return _PageFrame(
+      title: isStudent ? 'Student' : 'Staff workspace',
+      subtitle: isStudent
+          ? 'Good morning. What do you need today?'
+          : 'Your campus operations, at a glance.',
+      trailing: _AvatarBadge(label: isStudent ? 'ST' : 'SF'),
+      themeMode: themeMode,
+      onThemeModeChanged: onThemeModeChanged,
+      children: [
+        _GradientPanel(
+          eyebrow: isStudent ? 'STUDENT SPACE' : 'STAFF SPACE',
+          title: isStudent
+              ? 'Make campus\nwork for you.'
+              : 'Keep campus\nrunning smoothly.',
+          body: isStudent
+              ? 'Your bookings, check-ins, and conversations in one place.'
+              : 'Review requests, coordinate spaces, and support students.',
+          icon: isStudent ? Icons.auto_awesome_outlined : Icons.tune_rounded,
+        ),
+        _SectionHeading(
+          isStudent ? 'Your services' : 'Operations',
+          trailing: '${actions.length} SERVICES',
+        ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cols = constraints.maxWidth > 760
+                ? 3
+                : constraints.maxWidth > 440
+                ? 2
+                : 1;
+            final isWide = cols == 1;
+            return GridView.builder(
+              itemCount: actions.length,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                mainAxisExtent: isWide ? 108 : 154,
+              ),
+              itemBuilder: (context, index) =>
+                  _ServiceCard(action: actions[index], role: role),
+            );
+          },
+        ),
+        const _SectionHeading('Coming up', trailing: 'VIEW SCHEDULE'),
+        _InfoCard(
+          icon: isStudent
+              ? Icons.calendar_month_outlined
+              : Icons.pending_actions_outlined,
+          title: isStudent ? 'No classes added yet' : 'Requests are up to date',
+          body: isStudent
+              ? 'Your upcoming campus events and schedules will show here.'
+              : 'New bookings and maintenance requests will appear here.',
+        ),
+      ],
+    );
+  }
+}
+
+class _RoleLoginPage extends StatefulWidget {
+  const _RoleLoginPage({
+    required this.role,
+    required this.onContinue,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+  });
+
+  final CampusRole role;
+  final VoidCallback onContinue;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  @override
+  State<_RoleLoginPage> createState() => _RoleLoginPageState();
+}
+
+class _RoleLoginPageState extends State<_RoleLoginPage> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _obscurePassword = true;
+  bool _rememberMe = true;
+
+  bool get isStudent => widget.role == CampusRole.student;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _PageFrame(
+      title: isStudent ? 'Student sign in' : 'Staff sign in',
+      subtitle: isStudent
+          ? 'Use your campus account to continue.'
+          : 'Sign in with your staff account.',
+      trailing: _AvatarBadge(label: isStudent ? 'ST' : 'SF'),
+      themeMode: widget.themeMode,
+      onThemeModeChanged: widget.onThemeModeChanged,
+      children: [
+        _GradientPanel(
+          eyebrow: isStudent ? 'STUDENT ACCESS' : 'STAFF ACCESS',
+          title: isStudent ? 'Welcome back.' : 'Welcome to your workspace.',
+          body: isStudent
+              ? 'Your bookings, attendance, and campus conversations are waiting.'
+              : 'Manage campus services and respond to student requests.',
+          icon: isStudent ? Icons.school_outlined : Icons.badge_outlined,
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Campus email',
+                    hintText: 'name@campus.edu',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _password,
+                  obscureText: _obscurePassword,
+                  onSubmitted: (_) => _continue(),
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      tooltip: _obscurePassword
+                          ? 'Show password'
+                          : 'Hide password',
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 300;
+                    final forgotPassword = TextButton(
+                      onPressed: () => _showMessage(
+                        'Password recovery will be connected to campus authentication.',
+                      ),
+                      child: const Text('Forgot password?'),
+                    );
+
+                    final rememberMe = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          value: _rememberMe,
+                          visualDensity: VisualDensity.compact,
+                          onChanged: (value) =>
+                              setState(() => _rememberMe = value ?? false),
+                        ),
+                        const Text('Remember me'),
+                      ],
+                    );
+
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          rememberMe,
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: forgotPassword,
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        rememberMe,
+                        const Spacer(),
+                        forgotPassword,
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                _PrimaryAction(
+                  label: isStudent
+                      ? 'Continue as student'
+                      : 'Continue as staff',
+                  onPressed: _continue,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Prototype sign-in · campus authentication is not connected yet.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _continue() {
+    if (!_email.text.trim().contains('@') || _password.text.isEmpty) {
+      _showMessage('Enter your campus email and password to continue.');
+      return;
+    }
+    widget.onContinue();
+  }
+
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+}
+
+class _ServiceAction {
+  const _ServiceAction(this.title, this.description, this.icon, this.kind);
+  final String title;
+  final String description;
+  final IconData icon;
+  final String kind;
+}
+
+const _studentActions = [
+  _ServiceAction(
+    'Book a space',
+    'Find a room that fits',
+    Icons.meeting_room_outlined,
+    'booking',
+  ),
+  _ServiceAction(
+    'Check in',
+    'Scan or enter a code',
+    Icons.qr_code_scanner_rounded,
+    'attendance',
+  ),
+  _ServiceAction(
+    'Report an issue',
+    'Tell facilities what needs fixing',
+    Icons.handyman_outlined,
+    'maintenance',
+  ),
+  _ServiceAction(
+    'Schedule',
+    'See events and updates',
+    Icons.calendar_month_outlined,
+    'schedule',
+  ),
+  _ServiceAction(
+    'Messages',
+    'Chat with staff or students',
+    Icons.chat_bubble_outline_rounded,
+    'messages',
+  ),
+  _ServiceAction(
+    'My account',
+    'Profile and role access',
+    Icons.person_outline_rounded,
+    'account',
+  ),
+];
+
+const _staffActions = [
+  _ServiceAction(
+    'Bookings',
+    'Review and manage spaces',
+    Icons.meeting_room_outlined,
+    'booking',
+  ),
+  _ServiceAction(
+    'Attendance',
+    'Host a check-in session',
+    Icons.qr_code_2_rounded,
+    'attendance',
+  ),
+  _ServiceAction(
+    'Maintenance',
+    'Assign and update requests',
+    Icons.handyman_outlined,
+    'maintenance',
+  ),
+  _ServiceAction(
+    'Schedule',
+    'Publish campus updates',
+    Icons.calendar_month_outlined,
+    'schedule',
+  ),
+  _ServiceAction(
+    'Messages',
+    'Support students and teams',
+    Icons.forum_outlined,
+    'messages',
+  ),
+  _ServiceAction(
+    'People & roles',
+    'Manage campus access',
+    Icons.manage_accounts_outlined,
+    'account',
+  ),
+];
+
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard({required this.action, required this.role});
+  final _ServiceAction action;
+  final CampusRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => _ServicePage(action: action, role: role),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(action.icon, color: colors.onPrimaryContainer),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      action.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      action.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded, color: colors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ServicePage extends StatefulWidget {
+  const _ServicePage({required this.action, required this.role});
+  final _ServiceAction action;
+  final CampusRole role;
+
+  @override
+  State<_ServicePage> createState() => _ServicePageState();
+}
+
+class _ServicePageState extends State<_ServicePage> {
+  final Map<String, TextEditingController> _controllers = {};
+  bool _submitted = false;
+  bool _scannerActive = false;
+  String? _choice;
+  String? _attendanceCode;
+  String? _attendanceLocation;
+  String? _attendanceSchedule;
+  String _deviceName = 'This device';
+  String _deviceIp = 'Unavailable';
+  String? _studentSessionLocation;
+  String? _studentSessionSchedule;
+  int _secondsRemaining = 900;
+  Timer? _attendanceTimer;
+  bool get isStudent => widget.role == CampusRole.student;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    _attendanceTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.action.title)),
+      body: LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: EdgeInsets.all(constraints.maxWidth > 700 ? 28 : 18),
+              children: [
+                _GradientPanel(
+                  eyebrow: isStudent ? 'STUDENT SERVICE' : 'STAFF WORKSPACE',
+                  title: _pageTitle,
+                  body: _pageDescription,
+                  icon: widget.action.icon,
+                ),
+                const SizedBox(height: 20),
+                if (_submitted)
+                  _SuccessPanel(title: _successTitle, body: _successBody),
+                if (!_submitted) ..._buildWorkflow(context, colors),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String get _pageTitle => switch (widget.action.kind) {
+    'booking' => isStudent ? 'Find your next space.' : 'Booking requests',
+    'attendance' =>
+      isStudent ? 'Check in to campus.' : 'Start an attendance session.',
+    'maintenance' =>
+      isStudent ? 'Something needs attention?' : 'Maintenance requests',
+    'schedule' =>
+      isStudent ? 'Your campus schedule.' : 'Plan and publish updates.',
+    'messages' => isStudent ? 'Stay connected.' : 'Student support, together.',
+    _ => isStudent ? 'Your campus profile.' : 'People & access.',
+  };
+
+  String get _pageDescription => switch (widget.action.kind) {
+    'booking' =>
+      isStudent
+          ? 'Choose a space and time. We will check for conflicts before you send the request.'
+          : 'Review pending requests and keep facility availability up to date.',
+    'attendance' =>
+      isStudent
+          ? 'Scan the session QR code or enter the six-digit code shared by staff.'
+          : 'Choose a location and time, then generate a code for the session.',
+    'maintenance' =>
+      isStudent
+          ? 'Send the location and a short description to the campus team.'
+          : 'Assign issues to the right team and keep students informed.',
+    'schedule' =>
+      isStudent
+          ? 'Classes, bookings, and campus notices in one timeline.'
+          : 'Create schedules and send an update to the campus community.',
+    'messages' =>
+      isStudent
+          ? 'Choose a campus team or start a conversation with another student.'
+          : 'Respond to student enquiries or coordinate with colleagues.',
+    _ =>
+      isStudent
+          ? 'Manage your profile and see your campus access.'
+          : 'Manage student and staff access to campus services.',
+  };
+
+  String get _successTitle => switch (widget.action.kind) {
+    'attendance' => isStudent ? 'Check-in recorded' : 'Session is ready',
+    'booking' => isStudent ? 'Request sent' : 'Booking updated',
+    'maintenance' => isStudent ? 'Report received' : 'Request updated',
+    'schedule' => 'Schedule saved',
+    'messages' => 'Message sent',
+    _ => 'Changes saved',
+  };
+
+  String get _successBody => switch (widget.action.kind) {
+    'attendance' =>
+      isStudent
+          ? 'Your attendance has been added.\n${_studentSessionLocation ?? 'Session location unavailable'}\n${_studentSessionSchedule ?? 'Session time unavailable'}\nDevice: $_deviceName\nLocal IP: $_deviceIp'
+          : 'Share the QR code with students. The selected location and schedule are linked to this session.',
+    'booking' =>
+      isStudent
+          ? 'You can follow its status in your bookings.'
+          : 'The booking status has been updated for the student.',
+    'maintenance' =>
+      isStudent
+          ? 'Facilities can now review and assign your report.'
+          : 'The student will see this update in their request status.',
+    'schedule' => 'This update is now visible in the campus schedule.',
+    'messages' => 'Your conversation has been updated.',
+    _ => 'Your update has been saved.',
+  };
+
+  List<Widget> _buildWorkflow(BuildContext context, ColorScheme colors) {
+    switch (widget.action.kind) {
+      case 'booking':
+        return [
+          const _SectionHeading('Available spaces', trailing: 'TODAY'),
+          _ChoiceTile(
+            title: 'Innovation Hub · Room 204',
+            subtitle: 'Study room · Up to 8 people · 10:00–12:00',
+            icon: Icons.meeting_room_outlined,
+            selected: _choice == 'room',
+            onTap: () => setState(() => _choice = 'room'),
+          ),
+          _ChoiceTile(
+            title: 'Learning Commons · Studio A',
+            subtitle: 'Project space · Up to 12 people · 13:00–15:00',
+            icon: Icons.groups_2_outlined,
+            selected: _choice == 'studio',
+            onTap: () => setState(() => _choice = 'studio'),
+          ),
+          const SizedBox(height: 16),
+          if (isStudent)
+            _PrimaryAction(
+              label: 'Request this space',
+              onPressed: _choice == null ? null : _submit,
+            )
+          else
+            _PrimaryAction(
+              label: 'Approve selected booking',
+              onPressed: _choice == null ? null : _submit,
+            ),
+        ];
+      case 'attendance':
+        if (isStudent) {
+          return [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(26),
+              child: SizedBox(
+                height: 230,
+                child: _scannerActive
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          MobileScanner(onDetect: _handleScannedCode),
+                          IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.black.withValues(alpha: 0.45),
+                                    Colors.transparent,
+                                    Colors.black.withValues(alpha: 0.55),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 16,
+                            left: 16,
+                            child: Text(
+                              'SCAN SESSION QR',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    letterSpacing: 1.4,
+                                  ),
+                            ),
+                          ),
+                          Center(
+                            child: Container(
+                              width: 172,
+                              height: 142,
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 14,
+                            left: 12,
+                            right: 12,
+                            child: Text(
+                              'Align the session QR inside the frame',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF111D30), Color(0xFF344A67)],
+                          ),
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            const Icon(
+                              Icons.qr_code_scanner_rounded,
+                              color: Colors.white,
+                              size: 76,
+                            ),
+                            Positioned(
+                              top: 18,
+                              left: 18,
+                              child: Text(
+                                'CAMERA SCANNER',
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: Colors.white70,
+                                      letterSpacing: 1.5,
+                                    ),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 18,
+                              child: Text(
+                                'Scan the code displayed by campus staff',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: Colors.white),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _scannerActive = !_scannerActive),
+              icon: Icon(
+                _scannerActive
+                    ? Icons.close_rounded
+                    : Icons.camera_alt_outlined,
+              ),
+              label: Text(
+                _scannerActive ? 'Close camera scanner' : 'Open camera scanner',
+              ),
+            ),
+            const SizedBox(height: 18),
+            const _SectionHeading('Or enter a code', trailing: '6 DIGITS'),
+            _textField(
+              'Session code',
+              hint: 'Enter the six-digit code',
+              keyboard: TextInputType.number,
+              digitsOnly: true,
+              maxLength: 6,
+            ),
+            const SizedBox(height: 14),
+            _PrimaryAction(
+              label: 'Check in',
+              onPressed:
+                  RegExp(r'^\d{6}$').hasMatch(_valueFor('Session code').trim())
+                  ? _submit
+                  : null,
+            ),
+          ];
+        }
+        return [
+          const _SectionHeading('Session setup', trailing: 'STAFF ONLY'),
+          DropdownButtonFormField<String>(
+            initialValue: _attendanceLocation,
+            decoration: const InputDecoration(
+              labelText: 'Location',
+              prefixIcon: Icon(Icons.location_on_outlined),
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'Innovation Hub · Room 204',
+                child: Text('Innovation Hub · Room 204'),
+              ),
+              DropdownMenuItem(
+                value: 'Learning Commons · Studio A',
+                child: Text('Learning Commons · Studio A'),
+              ),
+              DropdownMenuItem(
+                value: 'Lecture Hall B',
+                child: Text('Lecture Hall B'),
+              ),
+            ],
+            onChanged: (value) => setState(() => _attendanceLocation = value),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            initialValue: _attendanceSchedule,
+            decoration: const InputDecoration(
+              labelText: 'Schedule',
+              prefixIcon: Icon(Icons.schedule_outlined),
+            ),
+            items: const [
+              DropdownMenuItem(
+                value: 'Today · 09:00–10:30',
+                child: Text('Today · 09:00–10:30'),
+              ),
+              DropdownMenuItem(
+                value: 'Today · 14:00–15:00',
+                child: Text('Today · 14:00–15:00'),
+              ),
+              DropdownMenuItem(
+                value: 'Tomorrow · 10:00–12:00',
+                child: Text('Tomorrow · 10:00–12:00'),
+              ),
+            ],
+            onChanged: (value) => setState(() => _attendanceSchedule = value),
+          ),
+          const SizedBox(height: 16),
+          _PrimaryAction(
+            label: _attendanceCode == null ? 'Generate code' : 'Generate new code',
+            onPressed: _attendanceLocation == null || _attendanceSchedule == null
+                ? null
+                : _generateAttendanceCode,
+          ),
+          if (_attendanceCode == null) ...[
+            const SizedBox(height: 14),
+            const _InfoCard(
+              icon: Icons.qr_code_2_rounded,
+              title: 'No active attendance session',
+              body: 'Select the location and schedule before sharing a code with students.',
+            ),
+          ] else ...[
+            const SizedBox(height: 16),
+            _InfoCard(
+              icon: Icons.link_rounded,
+              title: _attendanceLocation!,
+              body: '${_attendanceSchedule!}\nThis code is linked to this session.',
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Column(
+                children: [
+                  QrImageView(
+                    data: _attendanceCode!,
+                    version: QrVersions.auto,
+                    size: 148,
+                    backgroundColor: Colors.white,
+                    semanticsLabel: 'Attendance code $_attendanceCode',
+                  ),
+                  Text(
+                    '${_attendanceCode!.substring(0, 3)} ${_attendanceCode!.substring(3)}',
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(letterSpacing: 8, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 6),
+                  Text('Expires in ${_formatCountdown(_secondsRemaining)}'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _copyAttendanceCode,
+                    icon: const Icon(Icons.copy_rounded),
+                    label: const Text('Copy code'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _refreshAttendanceCode,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('New code'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _PrimaryAction(label: 'End session', onPressed: _endAttendanceSession),
+          ],
+        ];
+      case 'maintenance':
+        if (!isStudent) {
+          return [
+            const _SectionHeading('Open requests', trailing: '3 ACTIVE'),
+            _ChoiceTile(
+              title: 'Projector not responding',
+              subtitle: 'Lecture Hall B · Submitted 09:12',
+              icon: Icons.build_outlined,
+              selected: _choice == '1',
+              onTap: () => setState(() => _choice = '1'),
+            ),
+            _ChoiceTile(
+              title: 'Air conditioning issue',
+              subtitle: 'Innovation Hub 204 · Submitted yesterday',
+              icon: Icons.ac_unit_outlined,
+              selected: _choice == '2',
+              onTap: () => setState(() => _choice = '2'),
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              decoration: const InputDecoration(labelText: 'Update status'),
+              items: const [
+                DropdownMenuItem(
+                  value: 'assigned',
+                  child: Text('Assigned to technician'),
+                ),
+                DropdownMenuItem(value: 'progress', child: Text('In progress')),
+                DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
+              ],
+              onChanged: (value) => _choice = value,
+            ),
+            const SizedBox(height: 14),
+            _PrimaryAction(
+              label: 'Save request update',
+              onPressed: _choice == null ? null : _submit,
+            ),
+          ];
+        }
+        return [
+          _textField('Location', hint: 'Building and room'),
+          const SizedBox(height: 12),
+          _textField(
+            'What needs attention?',
+            hint: 'Describe the issue so the campus team can help.',
+            maxLines: 4,
+          ),
+          const SizedBox(height: 14),
+          const _ChoiceTile(
+            title: 'Add a photo',
+            subtitle: 'Optional · Helps us understand the issue',
+            icon: Icons.add_a_photo_outlined,
+          ),
+          const SizedBox(height: 14),
+          _PrimaryAction(
+            label: 'Send maintenance report',
+            onPressed:
+                _valueFor('Location').trim().isEmpty ||
+                    _valueFor('What needs attention?').trim().isEmpty
+                ? null
+                : _submit,
+          ),
+        ];
+      case 'schedule':
+        if (!isStudent) {
+          return [
+            const _SectionHeading('Schedule routine', trailing: 'PREVIEW'),
+            _TiltScheduleCard(
+              accent: colors.primary,
+              icon: Icons.menu_book_outlined,
+              time: '09:00 – 10:30',
+              title: 'Database Systems',
+              location: 'Lecture Hall B',
+            ),
+            const SizedBox(height: 10),
+            _TiltScheduleCard(
+              accent: colors.tertiary,
+              icon: Icons.meeting_room_outlined,
+              time: '14:00 – 15:00',
+              title: 'Study room booking',
+              location: 'Innovation Hub · Room 204',
+            ),
+            const SizedBox(height: 20),
+            const _SectionHeading('Publish an update', trailing: 'STAFF'),
+            _textField('Event title', hint: 'e.g. Library maintenance notice'),
+            const SizedBox(height: 12),
+            _textField('Date and time', hint: 'Choose a date and time'),
+            const SizedBox(height: 12),
+            _textField(
+              'Message',
+              hint: 'Details for students and staff',
+              maxLines: 3,
+            ),
+            const SizedBox(height: 12),
+            const _ChoiceTile(
+              title: 'Send push notification',
+              subtitle: 'Notify the people affected by this update',
+              icon: Icons.notifications_active_outlined,
+            ),
+            const SizedBox(height: 14),
+            _PrimaryAction(
+              label: 'Publish schedule update',
+              onPressed:
+                  _valueFor('Event title').trim().isEmpty ||
+                      _valueFor('Date and time').trim().isEmpty ||
+                      _valueFor('Message').trim().isEmpty
+                  ? null
+                  : _submit,
+            ),
+          ];
+        }
+        return [
+          const _SectionHeading('Thursday, November 7', trailing: 'TODAY'),
+          _TiltScheduleCard(
+            accent: colors.primary,
+            icon: Icons.menu_book_outlined,
+            time: '09:00 – 10:30',
+            title: 'Database Systems',
+            location: 'Lecture Hall B',
+          ),
+          const SizedBox(height: 10),
+          _TiltScheduleCard(
+            accent: colors.tertiary,
+            icon: Icons.meeting_room_outlined,
+            time: '14:00 – 15:00',
+            title: 'Study room booking',
+            location: 'Innovation Hub · Room 204',
+          ),
+          const SizedBox(height: 10),
+          _TiltScheduleCard(
+            accent: colors.secondary,
+            icon: Icons.notifications_none_rounded,
+            time: '18:00',
+            title: 'Campus notice',
+            location: 'Library level 2 will close',
+          ),
+        ];
+      case 'messages':
+        if (!isStudent) {
+          return [
+            _ChoiceTile(
+              title: 'Student support',
+              subtitle: '4 conversations need a reply',
+              icon: Icons.support_agent_outlined,
+              selected: _choice == 'support',
+              onTap: () => setState(() => _choice = 'support'),
+            ),
+            _ChoiceTile(
+              title: 'Staff coordination',
+              subtitle: 'Facilities team · 2 new messages',
+              icon: Icons.groups_outlined,
+              selected: _choice == 'team',
+              onTap: () => setState(() => _choice = 'team'),
+            ),
+            const SizedBox(height: 12),
+            _textField('Reply', hint: 'Write a helpful response…'),
+            const SizedBox(height: 12),
+            _PrimaryAction(
+              label: 'Send reply',
+              onPressed: _valueFor('Reply').trim().isEmpty ? null : _submit,
+            ),
+          ];
+        }
+        return [
+          _ChoiceTile(
+            title: 'Campus service desk',
+            subtitle: 'Ask about bookings, facilities, or campus services',
+            icon: Icons.support_agent_outlined,
+            selected: _choice == 'admin',
+            onTap: () => setState(() => _choice = 'admin'),
+          ),
+          _ChoiceTile(
+            title: 'Find a student',
+            subtitle: 'Start a student-to-student conversation',
+            icon: Icons.person_search_outlined,
+            selected: _choice == 'student',
+            onTap: () => setState(() => _choice = 'student'),
+          ),
+          const SizedBox(height: 12),
+          _textField('Message', hint: 'Write a message…', maxLines: 3),
+          const SizedBox(height: 12),
+          _PrimaryAction(
+            label: 'Start conversation',
+            onPressed: _choice == null || _valueFor('Message').trim().isEmpty
+                ? null
+                : _submit,
+          ),
+        ];
+      default:
+        if (isStudent) {
+          return [
+            const _InfoCard(
+              icon: Icons.verified_user_outlined,
+              title: 'Student access',
+              body: 'Your account is set up for student services.',
+            ),
+            const SizedBox(height: 12),
+            _textField('Full name', hint: 'Your name'),
+            const SizedBox(height: 12),
+            _textField(
+              'Student email',
+              hint: 'name@campus.edu',
+              keyboard: TextInputType.emailAddress,
+            ),
+            const SizedBox(height: 14),
+            _PrimaryAction(
+              label: 'Save profile',
+              onPressed:
+                  _valueFor('Full name').trim().isEmpty ||
+                      !_valueFor('Student email').contains('@')
+                  ? null
+                  : _submit,
+            ),
+          ];
+        }
+        return [
+          const _SectionHeading('Campus accounts', trailing: 'ROLE MANAGEMENT'),
+          _ChoiceTile(
+            title: 'Aisha Tan',
+            subtitle: 'Student · aisha.tan@campus.edu',
+            icon: Icons.school_outlined,
+            selected: _choice == 'aisha',
+            onTap: () => setState(() => _choice = 'aisha'),
+          ),
+          _ChoiceTile(
+            title: 'Daniel Lee',
+            subtitle: 'Staff · Facilities coordinator',
+            icon: Icons.badge_outlined,
+            selected: _choice == 'daniel',
+            onTap: () => setState(() => _choice = 'daniel'),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            decoration: const InputDecoration(labelText: 'Access role'),
+            items: const [
+              DropdownMenuItem(value: 'student', child: Text('Student')),
+              DropdownMenuItem(value: 'staff', child: Text('Staff')),
+            ],
+            onChanged: (value) => _choice = value,
+          ),
+          const SizedBox(height: 14),
+          _PrimaryAction(
+            label: 'Save access role',
+            onPressed: _choice == null ? null : _submit,
+          ),
+        ];
+    }
+  }
+
+  TextEditingController _controllerFor(String label) =>
+      _controllers.putIfAbsent(label, TextEditingController.new);
+
+  String _valueFor(String label) => _controllers[label]?.text ?? '';
+
+  Widget _textField(
+    String label, {
+    required String hint,
+    TextInputType? keyboard,
+    int maxLines = 1,
+    int? maxLength,
+    bool digitsOnly = false,
+  }) => TextFormField(
+    controller: _controllerFor(label),
+    keyboardType: keyboard,
+    maxLines: maxLines,
+    maxLength: maxLength,
+    inputFormatters: digitsOnly
+        ? [FilteringTextInputFormatter.digitsOnly]
+        : null,
+    decoration: InputDecoration(labelText: label, hintText: hint),
+    onChanged: (_) => setState(() {}),
+    validator: (value) => (value == null || value.trim().isEmpty)
+        ? 'Please enter $label'.toLowerCase()
+        : null,
+  );
+
+  Future<void> _submit() async {
+    if (widget.action.kind == 'attendance' &&
+        isStudent &&
+        !RegExp(r'^\d{6}$').hasMatch(_valueFor('Session code').trim())) {
+      _showMessage('Enter the six-digit code shared by staff.');
+      return;
+    }
+    if (widget.action.kind == 'attendance' && isStudent) {
+      await _loadDeviceIdentity();
+    }
+    if (!mounted) return;
+    if (widget.action.kind == 'attendance' && isStudent) {
+      final session = _activeAttendanceSession;
+      final enteredCode = _valueFor('Session code').trim();
+      if (session == null || session.code != enteredCode) {
+        _showMessage('This code is not active or has expired.');
+        return;
+      }
+      _studentSessionLocation = session.location;
+      _studentSessionSchedule = session.schedule;
+    }
+    setState(() => _submitted = true);
+  }
+
+  String _newAttendanceCode() =>
+      (100000 + Random.secure().nextInt(900000)).toString();
+
+  String _formatCountdown(int seconds) =>
+      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+  void _generateAttendanceCode() {
+    if (_attendanceLocation == null || _attendanceSchedule == null) return;
+    setState(() {
+      _attendanceCode = _newAttendanceCode();
+      _secondsRemaining = 900;
+    });
+    _activeAttendanceSession = _AttendanceSession(
+      code: _attendanceCode!,
+      location: _attendanceLocation!,
+      schedule: _attendanceSchedule!,
+    );
+    _attendanceTimer?.cancel();
+    _attendanceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _attendanceCode == null) return;
+      if (_secondsRemaining <= 1) {
+        _endAttendanceSession(showMessage: true);
+      } else {
+        setState(() => _secondsRemaining--);
+      }
+    });
+    _showMessage('Attendance code generated for $_attendanceLocation.');
+  }
+
+  void _refreshAttendanceCode() {
+    _generateAttendanceCode();
+  }
+
+  void _endAttendanceSession({bool showMessage = true}) {
+    _attendanceTimer?.cancel();
+    _attendanceTimer = null;
+    if (!mounted) return;
+    setState(() {
+      if (_activeAttendanceSession?.code == _attendanceCode) {
+        _activeAttendanceSession = null;
+      }
+      _attendanceCode = null;
+      _secondsRemaining = 900;
+    });
+    if (showMessage) _showMessage('Attendance session ended.');
+  }
+
+  Future<void> _loadDeviceIdentity() async {
+    var deviceName = 'This device';
+    var ipAddress = 'Unavailable';
+    try {
+      final hostname = io.Platform.localHostname.trim();
+      if (hostname.isNotEmpty && hostname != 'localhost') {
+        deviceName = hostname;
+      }
+      final interfaces = await io.NetworkInterface.list(
+        includeLoopback: false,
+        type: io.InternetAddressType.IPv4,
+      );
+      for (final networkInterface in interfaces) {
+        for (final address in networkInterface.addresses) {
+          if (!address.isLoopback && address.type == io.InternetAddressType.IPv4) {
+            ipAddress = address.address;
+            break;
+          }
+        }
+        if (ipAddress != 'Unavailable') break;
+      }
+    } catch (_) {
+      // Some Android profiles hide local network details without permission.
+    }
+    if (!mounted) return;
+    setState(() {
+      _deviceName = deviceName;
+      _deviceIp = ipAddress;
+    });
+  }
+
+  void _handleScannedCode(BarcodeCapture capture) {
+    if (_submitted) return;
+    for (final barcode in capture.barcodes) {
+      final rawValue = barcode.rawValue;
+      if (rawValue == null) continue;
+      final code = rawValue.replaceAll(RegExp(r'\D'), '');
+      if (RegExp(r'^\d{6}$').hasMatch(code)) {
+        _controllerFor('Session code').text = code;
+        setState(() => _scannerActive = false);
+        _submit();
+        return;
+      }
+    }
+  }
+
+  void _copyAttendanceCode() {
+    if (_attendanceCode == null) return;
+    Clipboard.setData(ClipboardData(text: _attendanceCode!));
+    _showMessage('Session code copied.');
+  }
+
+  void _showMessage(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+}
+
+class _TiltScheduleCard extends StatefulWidget {
+  const _TiltScheduleCard({
+    required this.accent,
+    required this.icon,
+    required this.time,
+    required this.title,
+    required this.location,
+  });
+
+  final Color accent;
+  final IconData icon;
+  final String time;
+  final String title;
+  final String location;
+
+  @override
+  State<_TiltScheduleCard> createState() => _TiltScheduleCardState();
+}
+
+class _TiltScheduleCardState extends State<_TiltScheduleCard> {
+  double _rotateX = 0;
+  double _rotateY = 0;
+  double _mouseX = 0.5;
+  double _mouseY = 0.5;
+  bool _engaged = false;
+
+  bool get _reducedMotion => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  void _track(Offset localPosition, Size size) {
+    if (_reducedMotion || size.width <= 0 || size.height <= 0) return;
+    final x = (localPosition.dx / size.width).clamp(0.0, 1.0);
+    final y = (localPosition.dy / size.height).clamp(0.0, 1.0);
+    setState(() {
+      _mouseX = x;
+      _mouseY = y;
+      _rotateY = (x - 0.5) * 0.16;
+      _rotateX = (0.5 - y) * 0.12;
+      _engaged = true;
+    });
+  }
+
+  void _reset() {
+    if (_reducedMotion) return;
+    setState(() {
+      _rotateX = 0;
+      _rotateY = 0;
+      _mouseX = 0.5;
+      _mouseY = 0.5;
+      _engaged = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, 112);
+        return MouseRegion(
+          onHover: (event) => _track(event.localPosition, size),
+          onExit: (_) => _reset(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanStart: (details) => _track(details.localPosition, size),
+            onPanUpdate: (details) => _track(details.localPosition, size),
+            onPanEnd: (_) => _reset(),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: _reducedMotion ? 0 : 1),
+              duration: _reducedMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              builder: (context, _, child) {
+                final transform = Matrix4.identity()
+                  ..setEntry(3, 2, 0.001)
+                  ..rotateX(_rotateX)
+                  ..rotateY(_rotateY);
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: transform,
+                  child: child,
+                );
+              },
+              child: Container(
+                height: 112,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      colors.surfaceContainerHighest,
+                      Color.lerp(colors.surfaceContainerHighest, widget.accent, 0.12)!,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: colors.outlineVariant),
+                  boxShadow: [
+                    BoxShadow(
+                      color: widget.accent.withValues(alpha: 0.12),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: _engaged && !_reducedMotion ? 1 : 0,
+                          duration: const Duration(milliseconds: 150),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                center: Alignment(
+                                  _mouseX * 2 - 1,
+                                  _mouseY * 2 - 1,
+                                ),
+                                radius: 0.8,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.20),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: widget.accent.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Icon(widget.icon, color: widget.accent),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  widget.time,
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(
+                                        color: widget.accent,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.5,
+                                      ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  widget.title,
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  widget.location,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded, color: colors.outline),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PageFrame extends StatelessWidget {
+  const _PageFrame({
+    required this.title,
+    required this.subtitle,
+    required this.children,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    this.trailing,
+  });
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final pagePadding = constraints.maxWidth >= 900
+            ? 32.0
+            : constraints.maxWidth >= 600
+            ? 24.0
+            : 18.0;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(pagePadding, 28, pagePadding, 8),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              const _CampusLogo(size: 42),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.5,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      subtitle,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (trailing != null) ...[
+                              trailing!,
+                              const SizedBox(width: 8),
+                            ],
+                            _ThemeModeButton(
+                              themeMode: themeMode,
+                              onChanged: onThemeModeChanged,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    pagePadding,
+                    12,
+                    pagePadding,
+                    118,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate(
+                      children
+                          .expand(
+                            (child) => [child, const SizedBox(height: 14)],
+                          )
+                          .toList(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CampusLogo extends StatelessWidget {
+  const _CampusLogo({this.size = 48});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.26),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Image.asset('assets/logo_transparent.png', fit: BoxFit.cover),
+    );
+  }
+}
+
+class _ThemeModeButton extends StatelessWidget {
+  const _ThemeModeButton({
+    required this.themeMode,
+    required this.onChanged,
+  });
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  IconData get _icon => switch (themeMode) {
+    ThemeMode.light => Icons.light_mode_outlined,
+    ThemeMode.dark => Icons.dark_mode_outlined,
+    ThemeMode.system => Icons.brightness_auto_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return PopupMenuButton<ThemeMode>(
+      tooltip: 'Change appearance',
+      initialValue: themeMode,
+      onSelected: onChanged,
+      icon: Icon(_icon, color: colors.onSurfaceVariant),
+      itemBuilder: (context) => [
+        _appearanceItem(
+          context,
+          ThemeMode.system,
+          Icons.brightness_auto_outlined,
+          'Follow system',
+        ),
+        _appearanceItem(
+          context,
+          ThemeMode.light,
+          Icons.light_mode_outlined,
+          'Light',
+        ),
+        _appearanceItem(
+          context,
+          ThemeMode.dark,
+          Icons.dark_mode_outlined,
+          'Dark',
+        ),
+      ],
+    );
+  }
+
+  PopupMenuItem<ThemeMode> _appearanceItem(
+    BuildContext context,
+    ThemeMode value,
+    IconData icon,
+    String label,
+  ) {
+    return PopupMenuItem<ThemeMode>(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label)),
+          if (value == themeMode) const Icon(Icons.check_rounded, size: 18),
+        ],
+      ),
+    );
+  }
+}
+
+class _GradientPanel extends StatelessWidget {
+  const _GradientPanel({
+    required this.eyebrow,
+    required this.title,
+    required this.body,
+    required this.icon,
+    this.action,
+  });
+  final String eyebrow;
+  final String title;
+  final String body;
+  final IconData icon;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? [const Color(0xFF07111F), colors.primary, const Color(0xFF2B435E)]
+              : [const Color(0xFF111F34), const Color(0xFF415C80), const Color(0xFF7D91AA)],
+        ),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth > 600;
+          final copy = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                eyebrow,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Colors.white70,
+                  letterSpacing: 1.7,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 13),
+              Text(
+                title,
+                style:
+                    (wide
+                            ? Theme.of(context).textTheme.headlineMedium
+                            : Theme.of(context).textTheme.headlineSmall)
+                        ?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          height: 1.12,
+                          letterSpacing: -0.6,
+                        ),
+              ),
+              const SizedBox(height: 9),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Text(
+                  body,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.86),
+                    height: 1.45,
+                  ),
+                ),
+              ),
+              if (action != null) ...[const SizedBox(height: 18), action!],
+            ],
+          );
+          if (!wide) {
+            return Stack(
+              children: [
+                Padding(padding: const EdgeInsets.only(right: 24), child: copy),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Icon(
+                    icon,
+                    color: Colors.white.withValues(alpha: 0.24),
+                    size: 28,
+                  ),
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: copy),
+              const SizedBox(width: 24),
+              Icon(icon, color: Colors.white.withValues(alpha: 0.2), size: 76),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.title, {required this.trailing});
+  final String title;
+  final String trailing;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4, bottom: 2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        Text(
+          trailing,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            letterSpacing: 1.0,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _RoleCard extends StatelessWidget {
+  const _RoleCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(17),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: colors.onPrimaryContainer),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_forward_rounded, color: colors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+  final IconData icon;
+  final String title;
+  final String body;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(17),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: colors.primary),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    body,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    this.selected = false,
+    this.onTap,
+  });
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      color: selected ? colors.primaryContainer.withValues(alpha: 0.65) : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(icon, color: colors.primary),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                Icon(
+                  selected
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: colors.primary,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrimaryAction extends StatelessWidget {
+  const _PrimaryAction({required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 52,
+    child: FilledButton(onPressed: onPressed, child: Text(label)),
+  );
+}
+
+class _SuccessPanel extends StatelessWidget {
+  const _SuccessPanel({required this.title, required this.body});
+  final String title;
+  final String body;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.check_circle_outline_rounded,
+            color: colors.primary,
+            size: 30,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(body, style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AvatarBadge extends StatelessWidget {
+  const _AvatarBadge({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 42,
+    height: 42,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.primaryContainer,
+      shape: BoxShape.circle,
+    ),
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+        color: Theme.of(context).colorScheme.onPrimaryContainer,
+      ),
+    ),
+  );
+}
