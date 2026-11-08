@@ -1,0 +1,58 @@
+# Supabase Setup — Phase 1
+
+No paid plan or billing account is required for this setup.
+
+## 1. Create the cloud project
+
+1. Sign in to Supabase and create a Free project.
+2. Choose the nearest available region to the demonstration location.
+3. Generate and save a strong database password in a password manager.
+4. Do not place the database password in this repository.
+
+## 2. Apply the first migration
+
+Use the Supabase SQL Editor to run:
+
+`supabase/migrations/202611080001_auth_profiles.sql`
+
+The migration creates profiles, roles, audit logs, user creation trigger, Row Level Security and the protected admin access function.
+
+## 3. Bootstrap the first admin
+
+1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
+2. In the SQL Editor, run the following once with the real account email:
+
+```sql
+update public.profiles
+set role = 'admin'
+where email = lower('admin.demo@smartcampus.test');
+```
+
+After the first admin exists, role changes must use the protected `admin_set_user_access` function rather than direct client updates.
+
+## 4. Configure a local Flutter run
+
+Copy `config/app_config.example.json` to the ignored file:
+
+`config/app_config.local.json`
+
+Fill it with the Project URL and Publishable Key from the Supabase Connect panel. Never use a secret or service-role key in the mobile app.
+
+Run:
+
+```powershell
+flutter run --dart-define-from-file=config/app_config.local.json
+```
+
+Without this file, the app intentionally starts without initializing Supabase so the existing UI prototype remains usable during setup.
+
+## 5. Required verification
+
+- A newly created Auth user receives a matching `profiles` row.
+- The new account defaults to `student`, even if client metadata attempts to request another role.
+- A student can select and update only their own permitted profile fields.
+- A student cannot read another profile or audit logs.
+- Only an admin can call `admin_set_user_access` successfully.
+- Secret keys and the database password do not appear in Git status.
+
+

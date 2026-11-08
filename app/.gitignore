@@ -46,3 +46,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local backend configuration and credentials
+.env
+.env.*
+!.env.example
+/config/app_config.local.json
+**/service-account*.json
+/supabase/.branches/
+/supabase/.temp/
+
