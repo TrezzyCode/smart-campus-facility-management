@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:smart_campus_app/features/authentication/domain/campus_profile.dart';
+import 'package:uniserve_app/features/authentication/domain/campus_profile.dart';
 
 void main() {
   group('CampusProfile portal access', () {
@@ -33,3 +33,4 @@ void main() {
     });
   });
 }
+
