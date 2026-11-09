@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../authentication/application/authentication_providers.dart';
 import '../../authentication/data/authentication_repository.dart';
 import '../../authentication/domain/campus_profile.dart';
+import '../../../core/widgets/glass_action_sheet.dart';
+import '../../../core/widgets/spring_pressable.dart';
 
 class AccountWorkflow extends ConsumerStatefulWidget {
   const AccountWorkflow({
@@ -64,10 +66,13 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
               Positioned(
                 right: -4,
                 bottom: -4,
-                child: IconButton.filled(
-                  tooltip: 'Choose profile photo',
-                  onPressed: _saving ? null : _chooseAvatar,
-                  icon: const Icon(Icons.photo_library_outlined),
+                child: SpringPressable(
+                  enabled: !_saving,
+                  child: IconButton.filled(
+                    tooltip: 'Choose profile photo',
+                    onPressed: _saving ? null : _chooseAvatar,
+                    icon: const Icon(Icons.photo_library_outlined),
+                  ),
                 ),
               ),
             ],
@@ -159,8 +164,28 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
   }
 
   Future<void> _chooseAvatar() async {
+    await showGlassActionSheet(
+      context: context,
+      title: 'Profile photo',
+      message: 'Choose where your new avatar comes from.',
+      actions: [
+        GlassAction(
+          label: 'Choose from Photos',
+          icon: Icons.photo_library_outlined,
+          onSelected: () => _pickAvatar(ImageSource.gallery),
+        ),
+        GlassAction(
+          label: 'Take a photo',
+          icon: Icons.photo_camera_outlined,
+          onSelected: () => _pickAvatar(ImageSource.camera),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickAvatar(ImageSource source) async {
     final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
+      source: source,
       maxWidth: 1024,
       maxHeight: 1024,
       imageQuality: 86,
@@ -308,4 +333,3 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     Navigator.of(context).pop(_password.text);
   }
 }
-

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/glass_action_sheet.dart';
 import '../data/campus_service_repository.dart';
 
 class CampusMaintenanceWorkflow extends ConsumerStatefulWidget {
@@ -179,8 +180,28 @@ class _CampusMaintenanceWorkflowState
   }
 
   Future<void> _choosePhoto() async {
+    await showGlassActionSheet(
+      context: context,
+      title: 'Issue photo',
+      message: 'Add a clear photo to help the facilities team.',
+      actions: [
+        GlassAction(
+          label: 'Choose from Photos',
+          icon: Icons.photo_library_outlined,
+          onSelected: () => _pickPhoto(ImageSource.gallery),
+        ),
+        GlassAction(
+          label: 'Take a photo',
+          icon: Icons.photo_camera_outlined,
+          onSelected: () => _pickPhoto(ImageSource.camera),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickPhoto(ImageSource source) async {
     final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
+      source: source,
       maxWidth: 1600,
       maxHeight: 1600,
       imageQuality: 82,
@@ -385,4 +406,3 @@ class _EmptyRequests extends StatelessWidget {
     ),
   );
 }
-

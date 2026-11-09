@@ -11,10 +11,12 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/application/authentication_providers.dart';
 import '../../authentication/data/authentication_repository.dart';
 import '../../authentication/domain/campus_profile.dart';
 import '../data/campus_service_repository.dart';
+import '../data/messaging_repository.dart';
 import 'account_workflow.dart';
 import 'announcement_workflow.dart';
 import 'booking_workflow.dart';
@@ -484,33 +486,37 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: '$label tab',
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+      child: SpringPressable(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: '$label tab',
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
                     color: selected
                         ? scheme.onPrimary
                         : scheme.onSurfaceVariant,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 3),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: selected
+                          ? scheme.onPrimary
+                          : scheme.onSurfaceVariant,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -602,77 +608,240 @@ class _RoleHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final actions = isStudent ? _studentActions : _staffActions;
     final authentication = ref.watch(authenticationRepositoryProvider);
+    final messaging = ref.watch(messagingRepositoryProvider);
     final avatarUrl = authentication?.avatarUrl(profile.avatarPath);
-    return _PageFrame(
-      title: isStudent ? 'Student' : 'Staff workspace',
-      subtitle: isStudent
-          ? 'Welcome, ${profile.fullName}. What do you need today?'
-          : 'Welcome, ${profile.fullName}. Your campus operations, at a glance.',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: 'Sign out',
-            onPressed: onSignOut,
-            icon: const Icon(Icons.logout_rounded),
-          ),
-          _AvatarBadge(
-            label: profile.role == CampusAccountRole.admin
-                ? 'AD'
-                : isStudent
-                ? 'ST'
-                : 'SF',
-            imageUrl: avatarUrl,
-          ),
-        ],
-      ),
-      themeMode: themeMode,
-      onThemeModeChanged: onThemeModeChanged,
-      children: [
-        _GradientPanel(
-          eyebrow: isStudent ? 'STUDENT SPACE' : 'STAFF SPACE',
-          title: isStudent
-              ? 'Make campus\nwork for you.'
-              : 'Keep campus\nrunning smoothly.',
-          body: isStudent
-              ? 'Your bookings, check-ins, and conversations in one place.'
-              : 'Review requests, coordinate spaces, and support students.',
-          icon: isStudent ? Icons.auto_awesome_outlined : Icons.tune_rounded,
-        ),
-        _SectionHeading(
-          isStudent ? 'Your services' : 'Operations',
-          trailing: '${actions.length} SERVICES',
-        ),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final cols = constraints.maxWidth > 760
-                ? 3
-                : constraints.maxWidth > 440
-                ? 2
-                : 1;
-            final isWide = cols == 1;
-            return GridView.builder(
-              itemCount: actions.length,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: cols,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                mainAxisExtent: isWide ? 108 : 154,
-              ),
-              itemBuilder: (context, index) => _ServiceCard(
-                action: actions[index],
+    return _NotificationHost(
+      repository: messaging,
+      onOpen: (notification) {
+        if (notification.kind == 'announcement') {
+          final action = actions.firstWhere(
+            (item) => item.kind == 'announcements',
+          );
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => _ServicePage(
+                action: action,
                 role: role,
                 profile: profile,
                 onProfileChanged: onProfileChanged,
               ),
-            );
-          },
+            ),
+          );
+        } else {
+          showCampusMessagingSheet(context: context, profile: profile);
+        }
+      },
+      builder: (counts) => _PageFrame(
+        title: isStudent ? 'Student' : 'Staff workspace',
+        subtitle: isStudent
+            ? 'Welcome, ${profile.fullName}. What do you need today?'
+            : 'Welcome, ${profile.fullName}. Your campus operations, at a glance.',
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Sign out',
+              onPressed: onSignOut,
+              icon: const Icon(Icons.logout_rounded),
+            ),
+            _AvatarBadge(
+              label: profile.role == CampusAccountRole.admin
+                  ? 'AD'
+                  : isStudent
+                  ? 'ST'
+                  : 'SF',
+              imageUrl: avatarUrl,
+            ),
+          ],
         ),
-      ],
+        themeMode: themeMode,
+        onThemeModeChanged: onThemeModeChanged,
+        children: [
+          _GradientPanel(
+            eyebrow: isStudent ? 'STUDENT SPACE' : 'STAFF SPACE',
+            title: isStudent
+                ? 'Make campus\nwork for you.'
+                : 'Keep campus\nrunning smoothly.',
+            body: isStudent
+                ? 'Your bookings, check-ins, and conversations in one place.'
+                : 'Review requests, coordinate spaces, and support students.',
+            icon: isStudent ? Icons.auto_awesome_outlined : Icons.tune_rounded,
+          ),
+          _SectionHeading(
+            isStudent ? 'Your services' : 'Operations',
+            trailing: '${actions.length} SERVICES',
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth > 760
+                  ? 3
+                  : constraints.maxWidth > 440
+                  ? 2
+                  : 1;
+              final isWide = cols == 1;
+              return GridView.builder(
+                itemCount: actions.length,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: isWide ? 108 : 154,
+                ),
+                itemBuilder: (context, index) => _ServiceCard(
+                  action: actions[index],
+                  role: role,
+                  profile: profile,
+                  onProfileChanged: onProfileChanged,
+                  unreadCount: switch (actions[index].kind) {
+                    'messages' => counts.messages,
+                    'announcements' => counts.announcements,
+                    _ => 0,
+                  },
+                ),
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
+}
+
+class _UnreadCounts {
+  const _UnreadCounts({this.messages = 0, this.announcements = 0});
+  final int messages;
+  final int announcements;
+}
+
+class _NotificationHost extends StatefulWidget {
+  const _NotificationHost({
+    required this.repository,
+    required this.builder,
+    required this.onOpen,
+  });
+
+  final MessagingRepository? repository;
+  final Widget Function(_UnreadCounts counts) builder;
+  final ValueChanged<AppNotification> onOpen;
+
+  @override
+  State<_NotificationHost> createState() => _NotificationHostState();
+}
+
+class _NotificationHostState extends State<_NotificationHost> {
+  StreamSubscription<List<AppNotification>>? _subscription;
+  Set<String> _known = const {};
+  _UnreadCounts _counts = const _UnreadCounts();
+  bool _initialSnapshot = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _listen();
+  }
+
+  @override
+  void didUpdateWidget(covariant _NotificationHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.repository != widget.repository) _listen();
+  }
+
+  void _listen() {
+    _subscription?.cancel();
+    _known = const {};
+    _initialSnapshot = true;
+    final repository = widget.repository;
+    if (repository == null) return;
+    _subscription = repository.notifications().listen(
+      _handleNotifications,
+      onError: (_) {
+        // Migration 10 is additive; the rest of the dashboard stays available.
+      },
+    );
+  }
+
+  void _handleNotifications(List<AppNotification> notifications) {
+    final unread = notifications.where((item) => !item.isRead).toList();
+    final counts = _UnreadCounts(
+      messages: unread
+          .where(
+            (item) =>
+                item.kind == 'community_message' ||
+                item.kind == 'direct_message',
+          )
+          .length,
+      announcements: unread.where((item) => item.kind == 'announcement').length,
+    );
+    final currentIds = notifications.map((item) => item.id).toSet();
+    final fresh = unread.where((item) => !_known.contains(item.id)).toList();
+    if (mounted) setState(() => _counts = counts);
+    if (!_initialSnapshot && fresh.isNotEmpty && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showBanner(fresh.first);
+      });
+    }
+    _initialSnapshot = false;
+    _known = currentIds;
+  }
+
+  void _showBanner(AppNotification notification) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentMaterialBanner()
+      ..showMaterialBanner(
+        MaterialBanner(
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+          leading: CircleAvatar(
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            child: Icon(
+              notification.kind == 'announcement'
+                  ? Icons.campaign_outlined
+                  : Icons.chat_bubble_outline_rounded,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
+            ),
+          ),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                notification.title,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              Text(
+                notification.body,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                messenger.hideCurrentMaterialBanner();
+                widget.onOpen(notification);
+              },
+              child: const Text('Open'),
+            ),
+            IconButton(
+              tooltip: 'Dismiss notification',
+              onPressed: messenger.hideCurrentMaterialBanner,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+      );
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_counts);
 }
 
 class _RoleLoginPage extends StatefulWidget {
@@ -996,69 +1165,113 @@ class _ServiceCard extends StatelessWidget {
     required this.role,
     required this.profile,
     required this.onProfileChanged,
+    this.unreadCount = 0,
   });
   final _ServiceAction action;
   final CampusRole role;
   final CampusProfile profile;
   final ValueChanged<CampusProfile> onProfileChanged;
+  final int unreadCount;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => _ServicePage(
-              action: action,
-              role: role,
-              profile: profile,
-              onProfileChanged: onProfileChanged,
+    return SpringPressable(
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => _open(context),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Icon(
+                        action.icon,
+                        color: colors.onPrimaryContainer,
+                      ),
+                    ),
+                    if (unreadCount > 0)
+                      Positioned(
+                        right: -7,
+                        top: -7,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 22),
+                          height: 22,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: colors.error,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: colors.surface, width: 2),
+                          ),
+                          child: Text(
+                            unreadCount > 99 ? '99+' : '$unreadCount',
+                            style: TextStyle(
+                              color: colors.onError,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        action.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        action.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.chevron_right_rounded, color: colors.primary),
+              ],
             ),
           ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Icon(action.icon, color: colors.onPrimaryContainer),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      action.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      action.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right_rounded, color: colors.primary),
-            ],
-          ),
+      ),
+    );
+  }
+
+  void _open(BuildContext context) {
+    if (action.kind == 'messages') {
+      showCampusMessagingSheet(context: context, profile: profile);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _ServicePage(
+          action: action,
+          role: role,
+          profile: profile,
+          onProfileChanged: onProfileChanged,
         ),
       ),
     );
@@ -2542,44 +2755,46 @@ class _RoleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(17),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(16),
+    return SpringPressable(
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(17),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(icon, color: colors.onPrimaryContainer),
                 ),
-                child: Icon(icon, color: colors.onPrimaryContainer),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.arrow_forward_rounded, color: colors.primary),
-            ],
+                Icon(Icons.arrow_forward_rounded, color: colors.primary),
+              ],
+            ),
           ),
         ),
       ),
@@ -2637,9 +2852,12 @@ class _PrimaryAction extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 52,
-    child: FilledButton(onPressed: onPressed, child: Text(label)),
+  Widget build(BuildContext context) => SpringPressable(
+    enabled: onPressed != null,
+    child: SizedBox(
+      height: 52,
+      child: FilledButton(onPressed: onPressed, child: Text(label)),
+    ),
   );
 }
 

@@ -1,14 +1,102 @@
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/glass_action_sheet.dart';
+import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/domain/campus_profile.dart';
 import '../data/messaging_repository.dart';
 
 enum _MessageSection { community, privateChat }
 
+Future<void> showCampusMessagingSheet({
+  required BuildContext context,
+  required CampusProfile profile,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: Colors.transparent,
+  barrierColor: Colors.black.withValues(alpha: 0.38),
+  builder: (sheetContext) {
+    final colors = Theme.of(sheetContext).colorScheme;
+    final dark = Theme.of(sheetContext).brightness == Brightness.dark;
+    return FractionallySizedBox(
+      heightFactor: 0.92,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface.withValues(alpha: dark ? 0.86 : 0.9),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: dark ? 0.12 : 0.62),
+                ),
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? 0.38 : 0.16),
+                    blurRadius: 36,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 9),
+                  Container(
+                    width: 38,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: colors.onSurfaceVariant.withValues(alpha: 0.34),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 10, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Messages',
+                            style: Theme.of(sheetContext).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        SpringPressable(
+                          child: IconButton(
+                            tooltip: 'Close messages',
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: CampusMessagingWorkflow(profile: profile),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  },
+);
+
 class CampusMessagingWorkflow extends ConsumerStatefulWidget {
   const CampusMessagingWorkflow({super.key, required this.profile});
-
   final CampusProfile profile;
 
   @override
@@ -23,6 +111,11 @@ class _CampusMessagingWorkflowState
   List<ChatContact> _contacts = const [];
   ChatContact? _contact;
   String? _conversationId;
+  TypingSession? _typingSession;
+  StreamSubscription<String?>? _typingSubscription;
+  Timer? _typingStopTimer;
+  String? _remoteTypingName;
+  bool _typingSent = false;
   bool _loadingContacts = false;
   bool _sending = false;
   String? _error;
@@ -35,13 +128,20 @@ class _CampusMessagingWorkflowState
   void initState() {
     super.initState();
     if (_isStaff) _section = _MessageSection.privateChat;
-    if (!_isAdmin) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadContacts());
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_isAdmin) _loadContacts();
+      if (_section == _MessageSection.community) {
+        _openTypingChannel('community');
+        _markRead('community_message');
+      }
+    });
   }
 
   @override
   void dispose() {
+    _typingStopTimer?.cancel();
+    _typingSubscription?.cancel();
+    _typingSession?.dispose();
     _composer.dispose();
     super.dispose();
   }
@@ -61,161 +161,126 @@ class _CampusMessagingWorkflowState
               ButtonSegment(
                 value: _MessageSection.community,
                 icon: Icon(Icons.groups_outlined),
-                label: Text('Student community'),
+                label: Text('Community'),
               ),
               ButtonSegment(
                 value: _MessageSection.privateChat,
                 icon: Icon(Icons.support_agent_outlined),
-                label: Text('Chat with staff'),
+                label: Text('Staff chat'),
               ),
             ],
             selected: {_section},
-            onSelectionChanged: (value) => setState(() {
-              _section = value.first;
-              _composer.clear();
-              _error = null;
-            }),
+            onSelectionChanged: (value) => _changeSection(value.first),
           ),
-        if (_isAdmin) ...[
-          Text(
-            'Student community moderation',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
+        if (_isAdmin)
+          const _ChatHeading(
+            title: 'Student community moderation',
+            subtitle: 'Edit or remove community content when required.',
+            icon: Icons.admin_panel_settings_outlined,
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Administrators can review and remove community messages. Private student chats are not available to admin accounts.',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+        if (_isStaff)
+          const _ChatHeading(
+            title: 'Chat with student',
+            subtitle: 'Choose a student for a private conversation.',
+            icon: Icons.forum_outlined,
+          ),
+        const SizedBox(height: 12),
+        if (_section == _MessageSection.privateChat) ...[
+          if (_loadingContacts)
+            const LinearProgressIndicator()
+          else if (_contacts.isEmpty)
+            const _ChatEmpty('No available accounts for private chat.')
+          else
+            DropdownButtonFormField<ChatContact>(
+              isExpanded: true,
+              initialValue: _contact,
+              decoration: InputDecoration(
+                labelText: _isStudent
+                    ? 'Select staff account'
+                    : 'Select student',
+                prefixIcon: const Icon(Icons.person_search_outlined),
+              ),
+              items: _contacts
+                  .map(
+                    (contact) => DropdownMenuItem(
+                      value: contact,
+                      child: Text(
+                        '${contact.fullName} · ${contact.email}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (contact) {
+                if (contact != null) _openContact(contact);
+              },
             ),
-          ),
-        ],
-        if (_isStaff) ...[
-          Text(
-            'Chat with student',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Choose a student account for a private conversation.',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        if (_section == _MessageSection.community)
-          _community(repository)
-        else
-          _privateChat(repository),
-        if (_error != null) ...[
           const SizedBox(height: 10),
-          Text(
-            _error!,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
         ],
+        Expanded(
+          child: _section == _MessageSection.community
+              ? _MessageList(
+                  stream: repository.communityMessages(),
+                  currentUserId: repository.currentUserId,
+                  canModerate: _isAdmin,
+                  onActions: _messageActions,
+                  direct: false,
+                )
+              : _conversationId == null
+              ? const _ChatEmpty('Choose an account to open the private chat.')
+              : _MessageList(
+                  stream: repository.directMessages(_conversationId!),
+                  currentUserId: repository.currentUserId,
+                  canModerate: false,
+                  onActions: _messageActions,
+                  direct: true,
+                ),
+        ),
+        TypingIndicator(name: _remoteTypingName),
+        if ((_section == _MessageSection.community && _isStudent) ||
+            (_section == _MessageSection.privateChat &&
+                _conversationId != null))
+          LiquidChatComposer(
+            controller: _composer,
+            sending: _sending,
+            hint: _section == _MessageSection.community
+                ? 'Message the student community'
+                : 'Write a private message',
+            onChanged: _onComposerChanged,
+            onSend: () => _section == _MessageSection.community
+                ? _sendCommunity(repository)
+                : _sendDirect(repository),
+          ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _community(MessagingRepository repository) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _MessageList(
-        stream: repository.communityMessages(),
-        currentUserId: repository.currentUserId,
-        canModerate: _isAdmin,
-        onEdit: _isAdmin
-            ? null
-            : (message) => _editMessage(message, direct: false),
-        onDelete: (message) => _deleteMessage(message, direct: false),
-      ),
-      if (_isStudent) ...[
-        const SizedBox(height: 12),
-        _composerRow(
-          hint: 'Message the student community',
-          onSend: () => _sendCommunity(repository),
-        ),
-      ],
-    ],
-  );
-
-  Widget _privateChat(MessagingRepository repository) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (_loadingContacts)
-        const Center(child: CircularProgressIndicator.adaptive())
-      else if (_contacts.isEmpty)
-        const _ChatEmpty('No available accounts for private chat.')
-      else
-        DropdownButtonFormField<ChatContact>(
-          isExpanded: true,
-          initialValue: _contact,
-          decoration: InputDecoration(
-            labelText: _isStudent ? 'Select staff account' : 'Select student',
-            prefixIcon: const Icon(Icons.person_search_outlined),
-          ),
-          items: _contacts
-              .map(
-                (contact) => DropdownMenuItem(
-                  value: contact,
-                  child: Text('${contact.fullName} · ${contact.email}'),
-                ),
-              )
-              .toList(),
-          onChanged: (contact) {
-            if (contact != null) _openContact(contact);
-          },
-        ),
-      const SizedBox(height: 12),
-      if (_conversationId == null)
-        const _ChatEmpty('Choose an account to open the private chat.')
-      else ...[
-        _MessageList(
-          stream: repository.directMessages(_conversationId!),
-          currentUserId: repository.currentUserId,
-          canModerate: false,
-          onEdit: (message) => _editMessage(message, direct: true),
-          onDelete: (message) => _deleteMessage(message, direct: true),
-        ),
-        const SizedBox(height: 12),
-        _composerRow(
-          hint: 'Write a private message',
-          onSend: () => _sendDirect(repository),
-        ),
-      ],
-    ],
-  );
-
-  Widget _composerRow({required String hint, required VoidCallback onSend}) =>
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _composer,
-              minLines: 1,
-              maxLines: 4,
-              maxLength: 2000,
-              decoration: InputDecoration(labelText: hint, counterText: ''),
-            ),
-          ),
-          const SizedBox(width: 10),
-          IconButton.filled(
-            tooltip: 'Send message',
-            onPressed: _sending ? null : onSend,
-            icon: _sending
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.send_rounded),
-          ),
-        ],
-      );
+  Future<void> _changeSection(_MessageSection section) async {
+    setState(() {
+      _section = section;
+      _composer.clear();
+      _error = null;
+      _remoteTypingName = null;
+    });
+    if (section == _MessageSection.community) {
+      await _openTypingChannel('community');
+      await _markRead('community_message');
+    } else if (_conversationId != null) {
+      await _openTypingChannel('direct:$_conversationId');
+      await _markRead('direct_message', conversationId: _conversationId);
+    } else {
+      await _closeTypingChannel();
+    }
+  }
 
   Future<void> _loadContacts() async {
     final repository = ref.read(messagingRepositoryProvider);
@@ -251,22 +316,76 @@ class _CampusMessagingWorkflowState
     });
     try {
       final id = await repository.openConversation(contact.id);
-      if (mounted && _contact?.id == contact.id) {
-        setState(() => _conversationId = id);
-      }
+      if (!mounted || _contact?.id != contact.id) return;
+      setState(() => _conversationId = id);
+      await _openTypingChannel('direct:$id');
+      await _markRead('direct_message', conversationId: id);
     } on MessagingFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
   }
 
-  Future<void> _sendCommunity(MessagingRepository repository) async {
-    await _send(() => repository.sendCommunity(_composer.text));
+  Future<void> _openTypingChannel(String topic) async {
+    await _closeTypingChannel();
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    final session = repository.typingSession(topic);
+    _typingSession = session;
+    _typingSubscription = session.remoteTyping.listen((name) {
+      if (mounted) setState(() => _remoteTypingName = name);
+    });
   }
+
+  Future<void> _closeTypingChannel() async {
+    _typingStopTimer?.cancel();
+    await _typingSubscription?.cancel();
+    _typingSubscription = null;
+    final session = _typingSession;
+    _typingSession = null;
+    _typingSent = false;
+    if (session != null) await session.dispose();
+  }
+
+  void _onComposerChanged(String value) {
+    _typingStopTimer?.cancel();
+    if (value.trim().isEmpty) {
+      _sendTyping(false);
+      return;
+    }
+    if (!_typingSent) _sendTyping(true);
+    _typingStopTimer = Timer(
+      const Duration(milliseconds: 1200),
+      () => _sendTyping(false),
+    );
+  }
+
+  Future<void> _sendTyping(bool typing) async {
+    _typingSent = typing;
+    try {
+      await _typingSession?.send(name: widget.profile.fullName, typing: typing);
+    } catch (_) {
+      // Presence feedback is best-effort and never blocks messaging.
+    }
+  }
+
+  Future<void> _markRead(String kind, {String? conversationId}) async {
+    try {
+      await ref
+          .read(messagingRepositoryProvider)
+          ?.markNotificationsRead(kind, conversationId: conversationId);
+    } catch (_) {
+      // Migration 10 may not be installed yet; chat remains usable.
+    }
+  }
+
+  Future<void> _sendCommunity(MessagingRepository repository) async =>
+      _send(() => repository.sendCommunity(_composer.text));
 
   Future<void> _sendDirect(MessagingRepository repository) async {
     final id = _conversationId;
-    if (id == null) return;
-    await _send(() => repository.sendDirect(id, _composer.text));
+    if (id != null) {
+      await _send(() => repository.sendDirect(id, _composer.text));
+    }
   }
 
   Future<void> _send(Future<void> Function() action) async {
@@ -275,6 +394,7 @@ class _CampusMessagingWorkflowState
       _sending = true;
       _error = null;
     });
+    await _sendTyping(false);
     try {
       await action();
       _composer.clear();
@@ -289,6 +409,31 @@ class _CampusMessagingWorkflowState
     }
   }
 
+  Future<void> _messageActions(ChatMessage message, bool direct) async {
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    final own = message.senderId == repository.currentUserId;
+    final canManage = own || (!direct && _isAdmin);
+    if (!canManage) return;
+    await showGlassActionSheet(
+      context: context,
+      title: 'Message actions',
+      actions: [
+        GlassAction(
+          label: _isAdmin && !own ? 'Edit as moderator' : 'Edit message',
+          icon: Icons.edit_outlined,
+          onSelected: () => _editMessage(message, direct: direct),
+        ),
+        GlassAction(
+          label: _isAdmin && !own ? 'Remove as moderator' : 'Delete message',
+          icon: Icons.delete_outline_rounded,
+          destructive: true,
+          onSelected: () => _deleteMessage(message, direct: direct),
+        ),
+      ],
+    );
+  }
+
   Future<void> _editMessage(ChatMessage message, {required bool direct}) async {
     final body = await showDialog<String>(
       context: context,
@@ -298,11 +443,9 @@ class _CampusMessagingWorkflowState
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
     try {
-      if (direct) {
-        await repository.updateDirect(message.id, body);
-      } else {
-        await repository.updateCommunity(message.id, body);
-      }
+      direct
+          ? await repository.updateDirect(message.id, body)
+          : await repository.updateCommunity(message.id, body);
     } on MessagingFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
@@ -314,16 +457,16 @@ class _CampusMessagingWorkflowState
   }) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Delete message?'),
         content: const Text('This message will be removed for everyone.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete'),
           ),
         ],
@@ -333,15 +476,47 @@ class _CampusMessagingWorkflowState
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
     try {
-      if (direct) {
-        await repository.deleteDirect(message.id);
-      } else {
-        await repository.deleteCommunity(message.id);
-      }
+      direct
+          ? await repository.deleteDirect(message.id)
+          : await repository.deleteCommunity(message.id);
     } on MessagingFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
   }
+}
+
+class _ChatHeading extends StatelessWidget {
+  const _ChatHeading({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _MessageList extends StatelessWidget {
@@ -349,53 +524,48 @@ class _MessageList extends StatelessWidget {
     required this.stream,
     required this.currentUserId,
     required this.canModerate,
-    required this.onEdit,
-    required this.onDelete,
+    required this.onActions,
+    required this.direct,
   });
-
   final Stream<List<ChatMessage>> stream;
   final String? currentUserId;
   final bool canModerate;
-  final ValueChanged<ChatMessage>? onEdit;
-  final ValueChanged<ChatMessage> onDelete;
+  final void Function(ChatMessage, bool) onActions;
+  final bool direct;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 420,
-    child: StreamBuilder<List<ChatMessage>>(
-      stream: stream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return const _ChatEmpty(
-            'Messages are unavailable. Confirm Migration 9 is installed.',
-          );
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator.adaptive());
-        }
-        final messages = snapshot.data!;
-        if (messages.isEmpty) {
-          return const _ChatEmpty('No messages yet. Start the conversation.');
-        }
-        return ListView.separated(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: messages.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
-          itemBuilder: (context, index) {
-            final message = messages[index];
-            final own = message.senderId == currentUserId;
-            return _MessageBubble(
-              message: message,
-              own: own,
-              canEdit: own && onEdit != null,
-              canDelete: own || canModerate,
-              onEdit: () => onEdit?.call(message),
-              onDelete: () => onDelete(message),
-            );
-          },
+  Widget build(BuildContext context) => StreamBuilder<List<ChatMessage>>(
+    stream: stream,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const _ChatEmpty(
+          'Messages are unavailable. Confirm Migration 9 is installed.',
         );
-      },
-    ),
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator.adaptive());
+      }
+      final messages = snapshot.data!;
+      if (messages.isEmpty) {
+        return const _ChatEmpty('No messages yet. Start the conversation.');
+      }
+      return ListView.separated(
+        reverse: true,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        itemCount: messages.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (context, reverseIndex) {
+          final message = messages[messages.length - 1 - reverseIndex];
+          final own = message.senderId == currentUserId;
+          return _MessageBubble(
+            message: message,
+            own: own,
+            canManage: own || canModerate,
+            onActions: () => onActions(message, direct),
+          );
+        },
+      );
+    },
   );
 }
 
@@ -403,18 +573,13 @@ class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.message,
     required this.own,
-    required this.canEdit,
-    required this.canDelete,
-    required this.onEdit,
-    required this.onDelete,
+    required this.canManage,
+    required this.onActions,
   });
-
   final ChatMessage message;
   final bool own;
-  final bool canEdit;
-  final bool canDelete;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final bool canManage;
+  final VoidCallback onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -422,63 +587,355 @@ class _MessageBubble extends StatelessWidget {
     return Align(
       alignment: own ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: own ? colors.primaryContainer : colors.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        message.senderName,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(message.body),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${_messageTime(message.createdAt)}${message.wasEdited ? ' · edited' : ''}',
-                        style: TextStyle(
-                          color: colors.onSurfaceVariant,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.76,
+        ),
+        child: SpringPressable(
+          child: GestureDetector(
+            onLongPress: canManage ? onActions : null,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: own
+                    ? colors.primaryContainer
+                    : colors.surfaceContainerHigh,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(20),
+                  topRight: const Radius.circular(20),
+                  bottomLeft: Radius.circular(own ? 20 : 6),
+                  bottomRight: Radius.circular(own ? 6 : 20),
                 ),
-                if (canEdit || canDelete)
-                  PopupMenuButton<String>(
-                    tooltip: 'Message actions',
-                    onSelected: (value) {
-                      if (value == 'edit') onEdit();
-                      if (value == 'delete') onDelete();
-                    },
-                    itemBuilder: (_) => [
-                      if (canEdit)
-                        const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                      if (canDelete)
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Delete'),
+                border: Border.all(
+                  color: colors.outlineVariant.withValues(alpha: 0.55),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 12, 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            message.senderName,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
-                    ],
-                  ),
-              ],
+                        if (canManage) ...[
+                          const SizedBox(width: 6),
+                          InkWell(
+                            onTap: onActions,
+                            borderRadius: BorderRadius.circular(20),
+                            child: const Padding(
+                              padding: EdgeInsets.all(5),
+                              child: Icon(Icons.more_horiz_rounded, size: 18),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(message.body),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_messageTime(message.createdAt)}${message.wasEdited ? ' · edited' : ''}',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class LiquidChatComposer extends StatefulWidget {
+  const LiquidChatComposer({
+    super.key,
+    required this.controller,
+    required this.sending,
+    required this.hint,
+    required this.onChanged,
+    required this.onSend,
+  });
+  final TextEditingController controller;
+  final bool sending;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onSend;
+
+  @override
+  State<LiquidChatComposer> createState() => _LiquidChatComposerState();
+}
+
+class _LiquidChatComposerState extends State<LiquidChatComposer>
+    with WidgetsBindingObserver {
+  final FocusNode _focusNode = FocusNode();
+  bool _expanded = false;
+  double _lastInset = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeMetrics() {
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    if (views.isEmpty) return;
+    final inset = views.first.viewInsets.bottom / views.first.devicePixelRatio;
+    if (_lastInset > 0 && inset == 0 && mounted) {
+      setState(() => _expanded = false);
+    }
+    _lastInset = inset;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _expand() {
+    setState(() => _expanded = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
+  void _collapse() {
+    _focusNode.unfocus();
+    SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    setState(() => _expanded = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 360);
+    return AnimatedAlign(
+      duration: duration,
+      curve: Curves.easeOutBack,
+      alignment: Alignment.bottomCenter,
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOutBack,
+        height: _expanded ? 64 : 54,
+        margin: EdgeInsets.fromLTRB(
+          _expanded ? 0 : 72,
+          8,
+          _expanded ? 0 : 72,
+          0,
+        ),
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(_expanded ? 22 : 999),
+          border: Border.all(color: colors.outlineVariant),
+          boxShadow: [
+            BoxShadow(
+              color: colors.shadow.withValues(alpha: 0.16),
+              blurRadius: 24,
+              offset: const Offset(0, 9),
+            ),
+          ],
+        ),
+        child: AnimatedSwitcher(
+          duration: reducedMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          child: _expanded
+              ? Row(
+                  key: const ValueKey('expanded-composer'),
+                  children: [
+                    SpringPressable(
+                      child: IconButton(
+                        tooltip: 'Close keyboard',
+                        onPressed: _collapse,
+                        icon: const Icon(Icons.add_rounded),
+                      ),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        focusNode: _focusNode,
+                        controller: widget.controller,
+                        onChanged: widget.onChanged,
+                        minLines: 1,
+                        maxLines: 3,
+                        maxLength: 2000,
+                        decoration: InputDecoration(
+                          hintText: widget.hint,
+                          counterText: '',
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SpringPressable(
+                      enabled: !widget.sending,
+                      child: IconButton.filled(
+                        tooltip: 'Send message',
+                        onPressed: widget.sending ? null : widget.onSend,
+                        icon: widget.sending
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.arrow_upward_rounded),
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  key: const ValueKey('collapsed-composer'),
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    SpringPressable(
+                      child: IconButton(
+                        tooltip: 'Expand chat tools',
+                        onPressed: _expand,
+                        icon: const Icon(Icons.add_rounded),
+                      ),
+                    ),
+                    SpringPressable(
+                      child: IconButton(
+                        tooltip: 'Open keyboard',
+                        onPressed: _expand,
+                        icon: const Icon(Icons.keyboard_alt_outlined),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class TypingIndicator extends StatefulWidget {
+  const TypingIndicator({super.key, required this.name});
+  final String? name;
+
+  @override
+  State<TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didUpdateWidget(covariant TypingIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.name != null && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (widget.name == null) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSize(
+      duration: reducedMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
+      child: AnimatedOpacity(
+        opacity: widget.name == null ? 0 : 1,
+        duration: reducedMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
+        child: widget.name == null
+            ? const SizedBox.shrink()
+            : Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${widget.name} is typing',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          for (var index = 0; index < 3; index++) ...[
+                            AnimatedBuilder(
+                              animation: _controller,
+                              builder: (context, child) {
+                                if (reducedMotion) return child!;
+                                final phase =
+                                    (_controller.value - index * 0.16) % 1;
+                                final lift = phase < 0.34
+                                    ? -4 * (1 - ((phase - 0.17).abs() / 0.17))
+                                    : 0.0;
+                                return Transform.translate(
+                                  offset: Offset(0, lift),
+                                  child: child,
+                                );
+                              },
+                              child: Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                            if (index < 2) const SizedBox(width: 4),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -537,7 +994,7 @@ class _ChatEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       child: Text(
         message,
         textAlign: TextAlign.center,

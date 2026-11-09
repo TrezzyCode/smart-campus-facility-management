@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -61,6 +63,97 @@ class ChatMessage {
   bool get wasEdited => updatedAt.difference(createdAt).inSeconds.abs() > 1;
 }
 
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.body,
+    required this.entityId,
+    required this.isRead,
+    required this.createdAt,
+    this.conversationId,
+  });
+
+  factory AppNotification.fromJson(Map<String, dynamic> json) =>
+      AppNotification(
+        id: json['id'] as String,
+        kind: json['kind'] as String,
+        title: json['title'] as String,
+        body: json['body'] as String,
+        entityId: json['entity_id'] as String,
+        conversationId: json['conversation_id'] as String?,
+        isRead: json['is_read'] as bool,
+        createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      );
+
+  final String id;
+  final String kind;
+  final String title;
+  final String body;
+  final String entityId;
+  final String? conversationId;
+  final bool isRead;
+  final DateTime createdAt;
+}
+
+class TypingSession {
+  TypingSession({
+    required SupabaseClient client,
+    required String topic,
+    required this.userId,
+  }) : _client = client,
+       _channel = client.channel(
+         'typing:$topic',
+         opts: const RealtimeChannelConfig(ack: false, self: false),
+       ) {
+    _channel
+        .onBroadcast(
+          event: 'typing',
+          callback: (payload) {
+            final nested = payload['payload'];
+            final data = nested is Map
+                ? Map<String, dynamic>.from(nested)
+                : payload;
+            if (data['user_id'] == userId) return;
+            _remoteTimer?.cancel();
+            if (data['typing'] == true) {
+              _typing.add(data['name'] as String? ?? 'Someone');
+              _remoteTimer = Timer(
+                const Duration(milliseconds: 2200),
+                () => _typing.add(null),
+              );
+            } else {
+              _typing.add(null);
+            }
+          },
+        )
+        .subscribe();
+  }
+
+  final SupabaseClient _client;
+  final RealtimeChannel _channel;
+  final String userId;
+  final StreamController<String?> _typing =
+      StreamController<String?>.broadcast();
+  Timer? _remoteTimer;
+
+  Stream<String?> get remoteTyping => _typing.stream;
+
+  Future<void> send({required String name, required bool typing}) async {
+    await _channel.sendBroadcastMessage(
+      event: 'typing',
+      payload: {'user_id': userId, 'name': name, 'typing': typing},
+    );
+  }
+
+  Future<void> dispose() async {
+    _remoteTimer?.cancel();
+    await _client.removeChannel(_channel);
+    await _typing.close();
+  }
+}
+
 class MessagingRepository {
   const MessagingRepository(this._client);
   final SupabaseClient _client;
@@ -87,6 +180,36 @@ class MessagingRepository {
             .map((row) => ChatMessage.fromJson(row))
             .toList(growable: false),
       );
+
+  Stream<List<AppNotification>> notifications() {
+    final userId = currentUserId;
+    if (userId == null) return const Stream.empty();
+    return _client
+        .from('in_app_notifications')
+        .stream(primaryKey: ['id'])
+        .eq('recipient_id', userId)
+        .order('created_at', ascending: false)
+        .limit(100)
+        .map(
+          (rows) => rows
+              .map((row) => AppNotification.fromJson(row))
+              .toList(growable: false),
+        );
+  }
+
+  TypingSession typingSession(String topic) {
+    final userId = currentUserId;
+    if (userId == null) {
+      throw const MessagingFailure('Sign in to use live typing status.');
+    }
+    return TypingSession(client: _client, topic: topic, userId: userId);
+  }
+
+  Future<void> markNotificationsRead(String kind, {String? conversationId}) =>
+      _rpc('mark_chat_notifications_read', {
+        'notification_kind': kind,
+        'target_conversation_id': conversationId,
+      });
 
   Future<List<ChatContact>> contacts() async {
     try {

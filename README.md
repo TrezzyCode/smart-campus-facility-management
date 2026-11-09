@@ -26,9 +26,9 @@ skills developed throughout the Diploma programme.
 | User & Role Management | Supabase email/password authentication, Student/Staff portals, protected Admin role, persistent session, password recovery/change, editable full name and profile avatar. |
 | Facility / Room Booking | Block A–C room directory, room availability by date/time, 8:00 AM–8:00 PM opening hours, one- or two-hour bookings, conflict prevention and My Bookings history. |
 | Maintenance Request | Students submit a location, description and optional photo; staff view requests and update their status from Submitted to Assigned, In Progress or Resolved. |
-| Notification & Scheduling | Weekly Monday–Sunday class schedule, staff class creation, room/time selection, student enrolment and realtime campus announcements with Normal, Important and Urgent priority. |
+| Notification & Scheduling | Weekly Monday–Sunday class schedule, staff class creation, room/time selection, student enrolment, realtime campus announcements, in-app notification banners and persistent unread counters. |
 | Attendance | Staff generate a QR code and six-digit code for a scheduled class; enrolled students scan or enter the code; duplicate check-in and invalid timing are rejected by the backend. |
-| Messaging / In-App Chat | Student-only community, Admin moderation, Student–Staff private chat, account selection, message history, realtime updates and message create/read/edit/delete operations. |
+| Messaging / In-App Chat | Student-only community, Admin edit/delete moderation, Student–Staff private chat, unread badges, live typing indicators, realtime updates and message CRUD in an Apple-style glass bottom sheet. |
 
 The Home dashboard, adaptive light/dark theme, animated startup screen and
 responsive Apple-inspired interface support these six modules.
@@ -89,9 +89,9 @@ only by hiding Flutter buttons.
 
 - The Student Community is visible only to Student and Admin accounts.
 - Students can edit or delete their own community messages.
-- Admin can delete any community message but cannot privately message students.
+- Admin can edit or delete any community message but cannot privately message students.
 - Private conversations are restricted to Student ↔ Staff participants.
-- Realtime updates synchronize message edits and deletions across devices.
+- Realtime updates synchronize message edits, deletions, typing status and unread notifications across devices.
 
 ## Technology stack
 
@@ -123,7 +123,7 @@ app/
   lib/core/                    Theme, backend configuration and shared widgets
   lib/features/authentication Authentication and profile logic
   lib/features/campus/         Booking, attendance, schedule, chat and services
-  supabase/migrations/         Database migrations 1–9
+  supabase/migrations/         Database migrations 1–10
   test/                        Flutter unit tests
 ```
 
@@ -131,7 +131,7 @@ app/
 
 1. Create a Supabase Free project.
 2. Run every SQL file under `app/supabase/migrations/` in filename order,
-   starting with Migration 1 and ending with Migration 9. Do not delete or
+   starting with Migration 1 and ending with Migration 10. Do not delete or
    replace earlier migrations.
 3. Copy `app/config/app_config.example.json` to
    `app/config/app_config.local.json`.

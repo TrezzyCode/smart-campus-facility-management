@@ -41,6 +41,8 @@ Run `supabase/migrations/202611090008_course_enrollment_attendance_maintenance.s
 
 Run `supabase/migrations/202611090009_messaging_and_attendance_windows.sql` after Migration 8. It adds the student community, Student–Staff private messaging with CRUD and realtime updates, admin moderation, and server-enforced attendance time windows.
 
+Run `supabase/migrations/202611090010_notifications_and_chat_moderation.sql` after Migration 9. It adds persistent in-app announcement/chat notifications, unread counters, realtime notification delivery, and Admin edit/delete moderation for Student Community messages. Do not remove or replace the earlier migrations.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.

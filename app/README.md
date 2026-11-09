@@ -38,6 +38,6 @@ app\build\app\outputs\flutter-apk\app-release.apk
 
 ## Important backend requirement
 
-The app expects a configured Supabase project with Migrations 1–9 applied in
+The app expects a configured Supabase project with Migrations 1–10 applied in
 filename order. See `docs/supabase_setup.md` for setup and demo-account details.
 
