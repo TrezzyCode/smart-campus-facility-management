@@ -1,47 +1,301 @@
-# Smart Campus App
+# Smart Campus Facility & Service Management System
 
-Flutter mobile app starter for the Smart Campus Facility and Service Management System.
+A Flutter mobile application that brings campus room booking, maintenance,
+scheduling, attendance, announcements and communication into one system for
+students, staff and administrators.
 
-## Current starter
+> Current status: functional FYP prototype connected to Supabase. The Android
+> APK is suitable for demonstration and user testing, but is not yet a
+> production or Play Store release.
 
-- Flutter Material 3 app shell, shared theme, responsive home screen.
-- Six module entry points with starter notes; each can be expanded independently.
-- Android and web targets. Chrome gives a quick preview; Android Studio or a connected phone can run the Android build.
-- No authentication, backend, database, push service, QR scanner, or chat transport is connected yet. Those are future implementation steps, not working features in this starter.
+## Project objective
 
-## Run in Chrome
+The project replaces separate forms, messages and manual campus service
+processes with one role-aware application. It gives users clear service status,
+prevents booking conflicts, links classes to attendance, and keeps campus
+communication in a shared database.
 
-From this `app` folder, run in PowerShell:
+The project also demonstrates system planning, UI/UX design, Flutter
+development, database design, validation, testing and collaborative integration
+skills developed throughout the Diploma programme.
 
-```powershell
-$flutter = 'C:\Users\danie\develop\flutter_windows_3.47.9-stable\flutter\bin\flutter.bat'
-& $flutter run -d chrome
+## Implemented system functions
+
+| Module | Current implementation |
+| --- | --- |
+| User & Role Management | Supabase email/password authentication, Student/Staff portals, protected Admin role, persistent session, password recovery/change, editable full name and profile avatar. |
+| Facility / Room Booking | Block A–C room directory, room availability by date/time, 8:00 AM–8:00 PM opening hours, one- or two-hour bookings, conflict prevention and My Bookings history. |
+| Maintenance Request | Students submit a location, description and optional photo; staff view requests and update their status from Submitted to Assigned, In Progress or Resolved. |
+| Notification & Scheduling | Weekly Monday–Sunday class schedule, staff class creation, room/time selection, student enrolment and realtime campus announcements with Normal, Important and Urgent priority. |
+| Attendance | Staff generate a QR code and six-digit code for a scheduled class; enrolled students scan or enter the code; duplicate check-in and invalid timing are rejected by the backend. |
+| Messaging / In-App Chat | Student-only community, Admin moderation, Student–Staff private chat, account selection, message history, realtime updates and message create/read/edit/delete operations. |
+
+The Home dashboard, adaptive light/dark theme, animated startup screen and
+responsive Apple-inspired interface support these six modules.
+
+## Roles and access
+
+### Student
+
+- Sign in through the Student portal.
+- View announcements and their personal weekly schedule.
+- Check room availability, make a booking and review My Bookings.
+- Submit maintenance reports with an optional image.
+- Check in to an enrolled class using QR or a six-digit code.
+- Join the Student Community and privately message a staff account.
+- Update their name, avatar and password.
+
+### Staff
+
+- Sign in through the Staff portal.
+- Create classes, choose a room and time, and enrol selected students.
+- Generate attendance only for their own scheduled class.
+- View and update maintenance request status.
+- Publish, edit and delete announcements for all users.
+- Select a student account for private messaging.
+- Update their profile and password.
+
+### Admin
+
+- Uses the Staff portal with the protected `admin` database role.
+- Publishes, edits and deletes announcements.
+- Views and moderates the Student Community.
+- Is intentionally excluded from Student–Staff private conversations.
+
+Authorization is enforced by PostgreSQL functions and Row Level Security, not
+only by hiding Flutter buttons.
+
+## Important business rules
+
+### Booking
+
+- Campus rooms are grouped into Block A, Block B and Block C.
+- Booking hours are 8:00 AM–8:00 PM in Malaysia time.
+- Each booking is limited to one or two hours.
+- The booking must start in the future.
+- Overlapping confirmed bookings for the same room are rejected by the server.
+- Room Status uses the selected date, time and duration.
+
+### Schedule and attendance
+
+- Staff must create a class and enrol students before attendance can be used.
+- A staff member may generate a code from three hours before class until the class ends.
+- A student may check in only while the scheduled class is in progress.
+- Only enrolled students can see the class and record attendance.
+- The same student cannot check in twice for the same class on the same day.
+- Timing is checked by Supabase using `Asia/Kuala_Lumpur`; changing the phone clock cannot bypass it.
+
+### Messaging
+
+- The Student Community is visible only to Student and Admin accounts.
+- Students can edit or delete their own community messages.
+- Admin can delete any community message but cannot privately message students.
+- Private conversations are restricted to Student ↔ Staff participants.
+- Realtime updates synchronize message edits and deletions across devices.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Mobile app | Flutter 3.47.9 and Dart |
+| UI state | Riverpod |
+| Backend | Supabase Free |
+| Database | PostgreSQL |
+| Authentication | Supabase Auth |
+| Authorization | Row Level Security and protected RPC functions |
+| File storage | Supabase Storage |
+| Realtime | Supabase Realtime |
+| QR scanning / generation | `mobile_scanner` and `qr_flutter` |
+| Local settings | `shared_preferences` |
+
+No paid database or locally running server is required. Supabase is
+cloud-hosted, so closing the Supabase Dashboard browser tab does not stop the
+application backend.
+
+## Project structure
+
+```text
+export_apk.bat                 One-click Android APK export
+app/
+  assets/                      Logo and app assets
+  config/                      Local Supabase build configuration
+  docs/                        Architecture, database and setup notes
+  lib/core/                    Theme, backend configuration and shared widgets
+  lib/features/authentication Authentication and profile logic
+  lib/features/campus/         Booking, attendance, schedule, chat and services
+  supabase/migrations/         Database migrations 1–9
+  test/                        Flutter unit tests
 ```
 
-## Run on Android
+## Supabase setup
 
-Finish Android Studio's SDK setup first, then connect a phone with USB debugging or create an Android emulator. In PowerShell:
+1. Create a Supabase Free project.
+2. Run every SQL file under `app/supabase/migrations/` in filename order,
+   starting with Migration 1 and ending with Migration 9. Do not delete or
+   replace earlier migrations.
+3. Copy `app/config/app_config.example.json` to
+   `app/config/app_config.local.json`.
+4. Put the project URL and Supabase publishable key in the local configuration.
+5. Never use a `service_role` key inside the mobile application.
+6. Create the Auth users and assign their demo roles as described in
+   `app/docs/supabase_setup.md`.
+7. Add `smartcampus://reset-password` to Supabase Authentication redirect URLs
+   if password recovery is being tested.
 
-```powershell
-$flutter = 'C:\Users\danie\develop\flutter_windows_3.47.9-stable\flutter\bin\flutter.bat'
-& $flutter devices
-& $flutter run
+`app_config.local.json` is local configuration and must not be committed or
+shared publicly.
+
+## Run from Android Studio
+
+Open the `app` folder as the Flutter project. In the Flutter run configuration,
+add this under **Additional run args**:
+
+```text
+--dart-define-from-file=config/app_config.local.json
 ```
 
-## Where to add ideas
+Select an Android emulator or USB-debugging phone, then run `lib/main.dart`.
 
-- `lib/core/models/app_module.dart`: update module descriptions and the first-step notes.
-- `lib/features/dashboard/`: home screen and module cards.
-- `lib/features/<module_name>/`: add each module's own presentation, data, and domain code as it grows.
-- `lib/core/`: shared theme, navigation, validation, and reusable services.
+The equivalent PowerShell command from the `app` folder is:
 
-Keep module decisions aligned with the report. The final project objective lists six functional modules. Reporting & Analytics Dashboard appeared in an earlier list and should be added only if the team or tutor confirms it is in scope.
+```powershell
+$flutter = "C:\Users\danie\develop\flutter_windows_3.47.9-stable\flutter\bin\flutter.bat"
+& $flutter run --dart-define-from-file="config/app_config.local.json"
+```
 
-## Suggested implementation order
+## Export a test APK
 
-1. Agree each module's CRUD fields and ownership rules with the team.
-2. Build the local screens and input validation for each module.
-3. Agree a shared data model and backend before connecting modules.
-4. Add role enforcement, status notifications, QR facility-use attendance, and both chat flows.
-5. Integrate modules and update the report as the design changes.
+### One-click export on the development computer
+
+1. Open the project root in Windows File Explorer.
+2. Double-click `export_apk.bat`.
+3. Keep the window open while Flutter restores packages and builds the app.
+4. When successful, File Explorer opens with the APK selected.
+
+The generated APK is:
+
+```text
+app\build\app\outputs\flutter-apk\app-release.apk
+```
+
+The script checks the Flutter path, project files, Supabase configuration and
+Windows account. It uses a private Gradle cache at
+`%LOCALAPPDATA%\SmartCampus\gradle` so old or sandbox-owned Gradle files do not
+break the export.
+
+### Export on another computer
+
+Install Flutter and Android Studio, then update `FLUTTER_BAT` and `FLUTTER_SDK`
+near the top of `export_apk.bat`. Alternatively, from the `app` folder run:
+
+```powershell
+flutter build apk --release --dart-define-from-file="config/app_config.local.json"
+```
+
+The current release configuration uses the Android debug signing key, so the
+APK is intended for FYP demonstration and direct testing. A private production
+keystore is required before Play Store distribution.
+
+## App usage guide
+
+### First launch
+
+1. Open Smart Campus and wait for the startup animation.
+2. Use the bottom navigation bar to select **Student** or **Staff**.
+3. Sign in with the matching Supabase account role.
+4. Use the theme control to select Light, Dark or System mode.
+
+### Student guide
+
+#### Book a room
+
+1. Open **Book a space** and choose a campus block.
+2. Use **Room status** to select a date, time and duration and inspect availability.
+3. Select **Book a room**, choose the room and confirm a one- or two-hour booking.
+4. Open **My bookings** to review confirmed bookings.
+
+#### Take attendance
+
+1. Open **Check in** during the scheduled class.
+2. Scan the staff QR code or enter the six-digit code manually.
+3. Submit the code. The app displays the linked room and schedule when accepted.
+4. Use **Attendance today** to see red classes awaiting attendance and green completed classes.
+
+#### Report a maintenance issue
+
+1. Open **Report an issue**.
+2. Enter the building/room and a clear description.
+3. Optionally select a photo from the device gallery.
+4. Submit the report and follow its status in the request list.
+
+#### Schedule, announcements and messages
+
+- **Schedule** shows only classes in which the student is enrolled.
+- **Announcements** displays staff updates; important information can also appear on Home.
+- **Messages → Student community** opens the student discussion area.
+- **Messages → Chat with staff** lets the student choose an active staff account.
+
+#### My Account
+
+Open **My account** to change the displayed full name, choose a profile avatar or
+update the password. The email comes from the signed-in Supabase account.
+
+### Staff guide
+
+#### Create a class
+
+1. Open **Schedule** and select **Add class**.
+2. Choose Monday–Sunday, room, start time and end time.
+3. Select the students who belong to the class.
+4. Save the class. Only enrolled students will see it.
+
+#### Generate attendance
+
+1. Open **Attendance** between three hours before class and the class end time.
+2. Select the building/room and matching class schedule.
+3. Press **Generate code** and display the QR or six-digit code.
+4. End the session when attendance is complete.
+
+#### Maintenance, announcements and private chat
+
+- Open **Maintenance** to review reports and update their progress status.
+- Open **Announcements** to publish, edit or delete campus messages.
+- Open **Messages**, select a student and use the private conversation.
+- Changes are stored in Supabase and synchronize to other signed-in devices.
+
+### Admin guide
+
+1. Sign in through Staff using an account whose database role is `admin`.
+2. Use **Announcements** to manage campus-wide notices.
+3. Open **Messages** to review the Student Community.
+4. Delete inappropriate community messages when necessary.
+5. Admin accounts have no Student private-chat selector by design.
+
+## Verification
+
+Before a demonstration, run from the `app` folder:
+
+```powershell
+flutter analyze
+flutter test
+```
+
+Current automated status: Flutter analysis passes and all six unit tests pass.
+
+## Current limitations and next work
+
+- Firebase Cloud Messaging push delivery is not connected; announcements currently use in-app and realtime delivery.
+- Reporting & Analytics Dashboard is not part of the approved six-module implementation.
+- Booking cancellation and a complete staff booking-approval workflow are not yet exposed in the UI.
+- Schedule edit/delete and full Admin account-management screens still require further development.
+- The Android release uses debug signing and requires production signing before store release.
+- iOS packaging and App Store deployment have not been completed.
+- More integration, accessibility, offline/error and multi-device tests are required before production use.
+
+## Supporting documentation
+
+- `app/docs/supabase_setup.md` — backend configuration and demo accounts
+- `app/docs/database_design.md` — relational data design and RLS goals
+- `app/docs/phase_0_scope_and_architecture.md` — approved scope and architecture
+- `app/supabase/migrations/` — executable database history
 

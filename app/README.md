@@ -1,46 +1,43 @@
-# Smart Campus App
+# Smart Campus Flutter Application
 
-Flutter mobile app starter for the Smart Campus Facility and Service Management System.
+This folder contains the Flutter application for the **Smart Campus Facility &
+Service Management System**.
 
-## Current starter
+The complete project overview, system objectives, role permissions, feature
+status, APK export instructions and Student/Staff/Admin usage guide are
+maintained in the repository root:
 
-- Flutter Material 3 app shell, shared theme, responsive home screen.
-- Six module entry points with starter notes; each can be expanded independently.
-- Android and web targets. Chrome gives a quick preview; Android Studio or a connected phone can run the Android build.
-- No authentication, backend, database, push service, QR scanner, or chat transport is connected yet. Those are future implementation steps, not working features in this starter.
+**[Read the complete Smart Campus guide](../README.md)**
 
-## Run in Chrome
+## Quick run
 
-From this `app` folder, run in PowerShell:
+Open this `app` folder in Android Studio and add the following to the Flutter
+run configuration under **Additional run args**:
 
-```powershell
-$flutter = 'C:\Users\danie\develop\flutter_windows_3.47.9-stable\flutter\bin\flutter.bat'
-& $flutter run -d chrome
+```text
+--dart-define-from-file=config/app_config.local.json
 ```
 
-## Run on Android
+Then select an Android emulator or connected phone and run `lib/main.dart`.
 
-Finish Android Studio's SDK setup first, then connect a phone with USB debugging or create an Android emulator. In PowerShell:
+## Quick verification
 
 ```powershell
-$flutter = 'C:\Users\danie\develop\flutter_windows_3.47.9-stable\flutter\bin\flutter.bat'
-& $flutter devices
-& $flutter run
+flutter analyze
+flutter test
 ```
 
-## Where to add ideas
+## APK export
 
-- `lib/core/models/app_module.dart`: update module descriptions and the first-step notes.
-- `lib/features/dashboard/`: home screen and module cards.
-- `lib/features/<module_name>/`: add each module's own presentation, data, and domain code as it grows.
-- `lib/core/`: shared theme, navigation, validation, and reusable services.
+Return to the repository root and double-click `export_apk.bat`. The generated
+test APK is placed at:
 
-Keep module decisions aligned with the report. The final project objective lists six functional modules. Reporting & Analytics Dashboard appeared in an earlier list and should be added only if the team or tutor confirms it is in scope.
+```text
+app\build\app\outputs\flutter-apk\app-release.apk
+```
 
-## Suggested implementation order
+## Important backend requirement
 
-1. Agree each module's CRUD fields and ownership rules with the team.
-2. Build the local screens and input validation for each module.
-3. Agree a shared data model and backend before connecting modules.
-4. Add role enforcement, status notifications, QR facility-use attendance, and both chat flows.
-5. Integrate modules and update the report as the design changes.
+The app expects a configured Supabase project with Migrations 1–9 applied in
+filename order. See `docs/supabase_setup.md` for setup and demo-account details.
+
