@@ -10,7 +10,7 @@ class DashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Smart Campus'),
+        title: const Text('UniServe'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -236,3 +236,4 @@ class _ModuleCard extends StatelessWidget {
     );
   }
 }
+
