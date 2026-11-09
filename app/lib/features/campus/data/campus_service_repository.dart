@@ -101,22 +101,25 @@ class CampusSchedule {
     required this.weekday,
     required this.startsAt,
     required this.endsAt,
+    required this.teacherName,
+    required this.createdBy,
+    required this.canManage,
   });
 
-  factory CampusSchedule.fromJson(Map<String, dynamic> json) {
-    final room = json['campus_rooms'] as Map<String, dynamic>;
-    return CampusSchedule(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      roomId: json['room_id'] as String,
-      roomCode: room['code'] as String,
-      roomName: room['name'] as String,
-      block: room['block'] as String,
-      weekday: json['weekday'] as int,
-      startsAt: json['starts_at'] as String,
-      endsAt: json['ends_at'] as String,
-    );
-  }
+  factory CampusSchedule.fromJson(Map<String, dynamic> json) => CampusSchedule(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    roomId: json['room_id'] as String,
+    roomCode: json['room_code'] as String,
+    roomName: json['room_name'] as String,
+    block: json['block'] as String,
+    weekday: json['weekday'] as int,
+    startsAt: json['starts_at'] as String,
+    endsAt: json['ends_at'] as String,
+    teacherName: json['teacher_full_name'] as String? ?? 'Campus staff',
+    createdBy: json['created_by'] as String,
+    canManage: json['can_manage'] as bool? ?? false,
+  );
 
   final String id;
   final String title;
@@ -127,6 +130,9 @@ class CampusSchedule {
   final int weekday;
   final String startsAt;
   final String endsAt;
+  final String teacherName;
+  final String createdBy;
+  final bool canManage;
 
   String get timeLabel =>
       '${_formatStoredTime(startsAt)}–${_formatStoredTime(endsAt)}';
@@ -413,16 +419,10 @@ class CampusServiceRepository {
 
   Future<List<CampusSchedule>> schedules() async {
     try {
-      final rows = await _client
-          .from('class_schedules')
-          .select(
-            'id,title,room_id,weekday,starts_at,ends_at,'
-            'campus_rooms!inner(block,code,name)',
-          )
-          .eq('is_active', true)
-          .order('weekday')
-          .order('starts_at');
-      return (rows as List<dynamic>)
+      final rows = await _client.rpc<List<dynamic>>(
+        'list_visible_class_schedules',
+      );
+      return rows
           .map((row) => CampusSchedule.fromJson(row as Map<String, dynamic>))
           .toList();
     } on PostgrestException catch (error) {
@@ -460,6 +460,56 @@ class CampusServiceRepository {
           'class_end': endsAt,
           'student_ids': studentIds,
         },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<List<String>> scheduleStudentIds(String scheduleId) async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'get_schedule_student_ids',
+        params: {'target_schedule_id': scheduleId},
+      );
+      return rows.cast<String>();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> updateSchedule({
+    required String scheduleId,
+    required String title,
+    required String roomId,
+    required int weekday,
+    required String startsAt,
+    required String endsAt,
+    required List<String> studentIds,
+  }) async {
+    try {
+      await _client.rpc<Object?>(
+        'update_class_schedule_with_students',
+        params: {
+          'target_schedule_id': scheduleId,
+          'class_title': title.trim(),
+          'target_room_id': roomId,
+          'class_weekday': weekday,
+          'class_start': startsAt,
+          'class_end': endsAt,
+          'student_ids': studentIds,
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> deleteSchedule(String scheduleId) async {
+    try {
+      await _client.rpc<Object?>(
+        'delete_class_schedule',
+        params: {'target_schedule_id': scheduleId},
       );
     } on PostgrestException catch (error) {
       throw CampusServiceFailure(_messageFor(error));
@@ -577,13 +627,12 @@ class CampusServiceRepository {
   }
 
   Future<AttendanceSessionResult> createAttendanceSession({
-    required String roomId,
-    String? scheduleId,
+    required String scheduleId,
   }) async {
     try {
       final response = await _client.rpc<Map<String, dynamic>>(
-        'create_attendance_session',
-        params: {'session_room_id': roomId, 'session_schedule_id': scheduleId},
+        'create_attendance_session_for_schedule',
+        params: {'target_schedule_id': scheduleId},
       );
       return AttendanceSessionResult.fromJson(response);
     } on PostgrestException catch (error) {
@@ -831,3 +880,4 @@ DateTime _timeOfDayFromDatabase(String value) {
     parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
   );
 }
+
