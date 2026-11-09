@@ -1,6 +1,6 @@
 {
-    "name": "smart_campus_app",
-    "short_name": "smart_campus_app",
+    "name": "UniServe",
+    "short_name": "UniServe",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
@@ -33,3 +33,4 @@
         }
     ]
 }
+
