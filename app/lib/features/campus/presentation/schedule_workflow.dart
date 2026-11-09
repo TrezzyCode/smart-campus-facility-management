@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/adaptive_time_picker.dart';
+import '../../../core/widgets/glass_action_sheet.dart';
 import '../../../core/widgets/interactive_surface.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../data/campus_service_repository.dart';
@@ -109,7 +110,15 @@ class _CampusScheduleWorkflowState
           )
         else
           for (var index = 0; index < selected.length; index++) ...[
-            _ScheduleCard(schedule: selected[index]),
+            _ScheduleCard(
+              schedule: selected[index],
+              onEdit: selected[index].canManage
+                  ? () => _editClass(selected[index])
+                  : null,
+              onDelete: selected[index].canManage
+                  ? () => _deleteClass(selected[index])
+                  : null,
+            ),
             if (index != selected.length - 1)
               const SizedBox(height: AppPrimitives.space3),
           ],
@@ -169,12 +178,76 @@ class _CampusScheduleWorkflowState
     );
     if (saved == true) await _load();
   }
+
+  Future<void> _editClass(CampusSchedule schedule) async {
+    final repository = ref.read(campusServiceRepositoryProvider)!;
+    try {
+      final studentIds = await repository.scheduleStudentIds(schedule.id);
+      if (!mounted) return;
+      final saved = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _CreateScheduleSheet(
+          rooms: _rooms,
+          students: _students,
+          initialWeekday: schedule.weekday,
+          repository: repository,
+          schedule: schedule,
+          initialStudentIds: studentIds,
+        ),
+      );
+      if (saved == true) await _load();
+    } on CampusServiceFailure catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
+  }
+
+  Future<void> _deleteClass(CampusSchedule schedule) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this class?'),
+        content: Text(
+          '${schedule.title}\n${schedule.timeLabel} · ${schedule.locationLabel}\n\n'
+          'Enrolled students will no longer see it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref
+          .read(campusServiceRepositoryProvider)!
+          .deleteSchedule(schedule.id);
+      await _load();
+    } on CampusServiceFailure catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
+  }
 }
 
 class _ScheduleCard extends StatelessWidget {
-  const _ScheduleCard({required this.schedule});
+  const _ScheduleCard({required this.schedule, this.onEdit, this.onDelete});
 
   final CampusSchedule schedule;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -222,9 +295,36 @@ class _ScheduleCard extends StatelessWidget {
                     schedule.locationLabel,
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
+                  const SizedBox(height: AppPrimitives.space1),
+                  Text(
+                    'Teacher · ${schedule.teacherName}',
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
                 ],
               ),
             ),
+            if (onEdit != null && onDelete != null)
+              IconButton(
+                tooltip: 'Class actions',
+                onPressed: () => showGlassActionSheet(
+                  context: context,
+                  title: schedule.title,
+                  actions: [
+                    GlassAction(
+                      label: 'Edit class',
+                      icon: Icons.edit_outlined,
+                      onSelected: onEdit!,
+                    ),
+                    GlassAction(
+                      label: 'Delete class',
+                      icon: Icons.delete_outline_rounded,
+                      destructive: true,
+                      onSelected: onDelete!,
+                    ),
+                  ],
+                ),
+                icon: const Icon(Icons.more_horiz_rounded),
+              ),
           ],
         ),
       ),
@@ -268,11 +368,15 @@ class _CreateScheduleSheet extends StatefulWidget {
     required this.students,
     required this.initialWeekday,
     required this.repository,
+    this.schedule,
+    this.initialStudentIds = const [],
   });
   final List<CampusRoom> rooms;
   final List<CampusStudent> students;
   final int initialWeekday;
   final CampusServiceRepository repository;
+  final CampusSchedule? schedule;
+  final List<String> initialStudentIds;
 
   @override
   State<_CreateScheduleSheet> createState() => _CreateScheduleSheetState();
@@ -280,13 +384,28 @@ class _CreateScheduleSheet extends StatefulWidget {
 
 class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
   final _title = TextEditingController();
-  late CampusRoom _room = widget.rooms.first;
+  late CampusRoom _room = widget.rooms.firstWhere(
+    (room) => room.id == widget.schedule?.roomId,
+    orElse: () => widget.rooms.first,
+  );
   late int _weekday = widget.initialWeekday;
-  TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
-  TimeOfDay _end = const TimeOfDay(hour: 10, minute: 0);
+  late TimeOfDay _start = _storedTime(
+    widget.schedule?.startsAt,
+    const TimeOfDay(hour: 9, minute: 0),
+  );
+  late TimeOfDay _end = _storedTime(
+    widget.schedule?.endsAt,
+    const TimeOfDay(hour: 10, minute: 0),
+  );
   bool _saving = false;
   String? _error;
-  final Set<String> _studentIds = {};
+  late final Set<String> _studentIds = widget.initialStudentIds.toSet();
+
+  @override
+  void initState() {
+    super.initState();
+    _title.text = widget.schedule?.title ?? '';
+  }
 
   @override
   void dispose() {
@@ -307,7 +426,7 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Create class',
+            widget.schedule == null ? 'Create class' : 'Edit class',
             style: Theme.of(context).textTheme.titleLarge
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -469,14 +588,27 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
       _error = null;
     });
     try {
-      await widget.repository.createSchedule(
-        title: _title.text,
-        roomId: _room.id,
-        weekday: _weekday,
-        startsAt: _sqlTime(_start),
-        endsAt: _sqlTime(_end),
-        studentIds: _studentIds.toList(),
-      );
+      final schedule = widget.schedule;
+      if (schedule == null) {
+        await widget.repository.createSchedule(
+          title: _title.text,
+          roomId: _room.id,
+          weekday: _weekday,
+          startsAt: _sqlTime(_start),
+          endsAt: _sqlTime(_end),
+          studentIds: _studentIds.toList(),
+        );
+      } else {
+        await widget.repository.updateSchedule(
+          scheduleId: schedule.id,
+          title: _title.text,
+          roomId: _room.id,
+          weekday: _weekday,
+          startsAt: _sqlTime(_start),
+          endsAt: _sqlTime(_end),
+          studentIds: _studentIds.toList(),
+        );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } on CampusServiceFailure catch (error) {
       if (mounted) {
@@ -490,3 +622,14 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
 }
 
 String _sqlTime(TimeOfDay value) => '${formatTime24h(value)}:00';
+
+TimeOfDay _storedTime(String? value, TimeOfDay fallback) {
+  if (value == null) return fallback;
+  final parts = value.split(':');
+  if (parts.length < 2) return fallback;
+  return TimeOfDay(
+    hour: int.tryParse(parts[0]) ?? fallback.hour,
+    minute: int.tryParse(parts[1]) ?? fallback.minute,
+  );
+}
+
