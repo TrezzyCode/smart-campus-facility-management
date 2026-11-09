@@ -25,12 +25,15 @@ Future<void> showCampusMessagingSheet({
   builder: (sheetContext) {
     final colors = Theme.of(sheetContext).colorScheme;
     final dark = Theme.of(sheetContext).brightness == Brightness.dark;
+    final compactHeight = MediaQuery.sizeOf(sheetContext).height < 520;
     return FractionallySizedBox(
-      heightFactor: 0.92,
+      heightFactor: compactHeight ? 1 : 0.92,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+        padding: compactHeight
+            ? const EdgeInsets.fromLTRB(4, 0, 4, 4)
+            : const EdgeInsets.fromLTRB(8, 0, 8, 8),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
+          borderRadius: BorderRadius.circular(compactHeight ? 22 : 32),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
             child: DecoratedBox(
@@ -39,7 +42,7 @@ Future<void> showCampusMessagingSheet({
                 border: Border.all(
                   color: Colors.white.withValues(alpha: dark ? 0.12 : 0.62),
                 ),
-                borderRadius: BorderRadius.circular(32),
+                borderRadius: BorderRadius.circular(compactHeight ? 22 : 32),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: dark ? 0.38 : 0.16),
@@ -50,24 +53,35 @@ Future<void> showCampusMessagingSheet({
               ),
               child: Column(
                 children: [
-                  const SizedBox(height: 9),
-                  Container(
-                    width: 38,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: colors.onSurfaceVariant.withValues(alpha: 0.34),
-                      borderRadius: BorderRadius.circular(999),
+                  if (!compactHeight) ...[
+                    const SizedBox(height: 9),
+                    Container(
+                      width: 38,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: colors.onSurfaceVariant.withValues(alpha: 0.34),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
-                  ),
+                  ],
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 10, 6),
+                    padding: compactHeight
+                        ? const EdgeInsets.fromLTRB(14, 4, 6, 2)
+                        : const EdgeInsets.fromLTRB(18, 12, 10, 6),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
                             'Messages',
-                            style: Theme.of(sheetContext).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                            style:
+                                (compactHeight
+                                        ? Theme.of(sheetContext)
+                                              .textTheme
+                                              .titleMedium
+                                        : Theme.of(sheetContext)
+                                              .textTheme
+                                              .titleLarge)
+                                    ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                         ),
                         SpringPressable(
@@ -82,7 +96,12 @@ Future<void> showCampusMessagingSheet({
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      padding: EdgeInsets.fromLTRB(
+                        compactHeight ? 10 : 16,
+                        0,
+                        compactHeight ? 10 : 16,
+                        compactHeight ? 2 : 8,
+                      ),
                       child: CampusMessagingWorkflow(profile: profile),
                     ),
                   ),
@@ -156,6 +175,7 @@ class _CampusMessagingWorkflowState
     if (repository == null) {
       return const _ChatEmpty('Supabase is not configured for this run.');
     }
+    final compactHeight = MediaQuery.sizeOf(context).height < 520;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
@@ -179,19 +199,19 @@ class _CampusMessagingWorkflowState
               selected: {_section},
               onSelectionChanged: (value) => _changeSection(value.first),
             ),
-          if (_isAdmin)
+          if (_isAdmin && !compactHeight)
             const _ChatHeading(
               title: 'Student community moderation',
               subtitle: 'Edit or remove community content when required.',
               icon: Icons.admin_panel_settings_outlined,
             ),
-          if (_isStaff)
+          if (_isStaff && !compactHeight)
             const _ChatHeading(
               title: 'Chat with student',
               subtitle: 'Choose a student for a private conversation.',
               icon: Icons.forum_outlined,
             ),
-          if (_isStaff) ...[
+          if (_isStaff && !compactHeight) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: _loadingAiReviews ? null : _showAiReviewQueue,
@@ -208,38 +228,50 @@ class _CampusMessagingWorkflowState
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          SizedBox(height: compactHeight ? 4 : 12),
           if (_section == _MessageSection.privateChat) ...[
             if (_loadingContacts)
               const LinearProgressIndicator()
             else if (_contacts.isEmpty)
               const _ChatEmpty('No available accounts for private chat.')
-            else
-              DropdownButtonFormField<ChatContact>(
-                isExpanded: true,
-                initialValue: _contact,
-                decoration: InputDecoration(
-                  labelText: _isStudent
-                      ? 'Select staff account'
-                      : 'Select student',
-                  prefixIcon: const Icon(Icons.person_search_outlined),
-                ),
-                items: _contacts
-                    .map(
-                      (contact) => DropdownMenuItem(
-                        value: contact,
-                        child: Text(
-                          '${contact.fullName} · ${contact.email}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
+            else if (compactHeight)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: _contactPicker(compact: true)),
+                  if (_isStaff) ...[
+                    const SizedBox(width: 4),
+                    Badge(
+                      isLabelVisible: _aiReviews.isNotEmpty,
+                      label: Text('${_aiReviews.length}'),
+                      child: IconButton(
+                        tooltip: 'AI review queue',
+                        onPressed: _loadingAiReviews
+                            ? null
+                            : _showAiReviewQueue,
+                        icon: const Icon(Icons.auto_awesome_outlined),
                       ),
-                    )
-                    .toList(),
-                onChanged: (contact) {
-                  if (contact != null) _openContact(contact);
-                },
-              ),
-            if (_contact != null) ...[
+                    ),
+                  ],
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Start a new topic',
+                    onPressed: _contact == null ? null : _startNewTopic,
+                    icon: const Icon(Icons.add_comment_outlined),
+                  ),
+                  if (_conversationId != null) ...[
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'Resolve conversation',
+                      onPressed: _resolveConversation,
+                      icon: const Icon(Icons.check_circle_outline_rounded),
+                    ),
+                  ],
+                ],
+              )
+            else
+              _contactPicker(compact: false),
+            if (_contact != null && !compactHeight) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -261,7 +293,7 @@ class _CampusMessagingWorkflowState
                 ],
               ),
             ],
-            const SizedBox(height: 10),
+            SizedBox(height: compactHeight ? 4 : 10),
           ],
           Expanded(
             child: _section == _MessageSection.community
@@ -316,6 +348,36 @@ class _CampusMessagingWorkflowState
       ),
     );
   }
+
+  Widget _contactPicker({required bool compact}) =>
+      DropdownButtonFormField<ChatContact>(
+        isExpanded: true,
+        initialValue: _contact,
+        decoration: InputDecoration(
+          isDense: compact,
+          labelText: _isStudent ? 'Select staff account' : 'Select student',
+          prefixIcon: compact ? null : const Icon(Icons.person_search_outlined),
+          contentPadding: compact
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+              : null,
+        ),
+        items: _contacts
+            .map(
+              (contact) => DropdownMenuItem(
+                value: contact,
+                child: Text(
+                  compact
+                      ? contact.fullName
+                      : '${contact.fullName} · ${contact.email}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            )
+            .toList(),
+        onChanged: (contact) {
+          if (contact != null) _openContact(contact);
+        },
+      );
 
   Future<void> _changeSection(_MessageSection section) async {
     setState(() {
