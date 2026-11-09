@@ -110,6 +110,7 @@ class _CampusMessagingWorkflowState
   final _composer = TextEditingController();
   _MessageSection _section = _MessageSection.community;
   List<ChatContact> _contacts = const [];
+  List<AiReviewDraft> _aiReviews = const [];
   ChatContact? _contact;
   String? _conversationId;
   TypingSession? _typingSession;
@@ -118,6 +119,7 @@ class _CampusMessagingWorkflowState
   String? _remoteTypingName;
   bool _typingSent = false;
   bool _loadingContacts = false;
+  bool _loadingAiReviews = false;
   bool _sending = false;
   String? _error;
 
@@ -131,6 +133,7 @@ class _CampusMessagingWorkflowState
     if (_isStaff) _section = _MessageSection.privateChat;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_isAdmin) _loadContacts();
+      if (_isStaff) _loadAiReviews();
       if (_section == _MessageSection.community) {
         _openTypingChannel('community');
         _markRead('community_message');
@@ -188,6 +191,23 @@ class _CampusMessagingWorkflowState
               subtitle: 'Choose a student for a private conversation.',
               icon: Icons.forum_outlined,
             ),
+          if (_isStaff) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _loadingAiReviews ? null : _showAiReviewQueue,
+              icon: _loadingAiReviews
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_awesome_outlined),
+              label: Text(
+                _aiReviews.isEmpty
+                    ? 'AI review queue'
+                    : 'AI review queue · ${_aiReviews.length}',
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (_section == _MessageSection.privateChat) ...[
             if (_loadingContacts)
@@ -219,6 +239,28 @@ class _CampusMessagingWorkflowState
                   if (contact != null) _openContact(contact);
                 },
               ),
+            if (_contact != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton.icon(
+                      onPressed: _startNewTopic,
+                      icon: const Icon(Icons.add_comment_outlined),
+                      label: const Text('New topic'),
+                    ),
+                  ),
+                  if (_conversationId != null)
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: _resolveConversation,
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        label: const Text('Resolve'),
+                      ),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 10),
           ],
           Expanded(
@@ -314,6 +356,118 @@ class _CampusMessagingWorkflowState
           _error = error.message;
         });
       }
+    }
+  }
+
+  Future<void> _loadAiReviews() async {
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null || !_isStaff) return;
+    if (mounted) setState(() => _loadingAiReviews = true);
+    try {
+      final reviews = await repository.pendingAiReviews();
+      if (!mounted) return;
+      setState(() {
+        _aiReviews = reviews;
+        _loadingAiReviews = false;
+      });
+    } on MessagingFailure catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadingAiReviews = false;
+        _error = error.message;
+      });
+    }
+  }
+
+  Future<void> _showAiReviewQueue() async {
+    await _loadAiReviews();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (queueContext) => FractionallySizedBox(
+        heightFactor: 0.86,
+        child: _AiReviewQueue(
+          reviews: _aiReviews,
+          onAction: (draft, action) =>
+              _reviewAiDraft(queueContext, draft, action),
+        ),
+      ),
+    );
+    await _loadAiReviews();
+  }
+
+  Future<void> _reviewAiDraft(
+    BuildContext queueContext,
+    AiReviewDraft draft,
+    String action,
+  ) async {
+    String? reviewedText;
+    if (action == 'edit_and_send') {
+      reviewedText = await showDialog<String>(
+        context: context,
+        builder: (_) => _EditMessageDialog(initialBody: draft.draftText),
+      );
+      if (reviewedText == null) return;
+    }
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    try {
+      await repository.reviewAiDraft(
+        draftId: draft.id,
+        action: action,
+        reviewedText: reviewedText,
+      );
+      if (queueContext.mounted) Navigator.of(queueContext).pop();
+      await _loadAiReviews();
+    } on MessagingFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
+  Future<void> _startNewTopic() async {
+    final contact = _contact;
+    if (contact == null) return;
+    final subject = await showDialog<String>(
+      context: context,
+      builder: (_) => const _NewTopicDialog(),
+    );
+    if (subject == null || !mounted) return;
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    try {
+      final id = await repository.startNewConversation(
+        contact.id,
+        subject: subject,
+      );
+      if (!mounted) return;
+      setState(() {
+        _conversationId = id;
+        _error = null;
+      });
+      await _openTypingChannel('direct:$id');
+    } on MessagingFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
+  Future<void> _resolveConversation() async {
+    final id = _conversationId;
+    if (id == null) return;
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    try {
+      await repository.resolveConversation(id);
+      await _closeTypingChannel();
+      if (!mounted) return;
+      setState(() {
+        _conversationId = null;
+        _error = null;
+      });
+    } on MessagingFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
     }
   }
 
@@ -558,6 +712,178 @@ class _CampusMessagingWorkflowState
     } on MessagingFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
+  }
+}
+
+class _AiReviewQueue extends StatelessWidget {
+  const _AiReviewQueue({required this.reviews, required this.onAction});
+
+  final List<AiReviewDraft> reviews;
+  final Future<void> Function(AiReviewDraft draft, String action) onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'AI review queue',
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Students cannot see a draft until you approve or edit it.',
+            style: TextStyle(color: colors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          if (reviews.isEmpty)
+            const Expanded(
+              child: _ChatEmpty('No AI-assisted replies need review.'),
+            )
+          else
+            Expanded(
+              child: ListView.separated(
+                itemCount: reviews.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final draft = reviews[index];
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: colors.outlineVariant),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.auto_awesome, color: colors.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                draft.studentName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              'Mock AI',
+                              style: TextStyle(
+                                color: colors.onSurfaceVariant,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          draft.subject,
+                          style: TextStyle(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Student message',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        Text(draft.studentMessage),
+                        const Divider(height: 24),
+                        Text(
+                          'Suggested reply',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(draft.draftText),
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          onPressed: () => onAction(draft, 'approve'),
+                          icon: const Icon(Icons.send_rounded),
+                          label: const Text('Approve & send'),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () =>
+                                    onAction(draft, 'edit_and_send'),
+                                icon: const Icon(Icons.edit_outlined),
+                                label: const Text('Edit'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextButton.icon(
+                                onPressed: () => onAction(draft, 'reject'),
+                                icon: const Icon(Icons.close_rounded),
+                                label: const Text('Reject'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NewTopicDialog extends StatefulWidget {
+  const _NewTopicDialog();
+
+  @override
+  State<_NewTopicDialog> createState() => _NewTopicDialogState();
+}
+
+class _NewTopicDialogState extends State<_NewTopicDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Start a new topic'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      maxLength: 120,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: const InputDecoration(
+        labelText: 'Topic',
+        hintText: 'For example: Booking conflict',
+      ),
+      onSubmitted: (_) => _submit(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Start')),
+    ],
+  );
+
+  void _submit() {
+    final value = _controller.text.trim();
+    if (value.isNotEmpty) Navigator.of(context).pop(value);
   }
 }
 
@@ -1191,3 +1517,4 @@ class _ChatEmpty extends StatelessWidget {
 String _messageTime(DateTime value) =>
     '${value.hour.toString().padLeft(2, '0')}:'
     '${value.minute.toString().padLeft(2, '0')}';
+
