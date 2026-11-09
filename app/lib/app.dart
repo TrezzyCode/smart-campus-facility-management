@@ -10,14 +10,14 @@ import 'features/authentication/presentation/password_recovery_page.dart';
 import 'features/campus/presentation/campus_shell.dart';
 import 'features/campus/presentation/startup_screen.dart';
 
-class SmartCampusApp extends ConsumerStatefulWidget {
-  const SmartCampusApp({super.key});
+class UniServeApp extends ConsumerStatefulWidget {
+  const UniServeApp({super.key});
 
   @override
-  ConsumerState<SmartCampusApp> createState() => _SmartCampusAppState();
+  ConsumerState<UniServeApp> createState() => _UniServeAppState();
 }
 
-class _SmartCampusAppState extends ConsumerState<SmartCampusApp> {
+class _UniServeAppState extends ConsumerState<UniServeApp> {
   ThemeMode _themeMode = ThemeMode.system;
   bool _showStartup = true;
   bool _recoveringPassword = false;
@@ -48,7 +48,7 @@ class _SmartCampusAppState extends ConsumerState<SmartCampusApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Smart Campus',
+      title: 'UniServe',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
@@ -93,3 +93,4 @@ class _SmartCampusAppState extends ConsumerState<SmartCampusApp> {
     if (mounted) setState(() => _recoveringPassword = false);
   }
 }
+
