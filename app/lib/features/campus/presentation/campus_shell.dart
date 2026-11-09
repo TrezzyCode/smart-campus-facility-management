@@ -1307,11 +1307,9 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   DateTime? _attendanceExpiresAt;
   String? _attendanceLocation;
   String? _attendanceSchedule;
-  String? _attendanceRoomId;
   String? _attendanceScheduleId;
   bool _attendanceOptionsLoading = false;
   String? _attendanceOptionsError;
-  List<CampusRoom> _attendanceRooms = const [];
   List<CampusSchedule> _attendanceSchedules = const [];
   String _deviceName = 'This device';
   String _deviceIp = 'Unavailable';
@@ -1627,57 +1625,53 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
           ],
           if (!_attendanceOptionsLoading && _attendanceOptionsError == null)
             DropdownButtonFormField<String>(
-              initialValue: _attendanceRoomId,
+              initialValue: _attendanceScheduleId,
               decoration: const InputDecoration(
-                labelText: 'Building and room',
-                prefixIcon: Icon(Icons.location_on_outlined),
+                labelText: 'Select your scheduled class',
+                prefixIcon: Icon(Icons.schedule_outlined),
               ),
-              items: _attendanceRooms
+              items: _attendanceSchedules
                   .map(
-                    (room) => DropdownMenuItem(
-                      value: room.id,
-                      child: Text('${room.block} · ${room.code}'),
+                    (item) => DropdownMenuItem<String>(
+                      value: item.id,
+                      child: Text(
+                        '${item.title} · ${item.timeLabel} · ${item.roomCode}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   )
                   .toList(),
               onChanged: (value) => setState(() {
-                _attendanceRoomId = value;
-                _attendanceScheduleId = null;
+                _attendanceScheduleId = value;
                 _attendanceLocation = null;
                 _attendanceSchedule = null;
               }),
             ),
-          const SizedBox(height: 12),
-          if (!_attendanceOptionsLoading && _attendanceOptionsError == null)
-            DropdownButtonFormField<String?>(
-              initialValue: _attendanceScheduleId,
-              decoration: const InputDecoration(
-                labelText: 'Class schedule',
-                prefixIcon: Icon(Icons.schedule_outlined),
-              ),
-              items: [
-                ..._attendanceSchedules
-                    .where((item) => item.roomId == _attendanceRoomId)
-                    .map(
-                      (item) => DropdownMenuItem<String?>(
-                        value: item.id,
-                        child: Text('${item.title} · ${item.timeLabel}'),
-                      ),
-                    ),
-              ],
-              onChanged: _attendanceRoomId == null
-                  ? null
-                  : (value) => setState(() => _attendanceScheduleId = value),
+          if (!_attendanceOptionsLoading &&
+              _attendanceOptionsError == null &&
+              _attendanceScheduleId != null) ...[
+            const SizedBox(height: 12),
+            Builder(
+              builder: (context) {
+                final selected = _attendanceSchedules.firstWhere(
+                  (item) => item.id == _attendanceScheduleId,
+                );
+                return _InfoCard(
+                  icon: Icons.auto_awesome_outlined,
+                  title: selected.locationLabel,
+                  body:
+                      '${selected.timeLabel}\nTeacher · ${selected.teacherName}\nLocation and time are taken from the schedule automatically.',
+                );
+              },
             ),
+          ],
           const SizedBox(height: 16),
           _PrimaryAction(
             label: _attendanceCode == null
                 ? 'Generate code'
                 : 'Generate new code',
             onPressed:
-                _attendanceRoomId == null ||
-                    _attendanceScheduleId == null ||
-                    _attendanceOptionsLoading
+                _attendanceScheduleId == null || _attendanceOptionsLoading
                 ? null
                 : _generateAttendanceCode,
           ),
@@ -1854,14 +1848,12 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       _attendanceOptionsError = null;
     });
     try {
-      final values = await Future.wait([
-        repository.rooms(),
-        repository.schedules(),
-      ]);
+      final schedules = await repository.schedules();
       if (!mounted) return;
       setState(() {
-        _attendanceRooms = values[0] as List<CampusRoom>;
-        _attendanceSchedules = values[1] as List<CampusSchedule>;
+        _attendanceSchedules = schedules
+            .where((schedule) => schedule.canManage)
+            .toList();
         _attendanceOptionsLoading = false;
       });
     } on CampusServiceFailure catch (error) {
@@ -1874,7 +1866,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   }
 
   Future<void> _generateAttendanceCode() async {
-    if (_attendanceRoomId == null || _attendanceScheduleId == null) return;
+    if (_attendanceScheduleId == null) return;
     final repository = ref.read(campusServiceRepositoryProvider);
     if (repository == null) {
       _showMessage('Supabase is not configured for this run.');
@@ -1882,8 +1874,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
     }
     try {
       final session = await repository.createAttendanceSession(
-        roomId: _attendanceRoomId!,
-        scheduleId: _attendanceScheduleId,
+        scheduleId: _attendanceScheduleId!,
       );
       if (!mounted) return;
       setState(() {
@@ -2938,3 +2929,4 @@ class _AvatarBadge extends StatelessWidget {
     );
   }
 }
+
