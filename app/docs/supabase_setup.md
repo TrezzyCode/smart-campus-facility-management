@@ -43,6 +43,8 @@ Run `supabase/migrations/202611090009_messaging_and_attendance_windows.sql` afte
 
 Run `supabase/migrations/202611090010_notifications_and_chat_moderation.sql` after Migration 9. It adds persistent in-app announcement/chat notifications, unread counters, realtime notification delivery, and Admin edit/delete moderation for Student Community messages. Do not remove or replace the earlier migrations.
 
+Run `supabase/migrations/202611090011_schedule_management_chat_attachments.sql` after Migration 10. It adds schedule teacher details, staff-owned schedule edit/delete, schedule-only attendance generation, and private chat attachment storage. Keep the `chat-attachments` bucket private; the migration installs participant-only access policies.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
@@ -103,4 +105,5 @@ After creating the three Auth users from the Dashboard with **Auto Confirm User*
 Add `smartcampus://reset-password` under **Authentication > URL Configuration > Redirect URLs**. The Android app is registered to open this link and shows the new-password screen.
 
 The demo addresses ending in `.test` are intentionally non-deliverable and cannot receive recovery mail. Supabase's built-in mail service also sends only to organization Team member addresses and is limited to two emails per hour. To test without custom SMTP, create an Auth account using a real email that is also a project Team member. For delivery to normal users, configure a custom SMTP provider.
+
 
