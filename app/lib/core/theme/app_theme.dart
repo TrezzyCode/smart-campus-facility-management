@@ -163,9 +163,9 @@ abstract final class AppTheme {
 
   /// UniServe's signature palette: quiet charcoal, warm white, and muted gold.
   static ThemeData get uniserve {
-    const gold = Color(0xFFC9A96A);
-    const charcoal = Color(0xFF11110F);
-    const surface = Color(0xFF1A1916);
+    const gold = AppPrimitives.brandGold;
+    const charcoal = AppPrimitives.brandBlack;
+    const surface = Color(0xFF111113);
     final colorScheme =
         ColorScheme.fromSeed(
           seedColor: gold,
@@ -174,12 +174,20 @@ abstract final class AppTheme {
         ).copyWith(
           primary: gold,
           onPrimary: charcoal,
-          secondary: const Color(0xFFE8D8B2),
+          primaryContainer: const Color(0x4DFFD45E),
+          onPrimaryContainer: AppPrimitives.brandGoldBright,
+          secondary: AppPrimitives.brandGoldBright,
           onSecondary: charcoal,
           surface: surface,
-          onSurface: const Color(0xFFF5F2EA),
-          outline: const Color(0xFF6E6657),
-          outlineVariant: const Color(0xFF37332C),
+          surfaceContainerLowest: const Color(0xFF080809),
+          surfaceContainerLow: const Color(0xFF111113),
+          surfaceContainer: const Color(0xFF171719),
+          surfaceContainerHigh: const Color(0xFF1E1E21),
+          surfaceContainerHighest: const Color(0xFF27272B),
+          onSurface: AppPrimitives.brandIvory,
+          onSurfaceVariant: const Color(0xFFE1DBCC),
+          outline: const Color(0xFFA59D8D),
+          outlineVariant: const Color(0x4DFFFFFF),
         );
 
     return dark.copyWith(
@@ -187,8 +195,12 @@ abstract final class AppTheme {
       extensions: [
         AppSemanticTokens.dark(colorScheme).copyWith(
           hoverTint: gold.withValues(alpha: 0.12),
-          spotlight: const Color(0xFFF3D99C).withValues(alpha: 0.18),
+          spotlight: AppPrimitives.brandGoldBright.withValues(alpha: 0.22),
           positive: const Color(0xFF8FC9A9),
+          glassFill: const Color(0xFF19191C).withValues(alpha: 0.62),
+          glassBorder: Colors.white.withValues(alpha: 0.24),
+          brandGlow: gold.withValues(alpha: 0.42),
+          signature: true,
         ),
       ],
       scaffoldBackgroundColor: charcoal,
@@ -205,18 +217,18 @@ abstract final class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: const Color(0xFF19191C).withValues(alpha: 0.68),
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xFF37332C)),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
         ),
       ),
       inputDecorationTheme: dark.inputDecorationTheme.copyWith(
-        fillColor: const Color(0xFF211F1B),
+        fillColor: const Color(0xFF19191C).withValues(alpha: 0.78),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF3E392F)),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.24)),
         ),
       ),
     );

@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 /// Primitive tokens are raw values. Semantic and component tokens below map
 /// them to a purpose so light/dark themes can evolve without screen rewrites.
 abstract final class AppPrimitives {
+  static const Color brandGold = Color(0xFFFFD45E);
+  static const Color brandGoldBright = Color(0xFFFFE9A3);
+  static const Color brandBlack = Color(0xFF070708);
+  static const Color brandIvory = Color(0xFFFFF8E8);
   static const double space1 = 4;
   static const double space2 = 8;
   static const double space3 = 12;
@@ -21,22 +25,36 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
     required this.hoverTint,
     required this.spotlight,
     required this.positive,
+    required this.glassFill,
+    required this.glassBorder,
+    required this.brandGlow,
+    this.signature = false,
   });
 
   final Color hoverTint;
   final Color spotlight;
   final Color positive;
+  final Color glassFill;
+  final Color glassBorder;
+  final Color brandGlow;
+  final bool signature;
 
   static AppSemanticTokens light(ColorScheme colors) => AppSemanticTokens(
     hoverTint: colors.primary.withValues(alpha: 0.07),
     spotlight: Colors.white.withValues(alpha: 0.24),
     positive: const Color(0xFF16845B),
+    glassFill: colors.surface.withValues(alpha: 0.94),
+    glassBorder: colors.outlineVariant,
+    brandGlow: colors.primary.withValues(alpha: 0.18),
   );
 
   static AppSemanticTokens dark(ColorScheme colors) => AppSemanticTokens(
     hoverTint: colors.primary.withValues(alpha: 0.13),
     spotlight: Colors.white.withValues(alpha: 0.18),
     positive: const Color(0xFF4CCB9A),
+    glassFill: colors.surfaceContainer.withValues(alpha: 0.94),
+    glassBorder: colors.outlineVariant,
+    brandGlow: colors.primary.withValues(alpha: 0.2),
   );
 
   @override
@@ -44,10 +62,18 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
     Color? hoverTint,
     Color? spotlight,
     Color? positive,
+    Color? glassFill,
+    Color? glassBorder,
+    Color? brandGlow,
+    bool? signature,
   }) => AppSemanticTokens(
     hoverTint: hoverTint ?? this.hoverTint,
     spotlight: spotlight ?? this.spotlight,
     positive: positive ?? this.positive,
+    glassFill: glassFill ?? this.glassFill,
+    glassBorder: glassBorder ?? this.glassBorder,
+    brandGlow: brandGlow ?? this.brandGlow,
+    signature: signature ?? this.signature,
   );
 
   @override
@@ -57,6 +83,10 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
       hoverTint: Color.lerp(hoverTint, other.hoverTint, t)!,
       spotlight: Color.lerp(spotlight, other.spotlight, t)!,
       positive: Color.lerp(positive, other.positive, t)!,
+      glassFill: Color.lerp(glassFill, other.glassFill, t)!,
+      glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
+      brandGlow: Color.lerp(brandGlow, other.brandGlow, t)!,
+      signature: t < 0.5 ? signature : other.signature,
     );
   }
 }
@@ -72,4 +102,3 @@ extension AppTokenContext on BuildContext {
   AppSemanticTokens get appTokens =>
       Theme.of(this).extension<AppSemanticTokens>()!;
 }
-

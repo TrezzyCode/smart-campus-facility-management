@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/glass_surface.dart';
 import '../data/campus_service_repository.dart';
 
 class CampusAnnouncementsWorkflow extends ConsumerStatefulWidget {
@@ -457,6 +458,7 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
     final announcement = _latest;
     final isAnnouncement = announcement != null;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final signature = context.appTokens.signature;
     final greetingName = widget.profileName.trim().isEmpty
         ? 'Student'
         : widget.profileName.trim();
@@ -465,133 +467,134 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
       label: isAnnouncement
           ? 'Campus announcement: ${announcement.title}'
           : 'Greeting for $greetingName',
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isAnnouncement ? () => _showAnnouncement(announcement) : null,
-          borderRadius: BorderRadius.circular(28),
-          child: Ink(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: dark
-                    ? const [
-                        Color(0xFF081422),
-                        Color(0xFF183652),
-                        Color(0xFF4D6F91),
-                      ]
-                    : const [
-                        Color(0xFF10233A),
-                        Color(0xFF4E7098),
-                        Color(0xFF95BCE9),
-                      ],
-              ),
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Icon(
-                    isAnnouncement
-                        ? Icons.campaign_rounded
-                        : Icons.wb_sunny_outlined,
-                    color: Colors.white.withValues(alpha: 0.22),
-                    size: 34,
+      child: GlassSurface(
+        radius: 28,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: signature
+              ? [
+                  const Color(0xE608080A),
+                  AppPrimitives.brandGold.withValues(alpha: 0.36),
+                  const Color(0xC9121215),
+                ]
+              : dark
+              ? const [Color(0xFF081422), Color(0xFF183652), Color(0xFF4D6F91)]
+              : const [Color(0xFF10233A), Color(0xFF4E7098), Color(0xFF95BCE9)],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: isAnnouncement
+                ? () => _showAnnouncement(announcement)
+                : null,
+            borderRadius: BorderRadius.circular(28),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Icon(
+                      isAnnouncement
+                          ? Icons.campaign_rounded
+                          : Icons.wb_sunny_outlined,
+                      color: Colors.white.withValues(alpha: 0.22),
+                      size: 34,
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              isAnnouncement
-                                  ? '${announcement.priority.toUpperCase()} CAMPUS UPDATE'
-                                  : 'UNISERVE',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    color: Colors.white70,
-                                    letterSpacing: 1.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
-                          ),
-                          if (_unread.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.17),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                '${_unread.length} NEW',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        isAnnouncement
-                            ? announcement.title
-                            : 'Hi $greetingName,\nhave a nice day at campus!',
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              height: 1.12,
-                              letterSpacing: -0.5,
-                            ),
-                      ),
-                      const SizedBox(height: 9),
-                      Text(
-                        isAnnouncement ? announcement.message : 'Your bookings, schedule, and campus services are ready.',
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.86),
-                          height: 1.45,
-                        ),
-                      ),
-                      if (isAnnouncement) ...[
-                        const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 28),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Row(
                           children: [
-                            const Icon(
-                              Icons.touch_app_outlined,
-                              color: Colors.white70,
-                              size: 17,
+                            Expanded(
+                              child: Text(
+                                isAnnouncement
+                                    ? '${announcement.priority.toUpperCase()} CAMPUS UPDATE'
+                                    : 'UNISERVE',
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: Colors.white70,
+                                      letterSpacing: 1.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
                             ),
-                            const SizedBox(width: 7),
-                            Text(
-                              'Tap to read the full announcement',
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
+                            if (_unread.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.17),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '${_unread.length} NEW',
+                                  style: const TextStyle(
                                     color: Colors.white,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
                                   ),
-                            ),
+                                ),
+                              ),
                           ],
                         ),
+                        const SizedBox(height: 14),
+                        Text(
+                          isAnnouncement
+                              ? announcement.title
+                              : 'Hi $greetingName,\nhave a nice day at campus!',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                height: 1.12,
+                                letterSpacing: -0.5,
+                              ),
+                        ),
+                        const SizedBox(height: 9),
+                        Text(
+                          isAnnouncement ? announcement.message : 'Your bookings, schedule, and campus services are ready.',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.86),
+                                height: 1.45,
+                              ),
+                        ),
+                        if (isAnnouncement) ...[
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.touch_app_outlined,
+                                color: Colors.white70,
+                                size: 17,
+                              ),
+                              const SizedBox(width: 7),
+                              Text(
+                                'Tap to read the full announcement',
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -960,4 +963,3 @@ class _AnnouncementEmpty extends StatelessWidget {
 String _announcementDate(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}/'
     '${value.month.toString().padLeft(2, '0')}/${value.year}';
-

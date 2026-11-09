@@ -30,7 +30,7 @@ skills developed throughout the Diploma programme.
 | Attendance | Staff generate a QR code and six-digit code for a scheduled class; enrolled students scan or enter the code; duplicate check-in and invalid timing are rejected by the backend. |
 | Messaging / In-App Chat | Student-only community, Admin edit/delete moderation, Student–Staff private chat, unread badges, live typing indicators, realtime updates and message CRUD in an Apple-style glass bottom sheet. |
 
-The Home dashboard, adaptive light/dark theme, animated startup screen and
+The Home dashboard, adaptive light/dark theme, signature UniServe glass theme, animated startup screen and
 responsive Apple-inspired interface support these six modules.
 
 ## Roles and access
@@ -203,7 +203,7 @@ keystore is required before Play Store distribution.
 1. Open UniServe and wait for the startup animation.
 2. Use the bottom navigation bar to select **Student** or **Staff**.
 3. Sign in with the matching Supabase account role.
-4. Use the theme control to select Light, Dark or System mode.
+4. Use the theme control to select Light, Dark, System or the gold-and-glass **UniServe** theme. The selection is remembered after restart.
 
 ### Student guide
 
@@ -224,9 +224,9 @@ keystore is required before Play Store distribution.
 #### Report a maintenance issue
 
 1. Open **Report an issue**.
-2. Enter the building/room and a clear description.
+2. Choose a campus area, add the exact location and enter a clear description.
 3. Optionally select a photo from the device gallery.
-4. Submit the report and follow its status in the request list.
+4. Submit the report and follow its status in the request list. Submitted reports can be edited or deleted before facilities work begins.
 
 #### Schedule, announcements and messages
 
