@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/glass_action_sheet.dart';
@@ -222,6 +222,7 @@ class _CampusMessagingWorkflowState
           child: _section == _MessageSection.community
               ? _MessageList(
                   stream: repository.communityMessages(),
+                  repository: repository,
                   currentUserId: repository.currentUserId,
                   canModerate: _isAdmin,
                   onActions: _messageActions,
@@ -231,6 +232,7 @@ class _CampusMessagingWorkflowState
               ? const _ChatEmpty('Choose an account to open the private chat.')
               : _MessageList(
                   stream: repository.directMessages(_conversationId!),
+                  repository: repository,
                   currentUserId: repository.currentUserId,
                   canModerate: false,
                   onActions: _messageActions,
@@ -248,6 +250,7 @@ class _CampusMessagingWorkflowState
                 ? 'Message the student community'
                 : 'Write a private message',
             onChanged: _onComposerChanged,
+            onAddAttachment: () => _attachmentActions(repository),
             onSend: () => _section == _MessageSection.community
                 ? _sendCommunity(repository)
                 : _sendDirect(repository),
@@ -389,6 +392,71 @@ class _CampusMessagingWorkflowState
     }
   }
 
+  Future<void> _attachmentActions(MessagingRepository repository) async {
+    await showGlassActionSheet(
+      context: context,
+      title: 'Send an attachment',
+      actions: [
+        GlassAction(
+          label: 'Photo',
+          icon: Icons.photo_library_outlined,
+          onSelected: () => _pickAndSendAttachment(repository, image: true),
+        ),
+        GlassAction(
+          label: 'File or document',
+          icon: Icons.attach_file_rounded,
+          onSelected: () => _pickAndSendAttachment(repository, image: false),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickAndSendAttachment(
+    MessagingRepository repository, {
+    required bool image,
+  }) async {
+    try {
+      final file = await FilePicker.pickFile(
+        type: image ? FileType.image : FileType.any,
+      );
+      if (file == null || !mounted) return;
+      setState(() {
+        _sending = true;
+        _error = null;
+      });
+      final bytes = await file.readAsBytes();
+      final attachment = await repository.uploadAttachment(
+        bytes: bytes,
+        name: file.name,
+        isImage: image,
+      );
+      if (_section == _MessageSection.community) {
+        await repository.sendCommunityAttachment(attachment);
+      } else {
+        final conversationId = _conversationId;
+        if (conversationId == null) {
+          throw const MessagingFailure('Choose a private chat first.');
+        }
+        await repository.sendDirectAttachment(conversationId, attachment);
+      }
+      if (mounted) setState(() => _sending = false);
+    } on MessagingFailure catch (error) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _error = error.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _error = 'The selected attachment could not be opened.';
+        });
+      }
+    }
+  }
+
   Future<void> _send(Future<void> Function() action) async {
     if (_composer.text.trim().isEmpty) return;
     setState(() {
@@ -523,12 +591,14 @@ class _ChatHeading extends StatelessWidget {
 class _MessageList extends StatelessWidget {
   const _MessageList({
     required this.stream,
+    required this.repository,
     required this.currentUserId,
     required this.canModerate,
     required this.onActions,
     required this.direct,
   });
   final Stream<List<ChatMessage>> stream;
+  final MessagingRepository repository;
   final String? currentUserId;
   final bool canModerate;
   final void Function(ChatMessage, bool) onActions;
@@ -563,6 +633,9 @@ class _MessageList extends StatelessWidget {
             own: own,
             canManage: own || canModerate,
             onActions: () => onActions(message, direct),
+            attachmentUrl: message.hasAttachment
+                ? repository.attachmentUrl(message.attachmentPath)
+                : null,
           );
         },
       );
@@ -576,11 +649,13 @@ class _MessageBubble extends StatelessWidget {
     required this.own,
     required this.canManage,
     required this.onActions,
+    this.attachmentUrl,
   });
   final ChatMessage message;
   final bool own;
   final bool canManage;
   final VoidCallback onActions;
+  final Future<String?>? attachmentUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -640,7 +715,10 @@ class _MessageBubble extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Text(message.body),
+                    if (message.hasAttachment)
+                      _ChatAttachmentView(message: message, url: attachmentUrl)
+                    else
+                      Text(message.body),
                     const SizedBox(height: 4),
                     Text(
                       '${_messageTime(message.createdAt)}${message.wasEdited ? ' · edited' : ''}',
@@ -660,6 +738,69 @@ class _MessageBubble extends StatelessWidget {
   }
 }
 
+class _ChatAttachmentView extends StatelessWidget {
+  const _ChatAttachmentView({required this.message, required this.url});
+  final ChatMessage message;
+  final Future<String?>? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    if (message.isImage && url != null) {
+      return FutureBuilder<String?>(
+        future: url,
+        builder: (context, snapshot) {
+          final value = snapshot.data;
+          if (value == null) {
+            return const SizedBox(
+              width: 180,
+              height: 120,
+              child: Center(child: CircularProgressIndicator.adaptive()),
+            );
+          }
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.network(
+              value,
+              width: 220,
+              height: 160,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox(
+                width: 180,
+                height: 100,
+                child: Center(child: Icon(Icons.broken_image_outlined)),
+              ),
+            ),
+          );
+        },
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.52),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.insert_drive_file_outlined, color: colors.primary),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              message.attachmentName ?? 'Attachment',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class LiquidChatComposer extends StatefulWidget {
   const LiquidChatComposer({
     super.key,
@@ -668,12 +809,14 @@ class LiquidChatComposer extends StatefulWidget {
     required this.hint,
     required this.onChanged,
     required this.onSend,
+    required this.onAddAttachment,
   });
   final TextEditingController controller;
   final bool sending;
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
+  final VoidCallback onAddAttachment;
 
   @override
   State<LiquidChatComposer> createState() => _LiquidChatComposerState();
@@ -720,13 +863,6 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusNode.requestFocus();
     });
-  }
-
-  void _collapse() {
-    _focusNode.unfocus();
-    SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
-    setState(() => _expanded = false);
-    _animateMorph(0);
   }
 
   void _animateMorph(double target) {
@@ -784,7 +920,7 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
                       SpringPressable(
                         child: IconButton(
                           tooltip: 'Close keyboard',
-                          onPressed: _collapse,
+                          onPressed: widget.onAddAttachment,
                           icon: const Icon(Icons.add_rounded),
                         ),
                       ),
@@ -833,7 +969,7 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
                       SpringPressable(
                         child: IconButton(
                           tooltip: 'Expand chat tools',
-                          onPressed: _expand,
+                          onPressed: widget.onAddAttachment,
                           icon: const Icon(Icons.add_rounded),
                         ),
                       ),
@@ -841,7 +977,10 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
                         child: IconButton(
                           tooltip: 'Open keyboard',
                           onPressed: _expand,
-                          icon: const Icon(Icons.keyboard_alt_outlined),
+                          icon: Icon(
+                            Icons.keyboard_alt_outlined,
+                            color: colors.primary,
+                          ),
                         ),
                       ),
                     ],
@@ -1026,3 +1165,4 @@ class _ChatEmpty extends StatelessWidget {
 String _messageTime(DateTime value) =>
     '${value.hour.toString().padLeft(2, '0')}:'
     '${value.minute.toString().padLeft(2, '0')}';
+
