@@ -514,7 +514,7 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
                             child: Text(
                               isAnnouncement
                                   ? '${announcement.priority.toUpperCase()} CAMPUS UPDATE'
-                                  : 'SMART CAMPUS',
+                                  : 'UNISERVE',
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
                                     color: Colors.white70,
