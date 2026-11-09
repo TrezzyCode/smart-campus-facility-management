@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -679,8 +680,12 @@ class LiquidChatComposer extends StatefulWidget {
 }
 
 class _LiquidChatComposerState extends State<LiquidChatComposer>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final FocusNode _focusNode = FocusNode();
+  late final AnimationController _morph = AnimationController.unbounded(
+    vsync: this,
+    value: 0,
+  );
   bool _expanded = false;
   double _lastInset = 0;
 
@@ -704,12 +709,14 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _morph.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
   void _expand() {
     setState(() => _expanded = true);
+    _animateMorph(1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusNode.requestFocus();
     });
@@ -719,117 +726,129 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
     _focusNode.unfocus();
     SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
     setState(() => _expanded = false);
+    _animateMorph(0);
+  }
+
+  void _animateMorph(double target) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _morph.value = target;
+      return;
+    }
+    _morph
+      ..stop()
+      ..animateWith(
+        SpringSimulation(
+          const SpringDescription(mass: 1, stiffness: 420, damping: 32),
+          _morph.value,
+          target,
+          0,
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reducedMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 360);
-    return AnimatedAlign(
-      duration: duration,
-      curve: Curves.easeOutBack,
-      alignment: Alignment.bottomCenter,
-      child: AnimatedContainer(
-        duration: duration,
-        curve: Curves.easeOutBack,
-        height: _expanded ? 64 : 54,
-        margin: EdgeInsets.fromLTRB(
-          _expanded ? 0 : 72,
-          8,
-          _expanded ? 0 : 72,
-          0,
-        ),
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerHighest.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(_expanded ? 22 : 999),
-          border: Border.all(color: colors.outlineVariant),
-          boxShadow: [
-            BoxShadow(
-              color: colors.shadow.withValues(alpha: 0.16),
-              blurRadius: 24,
-              offset: const Offset(0, 9),
-            ),
-          ],
-        ),
-        child: AnimatedSwitcher(
-          duration: reducedMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 220),
-          child: _expanded
-              ? Row(
-                  key: const ValueKey('expanded-composer'),
-                  children: [
-                    SpringPressable(
-                      child: IconButton(
-                        tooltip: 'Close keyboard',
-                        onPressed: _collapse,
-                        icon: const Icon(Icons.add_rounded),
+    return AnimatedBuilder(
+      animation: _morph,
+      builder: (context, child) {
+        final progress = reducedMotion
+            ? (_expanded ? 1.0 : 0.0)
+            : _morph.value.clamp(0.0, 1.0);
+        final sideInset = lerpDouble(72, 0, progress)!;
+        return Container(
+          height: lerpDouble(54, 64, progress),
+          margin: EdgeInsets.fromLTRB(sideInset, 8, sideInset, 0),
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(lerpDouble(999, 22, progress)!),
+            border: Border.all(color: colors.outlineVariant),
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow.withValues(alpha: 0.16),
+                blurRadius: 24,
+                offset: const Offset(0, 9),
+              ),
+            ],
+          ),
+          child: AnimatedSwitcher(
+            duration: reducedMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            child: _expanded
+                ? Row(
+                    key: const ValueKey('expanded-composer'),
+                    children: [
+                      SpringPressable(
+                        child: IconButton(
+                          tooltip: 'Close keyboard',
+                          onPressed: _collapse,
+                          icon: const Icon(Icons.add_rounded),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        focusNode: _focusNode,
-                        controller: widget.controller,
-                        onChanged: widget.onChanged,
-                        minLines: 1,
-                        maxLines: 3,
-                        maxLength: 2000,
-                        decoration: InputDecoration(
-                          hintText: widget.hint,
-                          counterText: '',
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8,
+                      Expanded(
+                        child: TextField(
+                          focusNode: _focusNode,
+                          controller: widget.controller,
+                          onChanged: widget.onChanged,
+                          minLines: 1,
+                          maxLines: 3,
+                          maxLength: 2000,
+                          decoration: InputDecoration(
+                            hintText: widget.hint,
+                            counterText: '',
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    SpringPressable(
-                      enabled: !widget.sending,
-                      child: IconButton.filled(
-                        tooltip: 'Send message',
-                        onPressed: widget.sending ? null : widget.onSend,
-                        icon: widget.sending
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.arrow_upward_rounded),
+                      SpringPressable(
+                        enabled: !widget.sending,
+                        child: IconButton.filled(
+                          tooltip: 'Send message',
+                          onPressed: widget.sending ? null : widget.onSend,
+                          icon: widget.sending
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.arrow_upward_rounded),
+                        ),
                       ),
-                    ),
-                  ],
-                )
-              : Row(
-                  key: const ValueKey('collapsed-composer'),
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    SpringPressable(
-                      child: IconButton(
-                        tooltip: 'Expand chat tools',
-                        onPressed: _expand,
-                        icon: const Icon(Icons.add_rounded),
+                    ],
+                  )
+                : Row(
+                    key: const ValueKey('collapsed-composer'),
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      SpringPressable(
+                        child: IconButton(
+                          tooltip: 'Expand chat tools',
+                          onPressed: _expand,
+                          icon: const Icon(Icons.add_rounded),
+                        ),
                       ),
-                    ),
-                    SpringPressable(
-                      child: IconButton(
-                        tooltip: 'Open keyboard',
-                        onPressed: _expand,
-                        icon: const Icon(Icons.keyboard_alt_outlined),
+                      SpringPressable(
+                        child: IconButton(
+                          tooltip: 'Open keyboard',
+                          onPressed: _expand,
+                          icon: const Icon(Icons.keyboard_alt_outlined),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-        ),
-      ),
+                    ],
+                  ),
+          ),
+        );
+      },
     );
   }
 }

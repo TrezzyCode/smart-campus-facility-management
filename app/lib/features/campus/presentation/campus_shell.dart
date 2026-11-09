@@ -966,14 +966,17 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                     final rememberMe = Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Checkbox(
-                          value: _rememberMe,
-                          visualDensity: VisualDensity.compact,
-                          onChanged: _submitting || _resettingPassword
-                              ? null
-                              : (value) => setState(
-                                  () => _rememberMe = value ?? false,
-                                ),
+                        SpringPressable(
+                          enabled: !_submitting && !_resettingPassword,
+                          child: Checkbox(
+                            value: _rememberMe,
+                            visualDensity: VisualDensity.compact,
+                            onChanged: _submitting || _resettingPassword
+                                ? null
+                                : (value) => setState(
+                                    () => _rememberMe = value ?? false,
+                                  ),
+                          ),
                         ),
                         const Text('Remember me'),
                       ],

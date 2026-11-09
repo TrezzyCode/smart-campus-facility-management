@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/adaptive_time_picker.dart';
 import '../../../core/widgets/interactive_surface.dart';
+import '../../../core/widgets/spring_pressable.dart';
 import '../data/campus_service_repository.dart';
 
 class CampusScheduleWorkflow extends ConsumerStatefulWidget {
@@ -401,19 +402,22 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
                 itemBuilder: (context, index) {
                   final student = widget.students[index];
                   final selected = _studentIds.contains(student.id);
-                  return CheckboxListTile(
-                    value: selected,
-                    title: Text(student.fullName),
-                    subtitle: Text(student.email),
-                    onChanged: _saving
-                        ? null
-                        : (value) => setState(() {
-                            if (value == true) {
-                              _studentIds.add(student.id);
-                            } else {
-                              _studentIds.remove(student.id);
-                            }
-                          }),
+                  return SpringPressable(
+                    enabled: !_saving,
+                    child: CheckboxListTile(
+                      value: selected,
+                      title: Text(student.fullName),
+                      subtitle: Text(student.email),
+                      onChanged: _saving
+                          ? null
+                          : (value) => setState(() {
+                              if (value == true) {
+                                _studentIds.add(student.id);
+                              } else {
+                                _studentIds.remove(student.id);
+                              }
+                            }),
+                    ),
                   );
                 },
               ),
@@ -486,4 +490,3 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
 }
 
 String _sqlTime(TimeOfDay value) => '${formatTime24h(value)}:00';
-
