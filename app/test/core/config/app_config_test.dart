@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:smart_campus_app/core/config/app_config.dart';
+import 'package:uniserve_app/core/config/app_config.dart';
 
 void main() {
   group('AppConfig', () {
