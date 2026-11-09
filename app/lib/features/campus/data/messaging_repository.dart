@@ -91,6 +91,48 @@ class ChatAttachment {
   final int size;
 }
 
+class AiReviewDraft {
+  const AiReviewDraft({
+    required this.id,
+    required this.conversationId,
+    required this.sourceMessageId,
+    required this.studentName,
+    required this.subject,
+    required this.studentMessage,
+    required this.draftText,
+    required this.provider,
+    required this.modelKey,
+    required this.createdAt,
+    this.confidence,
+  });
+
+  factory AiReviewDraft.fromJson(Map<String, dynamic> json) => AiReviewDraft(
+    id: json['id'] as String,
+    conversationId: json['conversation_id'] as String,
+    sourceMessageId: json['source_message_id'] as String,
+    studentName: json['student_name'] as String,
+    subject: json['subject'] as String,
+    studentMessage: json['student_message'] as String,
+    draftText: json['draft_text'] as String,
+    provider: json['provider'] as String,
+    modelKey: json['model_key'] as String,
+    confidence: (json['confidence'] as num?)?.toDouble(),
+    createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+  );
+
+  final String id;
+  final String conversationId;
+  final String sourceMessageId;
+  final String studentName;
+  final String subject;
+  final String studentMessage;
+  final String draftText;
+  final String provider;
+  final String modelKey;
+  final double? confidence;
+  final DateTime createdAt;
+}
+
 class AppNotification {
   const AppNotification({
     required this.id,
@@ -266,6 +308,51 @@ class MessagingRepository {
     }
   }
 
+  Future<String> startNewConversation(
+    String contactId, {
+    required String subject,
+  }) async {
+    try {
+      return await _client.rpc<String>(
+        'start_new_direct_conversation',
+        params: {
+          'target_user_id': contactId,
+          'conversation_subject': subject.trim(),
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<void> resolveConversation(String conversationId) => _rpc(
+    'resolve_direct_conversation',
+    {'target_conversation_id': conversationId},
+  );
+
+  Future<List<AiReviewDraft>> pendingAiReviews() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>('list_pending_ai_reviews');
+      return rows
+          .map((row) => AiReviewDraft.fromJson(row as Map<String, dynamic>))
+          .toList(growable: false);
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<void> reviewAiDraft({
+    required String draftId,
+    required String action,
+    String? reviewedText,
+    String? note,
+  }) => _rpc('review_ai_draft', {
+    'target_draft_id': draftId,
+    'review_action': action,
+    'reviewed_text': reviewedText,
+    'review_note': note,
+  });
+
   Future<void> sendCommunity(String body) =>
       _rpc('send_community_message', {'message_body': body.trim()});
 
@@ -380,7 +467,7 @@ class MessagingRepository {
       return 'Private chat is available only between students and staff.';
     }
     if (message.contains('function') || message.contains('relation')) {
-      return 'Messaging Migration 9 has not been installed yet.';
+      return 'The latest messaging database migration has not been installed.';
     }
     return error.message;
   }
@@ -400,3 +487,4 @@ final messagingRepositoryProvider = Provider<MessagingRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : MessagingRepository(client);
 });
+
