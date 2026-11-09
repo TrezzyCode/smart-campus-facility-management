@@ -1,4 +1,4 @@
-# Smart Campus Facility & Service Management System
+# UniServe — Campus Facility & Service Management
 
 A Flutter mobile application that brings campus room booking, maintenance,
 scheduling, attendance, announcements and communication into one system for
@@ -180,7 +180,7 @@ app\build\app\outputs\flutter-apk\app-release.apk
 
 The script checks the Flutter path, project files, Supabase configuration and
 Windows account. It uses a private Gradle cache at
-`%LOCALAPPDATA%\SmartCampus\gradle` so old or sandbox-owned Gradle files do not
+`%LOCALAPPDATA%\UniServe\gradle` so old or sandbox-owned Gradle files do not
 break the export.
 
 ### Export on another computer
@@ -200,7 +200,7 @@ keystore is required before Play Store distribution.
 
 ### First launch
 
-1. Open Smart Campus and wait for the startup animation.
+1. Open UniServe and wait for the startup animation.
 2. Use the bottom navigation bar to select **Student** or **Staff**.
 3. Sign in with the matching Supabase account role.
 4. Use the theme control to select Light, Dark or System mode.
