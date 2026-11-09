@@ -18,7 +18,7 @@ Future<void> main() async {
         appConfigProvider.overrideWithValue(config),
         backendReadyProvider.overrideWithValue(backendReady),
       ],
-      child: const SmartCampusApp(),
+      child: const UniServeApp(),
     ),
   );
 }
