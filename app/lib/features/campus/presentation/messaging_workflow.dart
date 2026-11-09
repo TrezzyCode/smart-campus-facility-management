@@ -836,7 +836,7 @@ class _AiReviewQueue extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Mock AI',
+                              '${draft.provider} · ${draft.modelKey}',
                               style: TextStyle(
                                 color: colors.onSurfaceVariant,
                                 fontSize: 11,
