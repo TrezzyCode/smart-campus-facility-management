@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -42,6 +43,10 @@ class ChatMessage {
     required this.body,
     required this.createdAt,
     required this.updatedAt,
+    this.attachmentPath,
+    this.attachmentName,
+    this.attachmentType,
+    this.attachmentSize,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
@@ -51,6 +56,10 @@ class ChatMessage {
     body: json['body'] as String,
     createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
     updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
+    attachmentPath: json['attachment_path'] as String?,
+    attachmentName: json['attachment_name'] as String?,
+    attachmentType: json['attachment_type'] as String?,
+    attachmentSize: (json['attachment_size'] as num?)?.toInt(),
   );
 
   final String id;
@@ -59,8 +68,27 @@ class ChatMessage {
   final String body;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? attachmentPath;
+  final String? attachmentName;
+  final String? attachmentType;
+  final int? attachmentSize;
 
   bool get wasEdited => updatedAt.difference(createdAt).inSeconds.abs() > 1;
+  bool get hasAttachment => attachmentPath != null;
+  bool get isImage => attachmentType == 'image';
+}
+
+class ChatAttachment {
+  const ChatAttachment({
+    required this.path,
+    required this.name,
+    required this.type,
+    required this.size,
+  });
+  final String path;
+  final String name;
+  final String type;
+  final int size;
 }
 
 class AppNotification {
@@ -249,6 +277,76 @@ class MessagingRepository {
     {'target_conversation_id': conversationId, 'message_body': body.trim()},
   );
 
+  Future<ChatAttachment> uploadAttachment({
+    required Uint8List bytes,
+    required String name,
+    required bool isImage,
+  }) async {
+    final userId = currentUserId;
+    if (userId == null) {
+      throw const MessagingFailure('Sign in to send an attachment.');
+    }
+    if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+      throw const MessagingFailure('Choose a file between 1 byte and 10 MB.');
+    }
+    final safeName = name
+        .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    final path = '$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+    try {
+      await _client.storage
+          .from('chat-attachments')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(
+              upsert: false,
+              contentType: isImage
+                  ? _imageMime(name)
+                  : 'application/octet-stream',
+            ),
+          );
+      return ChatAttachment(
+        path: path,
+        name: name,
+        type: isImage ? 'image' : 'file',
+        size: bytes.length,
+      );
+    } on StorageException catch (error) {
+      throw MessagingFailure(error.message);
+    }
+  }
+
+  Future<void> sendCommunityAttachment(ChatAttachment attachment) =>
+      _rpc('send_community_attachment', {
+        'attachment_path': attachment.path,
+        'attachment_name': attachment.name,
+        'attachment_type': attachment.type,
+        'attachment_size': attachment.size,
+      });
+
+  Future<void> sendDirectAttachment(
+    String conversationId,
+    ChatAttachment attachment,
+  ) => _rpc('send_direct_attachment', {
+    'target_conversation_id': conversationId,
+    'attachment_path': attachment.path,
+    'attachment_name': attachment.name,
+    'attachment_type': attachment.type,
+    'attachment_size': attachment.size,
+  });
+
+  Future<String?> attachmentUrl(String? path) async {
+    if (path == null || path.isEmpty) return null;
+    try {
+      return await _client.storage
+          .from('chat-attachments')
+          .createSignedUrl(path, 3600);
+    } on StorageException {
+      return null;
+    }
+  }
+
   Future<void> updateDirect(String id, String body) => _rpc(
     'update_direct_message',
     {'target_message_id': id, 'message_body': body.trim()},
@@ -283,7 +381,18 @@ class MessagingRepository {
   }
 }
 
+String _imageMime(String name) {
+  final extension = name.split('.').last.toLowerCase();
+  return switch (extension) {
+    'png' => 'image/png',
+    'webp' => 'image/webp',
+    'gif' => 'image/gif',
+    _ => 'image/jpeg',
+  };
+}
+
 final messagingRepositoryProvider = Provider<MessagingRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : MessagingRepository(client);
 });
+
