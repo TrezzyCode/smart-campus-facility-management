@@ -1,0 +1,166 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/backend/backend_providers.dart';
+
+class MessagingFailure implements Exception {
+  const MessagingFailure(this.message);
+  final String message;
+}
+
+class ChatContact {
+  const ChatContact({
+    required this.id,
+    required this.fullName,
+    required this.email,
+    required this.role,
+    this.avatarPath,
+  });
+
+  factory ChatContact.fromJson(Map<String, dynamic> json) => ChatContact(
+    id: json['id'] as String,
+    fullName: json['full_name'] as String,
+    email: json['email'] as String,
+    role: json['role'] as String,
+    avatarPath: json['avatar_path'] as String?,
+  );
+
+  final String id;
+  final String fullName;
+  final String email;
+  final String role;
+  final String? avatarPath;
+}
+
+class ChatMessage {
+  const ChatMessage({
+    required this.id,
+    required this.senderId,
+    required this.senderName,
+    required this.body,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
+    id: json['id'] as String,
+    senderId: json['sender_id'] as String,
+    senderName: json['sender_name'] as String,
+    body: json['body'] as String,
+    createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+    updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
+  );
+
+  final String id;
+  final String senderId;
+  final String senderName;
+  final String body;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  bool get wasEdited => updatedAt.difference(createdAt).inSeconds.abs() > 1;
+}
+
+class MessagingRepository {
+  const MessagingRepository(this._client);
+  final SupabaseClient _client;
+
+  String? get currentUserId => _client.auth.currentUser?.id;
+
+  Stream<List<ChatMessage>> communityMessages() => _client
+      .from('community_messages')
+      .stream(primaryKey: ['id'])
+      .order('created_at')
+      .map(
+        (rows) => rows
+            .map((row) => ChatMessage.fromJson(row))
+            .toList(growable: false),
+      );
+
+  Stream<List<ChatMessage>> directMessages(String conversationId) => _client
+      .from('direct_messages')
+      .stream(primaryKey: ['id'])
+      .eq('conversation_id', conversationId)
+      .order('created_at')
+      .map(
+        (rows) => rows
+            .map((row) => ChatMessage.fromJson(row))
+            .toList(growable: false),
+      );
+
+  Future<List<ChatContact>> contacts() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>('list_chat_contacts');
+      return rows
+          .map((row) => ChatContact.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<String> openConversation(String contactId) async {
+    try {
+      return await _client.rpc<String>(
+        'get_or_create_direct_conversation',
+        params: {'target_user_id': contactId},
+      );
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<void> sendCommunity(String body) =>
+      _rpc('send_community_message', {'message_body': body.trim()});
+
+  Future<void> updateCommunity(String id, String body) => _rpc(
+    'update_community_message',
+    {'target_message_id': id, 'message_body': body.trim()},
+  );
+
+  Future<void> deleteCommunity(String id) =>
+      _rpc('delete_community_message', {'target_message_id': id});
+
+  Future<void> sendDirect(String conversationId, String body) => _rpc(
+    'send_direct_message',
+    {'target_conversation_id': conversationId, 'message_body': body.trim()},
+  );
+
+  Future<void> updateDirect(String id, String body) => _rpc(
+    'update_direct_message',
+    {'target_message_id': id, 'message_body': body.trim()},
+  );
+
+  Future<void> deleteDirect(String id) =>
+      _rpc('delete_direct_message', {'target_message_id': id});
+
+  Future<void> _rpc(String function, Map<String, dynamic> params) async {
+    if ((params['message_body'] as String?)?.isEmpty == true) {
+      throw const MessagingFailure('Enter a message first.');
+    }
+    try {
+      await _client.rpc<Object?>(function, params: params);
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  String _friendly(PostgrestException error) {
+    final message = error.message.toLowerCase();
+    if (message.contains('not authorized')) {
+      return 'This message is no longer available to your account.';
+    }
+    if (message.contains('only available between')) {
+      return 'Private chat is available only between students and staff.';
+    }
+    if (message.contains('function') || message.contains('relation')) {
+      return 'Messaging Migration 9 has not been installed yet.';
+    }
+    return error.message;
+  }
+}
+
+final messagingRepositoryProvider = Provider<MessagingRepository?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  return client == null ? null : MessagingRepository(client);
+});

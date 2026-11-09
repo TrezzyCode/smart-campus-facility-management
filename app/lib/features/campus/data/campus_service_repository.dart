@@ -762,6 +762,12 @@ class CampusServiceRepository {
     if (message.contains('not enrolled')) {
       return 'This class is not assigned to your student account.';
     }
+    if (message.contains('three hours before class')) {
+      return 'You can generate the attendance code from 3 hours before class until the class ends.';
+    }
+    if (message.contains('scheduled class time')) {
+      return 'Attendance can only be taken during the scheduled class time.';
+    }
     if (message.contains('schedule belongs to another room')) {
       return 'Choose a schedule that uses the selected room.';
     }
@@ -825,4 +831,3 @@ DateTime _timeOfDayFromDatabase(String value) {
     parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
   );
 }
-

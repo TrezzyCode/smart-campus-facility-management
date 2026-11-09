@@ -19,6 +19,7 @@ import 'account_workflow.dart';
 import 'announcement_workflow.dart';
 import 'booking_workflow.dart';
 import 'maintenance_workflow.dart';
+import 'messaging_workflow.dart';
 import 'schedule_workflow.dart';
 
 enum CampusRole { student, staff }
@@ -579,7 +580,7 @@ class _HomePage extends StatelessWidget {
   }
 }
 
-class _RoleHome extends StatelessWidget {
+class _RoleHome extends ConsumerWidget {
   const _RoleHome({
     required this.role,
     required this.profile,
@@ -598,8 +599,10 @@ class _RoleHome extends StatelessWidget {
   bool get isStudent => role == CampusRole.student;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final actions = isStudent ? _studentActions : _staffActions;
+    final authentication = ref.watch(authenticationRepositoryProvider);
+    final avatarUrl = authentication?.avatarUrl(profile.avatarPath);
     return _PageFrame(
       title: isStudent ? 'Student' : 'Staff workspace',
       subtitle: isStudent
@@ -619,6 +622,7 @@ class _RoleHome extends StatelessWidget {
                 : isStudent
                 ? 'ST'
                 : 'SF',
+            imageUrl: avatarUrl,
           ),
         ],
       ),
@@ -1082,7 +1086,6 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   bool _submitted = false;
   bool _scannerActive = false;
   bool _attendanceSubmitting = false;
-  String? _choice;
   String? _attendanceCode;
   String? _attendanceSessionId;
   DateTime? _attendanceExpiresAt;
@@ -1161,7 +1164,12 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       isStudent ? 'Your campus schedule.' : 'Plan and publish updates.',
     'announcements' =>
       isStudent ? 'Important campus updates.' : 'Publish an announcement.',
-    'messages' => isStudent ? 'Stay connected.' : 'Student support, together.',
+    'messages' =>
+      isStudent
+          ? 'Stay connected.'
+          : widget.profile.role == CampusAccountRole.admin
+          ? 'Moderate the student community.'
+          : 'Private student support.',
     _ => isStudent ? 'Your campus profile.' : 'People & access.',
   };
 
@@ -1188,8 +1196,10 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
           : 'Publish important information directly to every student homepage.',
     'messages' =>
       isStudent
-          ? 'Choose a campus team or start a conversation with another student.'
-          : 'Respond to student enquiries or coordinate with colleagues.',
+          ? 'Join the student community or privately message a staff account.'
+          : widget.profile.role == CampusAccountRole.admin
+          ? 'Review the student-only community and remove inappropriate messages.'
+          : 'Select a student account and continue a private conversation.',
     _ =>
       isStudent
           ? 'Manage your profile and see your campus access.'
@@ -1533,56 +1543,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       case 'announcements':
         return [CampusAnnouncementsWorkflow(isStaff: !isStudent)];
       case 'messages':
-        if (!isStudent) {
-          return [
-            _ChoiceTile(
-              title: 'Student support',
-              subtitle: '4 conversations need a reply',
-              icon: Icons.support_agent_outlined,
-              selected: _choice == 'support',
-              onTap: () => setState(() => _choice = 'support'),
-            ),
-            _ChoiceTile(
-              title: 'Staff coordination',
-              subtitle: 'Facilities team · 2 new messages',
-              icon: Icons.groups_outlined,
-              selected: _choice == 'team',
-              onTap: () => setState(() => _choice = 'team'),
-            ),
-            const SizedBox(height: 12),
-            _textField('Reply', hint: 'Write a helpful response…'),
-            const SizedBox(height: 12),
-            _PrimaryAction(
-              label: 'Send reply',
-              onPressed: _valueFor('Reply').trim().isEmpty ? null : _submit,
-            ),
-          ];
-        }
-        return [
-          _ChoiceTile(
-            title: 'Campus service desk',
-            subtitle: 'Ask about bookings, facilities, or campus services',
-            icon: Icons.support_agent_outlined,
-            selected: _choice == 'admin',
-            onTap: () => setState(() => _choice = 'admin'),
-          ),
-          _ChoiceTile(
-            title: 'Find a student',
-            subtitle: 'Start a student-to-student conversation',
-            icon: Icons.person_search_outlined,
-            selected: _choice == 'student',
-            onTap: () => setState(() => _choice = 'student'),
-          ),
-          const SizedBox(height: 12),
-          _textField('Message', hint: 'Write a message…', maxLines: 3),
-          const SizedBox(height: 12),
-          _PrimaryAction(
-            label: 'Start conversation',
-            onPressed: _choice == null || _valueFor('Message').trim().isEmpty
-                ? null
-                : _submit,
-          ),
-        ];
+        return [CampusMessagingWorkflow(profile: widget.profile)];
       default:
         return [
           AccountWorkflow(
@@ -1597,28 +1558,6 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       _controllers.putIfAbsent(label, TextEditingController.new);
 
   String _valueFor(String label) => _controllers[label]?.text ?? '';
-
-  Widget _textField(
-    String label, {
-    required String hint,
-    TextInputType? keyboard,
-    int maxLines = 1,
-    int? maxLength,
-    bool digitsOnly = false,
-  }) => TextFormField(
-    controller: _controllerFor(label),
-    keyboardType: keyboard,
-    maxLines: maxLines,
-    maxLength: maxLength,
-    inputFormatters: digitsOnly
-        ? [FilteringTextInputFormatter.digitsOnly]
-        : null,
-    decoration: InputDecoration(labelText: label, hintText: hint),
-    onChanged: (_) => setState(() {}),
-    validator: (value) => (value == null || value.trim().isEmpty)
-        ? 'Please enter $label'.toLowerCase()
-        : null,
-  );
 
   Future<void> _submit() async {
     if (widget.action.kind == 'attendance' &&
@@ -2693,66 +2632,6 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
-class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    this.selected = false,
-    this.onTap,
-  });
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      color: selected ? colors.primaryContainer.withValues(alpha: 0.65) : null,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Icon(icon, color: colors.primary),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              if (onTap != null)
-                Icon(
-                  selected
-                      ? Icons.check_circle_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                  color: colors.primary,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _PrimaryAction extends StatelessWidget {
   const _PrimaryAction({required this.label, required this.onPressed});
   final String label;
@@ -2806,24 +2685,35 @@ class _SuccessPanel extends StatelessWidget {
 }
 
 class _AvatarBadge extends StatelessWidget {
-  const _AvatarBadge({required this.label});
+  const _AvatarBadge({required this.label, this.imageUrl});
   final String label;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 42,
-    height: 42,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.primaryContainer,
-      shape: BoxShape.circle,
-    ),
-    child: Text(
-      label,
-      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-        fontWeight: FontWeight.w800,
-        color: Theme.of(context).colorScheme.onPrimaryContainer,
-      ),
-    ),
-  );
-}
+  final String? imageUrl;
 
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      width: 42,
+      height: 42,
+      alignment: Alignment.center,
+      color: Theme.of(context).colorScheme.primaryContainer,
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
+        ),
+      ),
+    );
+    return ClipOval(
+      child: imageUrl == null
+          ? fallback
+          : Image.network(
+              imageUrl!,
+              width: 42,
+              height: 42,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => fallback,
+            ),
+    );
+  }
+}

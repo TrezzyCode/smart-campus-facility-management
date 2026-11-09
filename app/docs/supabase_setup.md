@@ -39,6 +39,8 @@ Finally, run `supabase/migrations/202611090007_announcement_management_realtime.
 
 Run `supabase/migrations/202611090008_course_enrollment_attendance_maintenance.sql` after Migration 7. It adds class enrolment, student-only schedules, one attendance record per class/day, Attendance Today, and maintenance requests with photo storage.
 
+Run `supabase/migrations/202611090009_messaging_and_attendance_windows.sql` after Migration 8. It adds the student community, Student–Staff private messaging with CRUD and realtime updates, admin moderation, and server-enforced attendance time windows.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
@@ -99,5 +101,4 @@ After creating the three Auth users from the Dashboard with **Auto Confirm User*
 Add `smartcampus://reset-password` under **Authentication > URL Configuration > Redirect URLs**. The Android app is registered to open this link and shows the new-password screen.
 
 The demo addresses ending in `.test` are intentionally non-deliverable and cannot receive recovery mail. Supabase's built-in mail service also sends only to organization Team member addresses and is limited to two emails per hour. To test without custom SMTP, create an Auth account using a real email that is also a project Team member. For delivery to normal users, configure a custom SMTP provider.
-
 
