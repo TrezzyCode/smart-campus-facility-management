@@ -38,11 +38,13 @@ app\build\app\outputs\flutter-apk\app-release.apk
 
 ## Important backend requirement
 
-The app expects a configured Supabase project with Migrations 1–13 applied in
+The app expects a configured Supabase project with Migrations 1–15 applied in
 filename order. See `docs/supabase_setup.md` for setup and demo-account details.
 
 Migration 13 adds topic-based private conversations and the first human-reviewed
-AI support workflow. It intentionally uses a Mock provider until the Staff
-approval path has been verified; no model API key is required for this phase.
+AI support workflow. Migration 14 registers the versioned prompt and real model
+configuration, and Migration 15 grants the Edge Function its minimum backend
+permissions. When the function or model is unavailable, the workflow continues
+safely with its Mock fallback.
 
 
