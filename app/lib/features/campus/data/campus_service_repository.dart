@@ -601,6 +601,38 @@ class CampusServiceRepository {
     }
   }
 
+  Future<void> updateMaintenanceRequest({
+    required String id,
+    required String location,
+    required String description,
+    String? photoPath,
+  }) async {
+    try {
+      await _client.rpc<Object?>(
+        'update_maintenance_request',
+        params: {
+          'target_request_id': id,
+          'request_location': location.trim(),
+          'request_description': description.trim(),
+          'request_photo_path': photoPath,
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> deleteMaintenanceRequest(String id) async {
+    try {
+      await _client.rpc<Object?>(
+        'delete_maintenance_request',
+        params: {'target_request_id': id},
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
   Future<void> updateMaintenanceStatus({
     required String id,
     required String status,
@@ -880,4 +912,3 @@ DateTime _timeOfDayFromDatabase(String value) {
     parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
   );
 }
-

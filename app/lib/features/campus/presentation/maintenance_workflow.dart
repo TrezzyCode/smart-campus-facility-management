@@ -8,6 +8,18 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/glass_action_sheet.dart';
 import '../data/campus_service_repository.dart';
 
+const _campusLocations = <String>[
+  'Block A',
+  'Block B',
+  'Block C',
+  'Library',
+  'Cafeteria',
+  'Sports area',
+  'Campus road / parking',
+  'Outdoor / common area',
+  'Other campus location',
+];
+
 class CampusMaintenanceWorkflow extends ConsumerStatefulWidget {
   const CampusMaintenanceWorkflow({super.key, required this.isStaff});
 
@@ -22,6 +34,7 @@ class _CampusMaintenanceWorkflowState
     extends ConsumerState<CampusMaintenanceWorkflow> {
   final _location = TextEditingController();
   final _description = TextEditingController();
+  String? _locationCategory;
   Uint8List? _photoBytes;
   String? _photoName;
   bool _loading = true;
@@ -47,13 +60,31 @@ class _CampusMaintenanceWorkflowState
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (!widget.isStaff) ...[
+        DropdownButtonFormField<String>(
+          initialValue: _locationCategory,
+          isExpanded: true,
+          items: _campusLocations
+              .map(
+                (value) => DropdownMenuItem(value: value, child: Text(value)),
+              )
+              .toList(),
+          onChanged: _submitting
+              ? null
+              : (value) => setState(() => _locationCategory = value),
+          decoration: const InputDecoration(
+            labelText: 'Campus area',
+            hintText: 'Choose the nearest campus area',
+            prefixIcon: Icon(Icons.location_on_outlined),
+          ),
+        ),
+        const SizedBox(height: 12),
         TextField(
           controller: _location,
           textCapitalization: TextCapitalization.words,
           decoration: const InputDecoration(
-            labelText: 'Location',
-            hintText: 'Building and room',
-            prefixIcon: Icon(Icons.location_on_outlined),
+            labelText: 'Exact location',
+            hintText: 'Example: Level 2 corridor or near east gate',
+            prefixIcon: Icon(Icons.near_me_outlined),
           ),
         ),
         const SizedBox(height: 12),
@@ -149,6 +180,8 @@ class _CampusMaintenanceWorkflowState
             repository: ref.read(campusServiceRepositoryProvider)!,
             isStaff: widget.isStaff,
             onStatusChanged: (status) => _changeStatus(request.id, status),
+            onEdit: widget.isStaff ? null : () => _editRequest(request),
+            onDelete: widget.isStaff ? null : () => _deleteRequest(request),
           ),
           const SizedBox(height: 12),
         ],
@@ -218,9 +251,12 @@ class _CampusMaintenanceWorkflowState
   }
 
   Future<void> _submit() async {
-    if (_location.text.trim().length < 2 ||
+    if (_locationCategory == null ||
+        _location.text.trim().length < 2 ||
         _description.text.trim().length < 3) {
-      setState(() => _error = 'Enter the location and issue description.');
+      setState(
+        () => _error = 'Choose a campus area, enter the exact location, and describe the issue.',
+      );
       return;
     }
     final repository = ref.read(campusServiceRepositoryProvider);
@@ -241,7 +277,7 @@ class _CampusMaintenanceWorkflowState
         );
       }
       await repository.createMaintenanceRequest(
-        location: _location.text,
+        location: _locationValue(_locationCategory!, _location.text),
         description: _description.text,
         photoPath: path,
       );
@@ -251,6 +287,7 @@ class _CampusMaintenanceWorkflowState
       setState(() {
         _photoBytes = null;
         _photoName = null;
+        _locationCategory = null;
         _submitting = false;
       });
       await _load();
@@ -279,6 +316,149 @@ class _CampusMaintenanceWorkflowState
       if (mounted) setState(() => _error = error.message);
     }
   }
+
+  String _locationValue(String category, String detail) =>
+      '$category · ${detail.trim()}';
+
+  ({String category, String detail}) _splitLocation(String value) {
+    final parts = value.split(' · ');
+    final category = _campusLocations.contains(parts.first)
+        ? parts.first
+        : 'Other campus location';
+    final detail = parts.length > 1 ? parts.sublist(1).join(' · ') : value;
+    return (category: category, detail: detail);
+  }
+
+  Future<void> _editRequest(MaintenanceRequestItem request) async {
+    if (request.status != 'submitted') {
+      setState(() => _error = 'Only submitted reports can be edited.');
+      return;
+    }
+    final parsed = _splitLocation(request.location);
+    var category = parsed.category;
+    final detail = TextEditingController(text: parsed.detail);
+    final description = TextEditingController(text: request.description);
+    final result =
+        await showModalBottomSheet<({String location, String description})>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (sheetContext) => StatefulBuilder(
+            builder: (context, setSheetState) => Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.viewInsetsOf(context).bottom + 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Edit report',
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: category,
+                    items: _campusLocations
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) setSheetState(() => category = value);
+                    },
+                    decoration: const InputDecoration(labelText: 'Campus area'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: detail,
+                    decoration: const InputDecoration(
+                      labelText: 'Exact location',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: description,
+                    minLines: 3,
+                    maxLines: 6,
+                    decoration: const InputDecoration(
+                      labelText: 'Issue description',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () {
+                      if (detail.text.trim().length < 2 ||
+                          description.text.trim().length < 3) {
+                        return;
+                      }
+                      Navigator.of(sheetContext).pop((
+                        location: _locationValue(category, detail.text),
+                        description: description.text.trim(),
+                      ));
+                    },
+                    child: const Text('Save changes'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+    detail.dispose();
+    description.dispose();
+    if (result == null || !mounted) return;
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) return;
+    try {
+      await repository.updateMaintenanceRequest(
+        id: request.id,
+        location: result.location,
+        description: result.description,
+        photoPath: request.photoPath,
+      );
+      await _load();
+    } on CampusServiceFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
+  Future<void> _deleteRequest(MaintenanceRequestItem request) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete report?'),
+        content: const Text(
+          'This submitted maintenance report will be removed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) return;
+    try {
+      await repository.deleteMaintenanceRequest(request.id);
+      await _load();
+    } on CampusServiceFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
 }
 
 class _RequestCard extends StatelessWidget {
@@ -287,12 +467,16 @@ class _RequestCard extends StatelessWidget {
     required this.repository,
     required this.isStaff,
     required this.onStatusChanged,
+    this.onEdit,
+    this.onDelete,
   });
 
   final MaintenanceRequestItem request;
   final CampusServiceRepository repository;
   final bool isStaff;
   final ValueChanged<String> onStatusChanged;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -313,6 +497,23 @@ class _RequestCard extends StatelessWidget {
                 ),
               ),
               _StatusChip(status: request.status),
+              if (onEdit != null || onDelete != null)
+                PopupMenuButton<String>(
+                  tooltip: 'Report actions',
+                  onSelected: (value) {
+                    if (value == 'edit') onEdit?.call();
+                    if (value == 'delete') onDelete?.call();
+                  },
+                  itemBuilder: (context) => [
+                    if (onEdit != null)
+                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    if (onDelete != null)
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete'),
+                      ),
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: 10),

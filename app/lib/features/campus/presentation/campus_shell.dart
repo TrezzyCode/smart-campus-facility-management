@@ -11,6 +11,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/application/authentication_providers.dart';
 import '../../authentication/data/authentication_repository.dart';
@@ -29,12 +30,12 @@ enum CampusRole { student, staff }
 class CampusShell extends ConsumerStatefulWidget {
   const CampusShell({
     super.key,
-    required this.themeMode,
-    required this.onThemeModeChanged,
+    required this.appearance,
+    required this.onAppearanceChanged,
   });
 
-  final ThemeMode themeMode;
-  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final AppAppearance appearance;
+  final ValueChanged<AppAppearance> onAppearanceChanged;
 
   @override
   ConsumerState<CampusShell> createState() => _CampusShellState();
@@ -59,8 +60,8 @@ class _CampusShellState extends ConsumerState<CampusShell> {
     final pages = <Widget>[
       _HomePage(
         profile: _profile,
-        themeMode: widget.themeMode,
-        onThemeModeChanged: widget.onThemeModeChanged,
+        appearance: widget.appearance,
+        onAppearanceChanged: widget.onAppearanceChanged,
         onSelectRole: (role) {
           setState(() => _tab = role == CampusRole.student ? 1 : 2);
         },
@@ -71,16 +72,16 @@ class _CampusShellState extends ConsumerState<CampusShell> {
           ? _RoleHome(
               role: CampusRole.student,
               profile: _profile!,
-              themeMode: widget.themeMode,
-              onThemeModeChanged: widget.onThemeModeChanged,
+              appearance: widget.appearance,
+              onAppearanceChanged: widget.onAppearanceChanged,
               onSignOut: _signOut,
               onProfileChanged: (profile) => setState(() => _profile = profile),
             )
           : _RoleLoginPage(
               role: CampusRole.student,
               backendConfigured: repository != null,
-              themeMode: widget.themeMode,
-              onThemeModeChanged: widget.onThemeModeChanged,
+              appearance: widget.appearance,
+              onAppearanceChanged: widget.onAppearanceChanged,
               onContinue: (email, password, rememberMe) => _signIn(
                 email: email,
                 password: password,
@@ -95,16 +96,16 @@ class _CampusShellState extends ConsumerState<CampusShell> {
           ? _RoleHome(
               role: CampusRole.staff,
               profile: _profile!,
-              themeMode: widget.themeMode,
-              onThemeModeChanged: widget.onThemeModeChanged,
+              appearance: widget.appearance,
+              onAppearanceChanged: widget.onAppearanceChanged,
               onSignOut: _signOut,
               onProfileChanged: (profile) => setState(() => _profile = profile),
             )
           : _RoleLoginPage(
               role: CampusRole.staff,
               backendConfigured: repository != null,
-              themeMode: widget.themeMode,
-              onThemeModeChanged: widget.onThemeModeChanged,
+              appearance: widget.appearance,
+              onAppearanceChanged: widget.onAppearanceChanged,
               onContinue: (email, password, rememberMe) => _signIn(
                 email: email,
                 password: password,
@@ -529,21 +530,21 @@ class _HomePage extends StatelessWidget {
   const _HomePage({
     required this.profile,
     required this.onSelectRole,
-    required this.themeMode,
-    required this.onThemeModeChanged,
+    required this.appearance,
+    required this.onAppearanceChanged,
   });
   final CampusProfile? profile;
   final ValueChanged<CampusRole> onSelectRole;
-  final ThemeMode themeMode;
-  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final AppAppearance appearance;
+  final ValueChanged<AppAppearance> onAppearanceChanged;
 
   @override
   Widget build(BuildContext context) {
     return _PageFrame(
       title: 'UniServe',
       subtitle: 'Your campus, one clear place.',
-      themeMode: themeMode,
-      onThemeModeChanged: onThemeModeChanged,
+      appearance: appearance,
+      onAppearanceChanged: onAppearanceChanged,
       children: [
         if (profile?.canUse(CampusPortal.student) ?? false)
           StudentCampusHero(profileName: profile!.fullName)
@@ -590,15 +591,15 @@ class _RoleHome extends ConsumerWidget {
   const _RoleHome({
     required this.role,
     required this.profile,
-    required this.themeMode,
-    required this.onThemeModeChanged,
+    required this.appearance,
+    required this.onAppearanceChanged,
     required this.onSignOut,
     required this.onProfileChanged,
   });
   final CampusRole role;
   final CampusProfile profile;
-  final ThemeMode themeMode;
-  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final AppAppearance appearance;
+  final ValueChanged<AppAppearance> onAppearanceChanged;
   final Future<void> Function() onSignOut;
   final ValueChanged<CampusProfile> onProfileChanged;
 
@@ -613,6 +614,7 @@ class _RoleHome extends ConsumerWidget {
     return _NotificationHost(
       repository: messaging,
       onOpen: (notification) {
+        unawaited(messaging?.markNotificationRead(notification.id));
         if (notification.kind == 'announcement') {
           final action = actions.firstWhere(
             (item) => item.kind == 'announcements',
@@ -632,30 +634,38 @@ class _RoleHome extends ConsumerWidget {
         }
       },
       builder: (counts) => _PageFrame(
-        title: isStudent ? 'Student' : 'Staff workspace',
+        title: 'Hi, ${profile.fullName.split(' ').first}',
         subtitle: isStudent
-            ? 'Welcome, ${profile.fullName}. What do you need today?'
-            : 'Welcome, ${profile.fullName}. Your campus operations, at a glance.',
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: 'Sign out',
-              onPressed: onSignOut,
-              icon: const Icon(Icons.logout_rounded),
-            ),
-            _AvatarBadge(
-              label: profile.role == CampusAccountRole.admin
-                  ? 'AD'
-                  : isStudent
-                  ? 'ST'
-                  : 'SF',
-              imageUrl: avatarUrl,
+            ? 'What would you like to do on campus today?'
+            : 'Your campus operations are ready at a glance.',
+        trailing: PopupMenuButton<String>(
+          tooltip: 'Account menu',
+          onSelected: (value) {
+            if (value == 'sign-out') unawaited(onSignOut());
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem<String>(
+              value: 'sign-out',
+              child: Row(
+                children: [
+                  Icon(Icons.logout_rounded),
+                  SizedBox(width: 12),
+                  Text('Sign out'),
+                ],
+              ),
             ),
           ],
+          child: _AvatarBadge(
+            label: profile.role == CampusAccountRole.admin
+                ? 'AD'
+                : isStudent
+                ? 'ST'
+                : 'SF',
+            imageUrl: avatarUrl,
+          ),
         ),
-        themeMode: themeMode,
-        onThemeModeChanged: onThemeModeChanged,
+        appearance: appearance,
+        onAppearanceChanged: onAppearanceChanged,
         children: [
           _GradientPanel(
             eyebrow: isStudent ? 'STUDENT SPACE' : 'STAFF SPACE',
@@ -698,6 +708,15 @@ class _RoleHome extends ConsumerWidget {
                     'messages' => counts.messages,
                     'announcements' => counts.announcements,
                     _ => 0,
+                  },
+                  onOpened: switch (actions[index].kind) {
+                    'messages' => () => messaging?.markNotificationsRead(
+                      'community_message',
+                    ),
+                    'announcements' => () => messaging?.markNotificationsRead(
+                      'announcement',
+                    ),
+                    _ => null,
                   },
                 ),
               );
@@ -820,13 +839,21 @@ class _NotificationHostState extends State<_NotificationHost> {
             TextButton(
               onPressed: () {
                 messenger.hideCurrentMaterialBanner();
+                unawaited(
+                  widget.repository?.markNotificationRead(notification.id),
+                );
                 widget.onOpen(notification);
               },
               child: const Text('Open'),
             ),
             IconButton(
               tooltip: 'Dismiss notification',
-              onPressed: messenger.hideCurrentMaterialBanner,
+              onPressed: () {
+                messenger.hideCurrentMaterialBanner();
+                unawaited(
+                  widget.repository?.markNotificationRead(notification.id),
+                );
+              },
               icon: const Icon(Icons.close_rounded),
             ),
           ],
@@ -850,8 +877,8 @@ class _RoleLoginPage extends StatefulWidget {
     required this.backendConfigured,
     required this.onContinue,
     required this.onForgotPassword,
-    required this.themeMode,
-    required this.onThemeModeChanged,
+    required this.appearance,
+    required this.onAppearanceChanged,
   });
 
   final CampusRole role;
@@ -859,8 +886,8 @@ class _RoleLoginPage extends StatefulWidget {
   final Future<String?> Function(String email, String password, bool rememberMe)
   onContinue;
   final Future<String?> Function(String email) onForgotPassword;
-  final ThemeMode themeMode;
-  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final AppAppearance appearance;
+  final ValueChanged<AppAppearance> onAppearanceChanged;
 
   @override
   State<_RoleLoginPage> createState() => _RoleLoginPageState();
@@ -891,8 +918,8 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
           ? 'Use your campus account to continue.'
           : 'Sign in with your staff account.',
       trailing: _AvatarBadge(label: isStudent ? 'ST' : 'SF'),
-      themeMode: widget.themeMode,
-      onThemeModeChanged: widget.onThemeModeChanged,
+      appearance: widget.appearance,
+      onAppearanceChanged: widget.onAppearanceChanged,
       children: [
         _GradientPanel(
           eyebrow: isStudent ? 'STUDENT ACCESS' : 'STAFF ACCESS',
@@ -1169,12 +1196,14 @@ class _ServiceCard extends StatelessWidget {
     required this.profile,
     required this.onProfileChanged,
     this.unreadCount = 0,
+    this.onOpened,
   });
   final _ServiceAction action;
   final CampusRole role;
   final CampusProfile profile;
   final ValueChanged<CampusProfile> onProfileChanged;
   final int unreadCount;
+  final Future<void>? Function()? onOpened;
 
   @override
   Widget build(BuildContext context) {
@@ -1264,6 +1293,7 @@ class _ServiceCard extends StatelessWidget {
   }
 
   void _open(BuildContext context) {
+    unawaited(onOpened?.call());
     if (action.kind == 'messages') {
       showCampusMessagingSheet(context: context, profile: profile);
       return;
@@ -2390,15 +2420,15 @@ class _PageFrame extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.children,
-    required this.themeMode,
-    required this.onThemeModeChanged,
+    required this.appearance,
+    required this.onAppearanceChanged,
     this.trailing,
   });
   final String title;
   final String subtitle;
   final List<Widget> children;
-  final ThemeMode themeMode;
-  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final AppAppearance appearance;
+  final ValueChanged<AppAppearance> onAppearanceChanged;
   final Widget? trailing;
 
   @override
@@ -2426,56 +2456,65 @@ class _PageFrame extends StatelessWidget {
                       8,
                     ),
                     sliver: SliverToBoxAdapter(
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                const _CampusLogo(size: 42),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        title,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .headlineSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: -0.5,
-                                            ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        subtitle,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium
-                                            ?.copyWith(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                           Row(
-                            mainAxisSize: MainAxisSize.min,
                             children: [
+                              const _CampusLogo(size: 34),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'UniServe',
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.3,
+                                      ),
+                                ),
+                              ),
                               if (trailing != null) ...[
                                 trailing!,
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 4),
                               ],
                               _ThemeModeButton(
-                                themeMode: themeMode,
-                                onChanged: onThemeModeChanged,
+                                appearance: appearance,
+                                onChanged: onAppearanceChanged,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      title,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.5,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      subtitle,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -2537,62 +2576,69 @@ class _CampusLogo extends StatelessWidget {
 }
 
 class _ThemeModeButton extends StatelessWidget {
-  const _ThemeModeButton({required this.themeMode, required this.onChanged});
+  const _ThemeModeButton({required this.appearance, required this.onChanged});
 
-  final ThemeMode themeMode;
-  final ValueChanged<ThemeMode> onChanged;
+  final AppAppearance appearance;
+  final ValueChanged<AppAppearance> onChanged;
 
-  IconData get _icon => switch (themeMode) {
-    ThemeMode.light => Icons.light_mode_outlined,
-    ThemeMode.dark => Icons.dark_mode_outlined,
-    ThemeMode.system => Icons.brightness_auto_outlined,
+  IconData get _icon => switch (appearance) {
+    AppAppearance.light => Icons.light_mode_outlined,
+    AppAppearance.dark => Icons.dark_mode_outlined,
+    AppAppearance.system => Icons.brightness_auto_outlined,
+    AppAppearance.uniserve => Icons.auto_awesome_outlined,
   };
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return PopupMenuButton<ThemeMode>(
+    return PopupMenuButton<AppAppearance>(
       tooltip: 'Change appearance',
-      initialValue: themeMode,
+      initialValue: appearance,
       onSelected: onChanged,
       icon: Icon(_icon, color: colors.onSurfaceVariant),
       itemBuilder: (context) => [
         _appearanceItem(
           context,
-          ThemeMode.system,
+          AppAppearance.system,
           Icons.brightness_auto_outlined,
           'Follow system',
         ),
         _appearanceItem(
           context,
-          ThemeMode.light,
+          AppAppearance.light,
           Icons.light_mode_outlined,
           'Light',
         ),
         _appearanceItem(
           context,
-          ThemeMode.dark,
+          AppAppearance.dark,
           Icons.dark_mode_outlined,
           'Dark',
+        ),
+        _appearanceItem(
+          context,
+          AppAppearance.uniserve,
+          Icons.auto_awesome_outlined,
+          'UniServe',
         ),
       ],
     );
   }
 
-  PopupMenuItem<ThemeMode> _appearanceItem(
+  PopupMenuItem<AppAppearance> _appearanceItem(
     BuildContext context,
-    ThemeMode value,
+    AppAppearance value,
     IconData icon,
     String label,
   ) {
-    return PopupMenuItem<ThemeMode>(
+    return PopupMenuItem<AppAppearance>(
       value: value,
       child: Row(
         children: [
           Icon(icon, size: 20),
           const SizedBox(width: 12),
           Expanded(child: Text(label)),
-          if (value == themeMode) const Icon(Icons.check_rounded, size: 18),
+          if (value == appearance) const Icon(Icons.check_rounded, size: 18),
         ],
       ),
     );
@@ -2929,4 +2975,3 @@ class _AvatarBadge extends StatelessWidget {
     );
   }
 }
-

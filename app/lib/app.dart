@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/authentication/application/authentication_providers.dart';
@@ -18,7 +19,8 @@ class UniServeApp extends ConsumerStatefulWidget {
 }
 
 class _UniServeAppState extends ConsumerState<UniServeApp> {
-  ThemeMode _themeMode = ThemeMode.system;
+  static const _appearanceKey = 'uniserve.appearance';
+  AppAppearance _appearance = AppAppearance.system;
   bool _showStartup = true;
   bool _recoveringPassword = false;
   StreamSubscription<void>? _passwordRecoverySubscription;
@@ -26,6 +28,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
   @override
   void initState() {
     super.initState();
+    unawaited(_restoreAppearance());
     final repository = ref.read(authenticationRepositoryProvider);
     _passwordRecoverySubscription = repository?.passwordRecoveryEvents.listen((
       event,
@@ -47,12 +50,13 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
 
   @override
   Widget build(BuildContext context) {
+    final signatureTheme = _appearance == AppAppearance.uniserve;
     return MaterialApp(
       title: 'UniServe',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: _themeMode,
+      theme: signatureTheme ? AppTheme.uniserve : AppTheme.light,
+      darkTheme: signatureTheme ? AppTheme.uniserve : AppTheme.dark,
+      themeMode: _appearance.themeMode,
       themeAnimationDuration: const Duration(milliseconds: 220),
       themeAnimationCurve: Curves.easeOutCubic,
       home: _recoveringPassword
@@ -65,10 +69,27 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
               onComplete: () => setState(() => _showStartup = false),
             )
           : CampusShell(
-              themeMode: _themeMode,
-              onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
+              appearance: _appearance,
+              onAppearanceChanged: _setAppearance,
             ),
     );
+  }
+
+  Future<void> _restoreAppearance() async {
+    final preferences = await SharedPreferences.getInstance();
+    final stored = preferences.getString(_appearanceKey);
+    final appearance = AppAppearance.values.where(
+      (item) => item.name == stored,
+    );
+    if (appearance.isNotEmpty && mounted) {
+      setState(() => _appearance = appearance.first);
+    }
+  }
+
+  Future<void> _setAppearance(AppAppearance appearance) async {
+    setState(() => _appearance = appearance);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_appearanceKey, appearance.name);
   }
 
   Future<String?> _completePasswordRecovery(String password) async {
@@ -93,4 +114,3 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
     if (mounted) setState(() => _recoveringPassword = false);
   }
 }
-

@@ -153,118 +153,125 @@ class _CampusMessagingWorkflowState
     if (repository == null) {
       return const _ChatEmpty('Supabase is not configured for this run.');
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_isStudent)
-          SegmentedButton<_MessageSection>(
-            segments: const [
-              ButtonSegment(
-                value: _MessageSection.community,
-                icon: Icon(Icons.groups_outlined),
-                label: Text('Community'),
-              ),
-              ButtonSegment(
-                value: _MessageSection.privateChat,
-                icon: Icon(Icons.support_agent_outlined),
-                label: Text('Staff chat'),
-              ),
-            ],
-            selected: {_section},
-            onSelectionChanged: (value) => _changeSection(value.first),
-          ),
-        if (_isAdmin)
-          const _ChatHeading(
-            title: 'Student community moderation',
-            subtitle: 'Edit or remove community content when required.',
-            icon: Icons.admin_panel_settings_outlined,
-          ),
-        if (_isStaff)
-          const _ChatHeading(
-            title: 'Chat with student',
-            subtitle: 'Choose a student for a private conversation.',
-            icon: Icons.forum_outlined,
-          ),
-        const SizedBox(height: 12),
-        if (_section == _MessageSection.privateChat) ...[
-          if (_loadingContacts)
-            const LinearProgressIndicator()
-          else if (_contacts.isEmpty)
-            const _ChatEmpty('No available accounts for private chat.')
-          else
-            DropdownButtonFormField<ChatContact>(
-              isExpanded: true,
-              initialValue: _contact,
-              decoration: InputDecoration(
-                labelText: _isStudent
-                    ? 'Select staff account'
-                    : 'Select student',
-                prefixIcon: const Icon(Icons.person_search_outlined),
-              ),
-              items: _contacts
-                  .map(
-                    (contact) => DropdownMenuItem(
-                      value: contact,
-                      child: Text(
-                        '${contact.fullName} · ${contact.email}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (contact) {
-                if (contact != null) _openContact(contact);
-              },
-            ),
-          const SizedBox(height: 10),
-        ],
-        Expanded(
-          child: _section == _MessageSection.community
-              ? _MessageList(
-                  stream: repository.communityMessages(),
-                  repository: repository,
-                  currentUserId: repository.currentUserId,
-                  canModerate: _isAdmin,
-                  onActions: _messageActions,
-                  direct: false,
-                )
-              : _conversationId == null
-              ? const _ChatEmpty('Choose an account to open the private chat.')
-              : _MessageList(
-                  stream: repository.directMessages(_conversationId!),
-                  repository: repository,
-                  currentUserId: repository.currentUserId,
-                  canModerate: false,
-                  onActions: _messageActions,
-                  direct: true,
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_isStudent)
+            SegmentedButton<_MessageSection>(
+              segments: const [
+                ButtonSegment(
+                  value: _MessageSection.community,
+                  icon: Icon(Icons.groups_outlined),
+                  label: Text('Community'),
                 ),
-        ),
-        TypingIndicator(name: _remoteTypingName),
-        if ((_section == _MessageSection.community && _isStudent) ||
-            (_section == _MessageSection.privateChat &&
-                _conversationId != null))
-          LiquidChatComposer(
-            controller: _composer,
-            sending: _sending,
-            hint: _section == _MessageSection.community
-                ? 'Message the student community'
-                : 'Write a private message',
-            onChanged: _onComposerChanged,
-            onAddAttachment: () => _attachmentActions(repository),
-            onSend: () => _section == _MessageSection.community
-                ? _sendCommunity(repository)
-                : _sendDirect(repository),
-          ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              _error!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ButtonSegment(
+                  value: _MessageSection.privateChat,
+                  icon: Icon(Icons.support_agent_outlined),
+                  label: Text('Staff chat'),
+                ),
+              ],
+              selected: {_section},
+              onSelectionChanged: (value) => _changeSection(value.first),
             ),
+          if (_isAdmin)
+            const _ChatHeading(
+              title: 'Student community moderation',
+              subtitle: 'Edit or remove community content when required.',
+              icon: Icons.admin_panel_settings_outlined,
+            ),
+          if (_isStaff)
+            const _ChatHeading(
+              title: 'Chat with student',
+              subtitle: 'Choose a student for a private conversation.',
+              icon: Icons.forum_outlined,
+            ),
+          const SizedBox(height: 12),
+          if (_section == _MessageSection.privateChat) ...[
+            if (_loadingContacts)
+              const LinearProgressIndicator()
+            else if (_contacts.isEmpty)
+              const _ChatEmpty('No available accounts for private chat.')
+            else
+              DropdownButtonFormField<ChatContact>(
+                isExpanded: true,
+                initialValue: _contact,
+                decoration: InputDecoration(
+                  labelText: _isStudent
+                      ? 'Select staff account'
+                      : 'Select student',
+                  prefixIcon: const Icon(Icons.person_search_outlined),
+                ),
+                items: _contacts
+                    .map(
+                      (contact) => DropdownMenuItem(
+                        value: contact,
+                        child: Text(
+                          '${contact.fullName} · ${contact.email}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (contact) {
+                  if (contact != null) _openContact(contact);
+                },
+              ),
+            const SizedBox(height: 10),
+          ],
+          Expanded(
+            child: _section == _MessageSection.community
+                ? _MessageList(
+                    stream: repository.communityMessages(),
+                    repository: repository,
+                    currentUserId: repository.currentUserId,
+                    canModerate: _isAdmin,
+                    onActions: _messageActions,
+                    direct: false,
+                  )
+                : _conversationId == null
+                ? const _ChatEmpty(
+                    'Choose an account to open the private chat.',
+                  )
+                : _MessageList(
+                    stream: repository.directMessages(_conversationId!),
+                    repository: repository,
+                    currentUserId: repository.currentUserId,
+                    canModerate: false,
+                    onActions: _messageActions,
+                    direct: true,
+                  ),
           ),
-      ],
+          TypingIndicator(name: _remoteTypingName),
+          if ((_section == _MessageSection.community &&
+                  (_isStudent || _isAdmin)) ||
+              (_section == _MessageSection.privateChat &&
+                  _conversationId != null))
+            LiquidChatComposer(
+              controller: _composer,
+              sending: _sending,
+              hint: _section == _MessageSection.community
+                  ? 'Message the student community'
+                  : 'Write a private message',
+              onChanged: _onComposerChanged,
+              onAddAttachment: () => _attachmentActions(repository),
+              onSend: () => _section == _MessageSection.community
+                  ? _sendCommunity(repository)
+                  : _sendDirect(repository),
+            ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -836,6 +843,7 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _focusNode.addListener(_handleFocusChanged);
   }
 
   @override
@@ -844,7 +852,7 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
     if (views.isEmpty) return;
     final inset = views.first.viewInsets.bottom / views.first.devicePixelRatio;
     if (_lastInset > 0 && inset == 0 && mounted) {
-      setState(() => _expanded = false);
+      _collapse();
     }
     _lastInset = inset;
   }
@@ -852,6 +860,7 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _focusNode.removeListener(_handleFocusChanged);
     _morph.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -863,6 +872,16 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusNode.requestFocus();
     });
+  }
+
+  void _handleFocusChanged() {
+    if (!_focusNode.hasFocus && _expanded) _collapse();
+  }
+
+  void _collapse() {
+    if (!_expanded) return;
+    setState(() => _expanded = false);
+    _animateMorph(0);
   }
 
   void _animateMorph(double target) {
@@ -929,6 +948,13 @@ class _LiquidChatComposerState extends State<LiquidChatComposer>
                           focusNode: _focusNode,
                           controller: widget.controller,
                           onChanged: widget.onChanged,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) {
+                            if (!widget.sending &&
+                                widget.controller.text.trim().isNotEmpty) {
+                              widget.onSend();
+                            }
+                          },
                           minLines: 1,
                           maxLines: 3,
                           maxLength: 2000,
@@ -1165,4 +1191,3 @@ class _ChatEmpty extends StatelessWidget {
 String _messageTime(DateTime value) =>
     '${value.hour.toString().padLeft(2, '0')}:'
     '${value.minute.toString().padLeft(2, '0')}';
-

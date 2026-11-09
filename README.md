@@ -123,7 +123,7 @@ app/
   lib/core/                    Theme, backend configuration and shared widgets
   lib/features/authentication Authentication and profile logic
   lib/features/campus/         Booking, attendance, schedule, chat and services
-  supabase/migrations/         Database migrations 1–11
+  supabase/migrations/         Database migrations 1–12
   test/                        Flutter unit tests
 ```
 
@@ -131,7 +131,7 @@ app/
 
 1. Create a Supabase Free project.
 2. Run every SQL file under `app/supabase/migrations/` in filename order,
-   starting with Migration 1 and ending with Migration 11. Do not delete or
+   starting with Migration 1 and ending with Migration 12. Do not delete or
    replace earlier migrations.
 3. Copy `app/config/app_config.example.json` to
    `app/config/app_config.local.json`.
@@ -298,5 +298,4 @@ Current automated status: Flutter analysis passes and all six unit tests pass.
 - `app/docs/database_design.md` — relational data design and RLS goals
 - `app/docs/phase_0_scope_and_architecture.md` — approved scope and architecture
 - `app/supabase/migrations/` — executable database history
-
 

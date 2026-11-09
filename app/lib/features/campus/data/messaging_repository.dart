@@ -239,6 +239,11 @@ class MessagingRepository {
         'target_conversation_id': conversationId,
       });
 
+  Future<void> markNotificationRead(String notificationId) => _rpc(
+    'mark_notification_read',
+    {'target_notification_id': notificationId},
+  );
+
   Future<List<ChatContact>> contacts() async {
     try {
       final rows = await _client.rpc<List<dynamic>>('list_chat_contacts');
@@ -395,4 +400,3 @@ final messagingRepositoryProvider = Provider<MessagingRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : MessagingRepository(client);
 });
-
