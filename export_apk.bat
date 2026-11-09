@@ -51,13 +51,28 @@ set "GIT_CONFIG_COUNT=1"
 set "GIT_CONFIG_KEY_0=safe.directory"
 set "GIT_CONFIG_VALUE_0=%FLUTTER_SDK%"
 
-if not exist "%GRADLE_USER_HOME%" mkdir "%GRADLE_USER_HOME%"
+rem Do not inspect ERRORLEVEL after an IF that skipped mkdir. FINDSTR above may
+rem legitimately leave ERRORLEVEL=1, which previously caused a false failure
+rem whenever the cache directory already existed.
+if exist "%GRADLE_USER_HOME%\" goto :gradle_cache_ready
+mkdir "%GRADLE_USER_HOME%"
 if errorlevel 1 (
   echo [ERROR] Could not create the private Gradle cache:
   echo %GRADLE_USER_HOME%
   call :finish 16
   exit /b 16
 )
+
+:gradle_cache_ready
+>"%GRADLE_USER_HOME%\.uniserve-write-test" echo writable
+if errorlevel 1 (
+  echo [ERROR] The private Gradle cache exists but is not writable:
+  echo %GRADLE_USER_HOME%
+  echo Check the folder Security permissions for your Windows account.
+  call :finish 16
+  exit /b 16
+)
+del /q "%GRADLE_USER_HOME%\.uniserve-write-test" >nul 2>&1
 
 pushd "%PROJECT_DIR%" || (
   echo [ERROR] Could not open the project directory.
@@ -113,4 +128,3 @@ if not defined NO_PAUSE (
   pause
 )
 exit /b %~1
-
