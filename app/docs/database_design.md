@@ -1,4 +1,4 @@
-# Smart Campus Database Design
+# UniServe Database Design
 
 Status: Draft for Phase 0 review  
 Database: PostgreSQL on Supabase Free
