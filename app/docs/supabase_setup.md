@@ -47,6 +47,8 @@ Run `supabase/migrations/202611090011_schedule_management_chat_attachments.sql` 
 
 Run `supabase/migrations/202611090012_community_notifications_reports.sql` after Migration 11. It lets Admin publish and moderate Student Community content, makes notification badges clear when items are opened or dismissed, and adds student edit/delete support for submitted maintenance reports. Earlier migrations must remain in place.
 
+Run `supabase/migrations/202611090013_ai_assisted_support_foundation.sql` after Migration 12. It adds topic-based Student–Staff conversation lifecycle, private AI jobs and drafts, a mock AI generator, the Staff review queue, atomic approve/edit/reject RPCs, and audit records. Do not add a Gemini key yet; this phase intentionally uses the mock provider to verify that unapproved drafts remain invisible to students.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
@@ -107,4 +109,5 @@ After creating the three Auth users from the Dashboard with **Auto Confirm User*
 Add `smartcampus://reset-password` under **Authentication > URL Configuration > Redirect URLs**. The Android app is registered to open this link and shows the new-password screen.
 
 The demo addresses ending in `.test` are intentionally non-deliverable and cannot receive recovery mail. Supabase's built-in mail service also sends only to organization Team member addresses and is limited to two emails per hour. To test without custom SMTP, create an Auth account using a real email that is also a project Team member. For delivery to normal users, configure a custom SMTP provider.
+
 
