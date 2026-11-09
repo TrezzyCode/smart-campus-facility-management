@@ -1,13 +1,13 @@
-# Smart Campus Flutter Application
+# UniServe Flutter Application
 
-This folder contains the Flutter application for the **Smart Campus Facility &
-Service Management System**.
+This folder contains **UniServe**, the campus facility and service management
+mobile application.
 
 The complete project overview, system objectives, role permissions, feature
 status, APK export instructions and Student/Staff/Admin usage guide are
 maintained in the repository root:
 
-**[Read the complete Smart Campus guide](../README.md)**
+**[Read the complete UniServe guide](../README.md)**
 
 ## Quick run
 
@@ -38,6 +38,7 @@ app\build\app\outputs\flutter-apk\app-release.apk
 
 ## Important backend requirement
 
-The app expects a configured Supabase project with Migrations 1–10 applied in
+The app expects a configured Supabase project with Migrations 1–11 applied in
 filename order. See `docs/supabase_setup.md` for setup and demo-account details.
+
 
