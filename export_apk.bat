@@ -46,9 +46,18 @@ if not exist "%FLUTTER_BAT%" (
 set "ANDROID_USER_HOME=%USERPROFILE%\.android"
 set "ANDROID_PREFS_ROOT=%USERPROFILE%"
 set "JAVA_TOOL_OPTIONS=-Duser.home=%USERPROFILE%"
+set "GRADLE_USER_HOME=%LOCALAPPDATA%\SmartCampus\gradle"
 set "GIT_CONFIG_COUNT=1"
 set "GIT_CONFIG_KEY_0=safe.directory"
 set "GIT_CONFIG_VALUE_0=%FLUTTER_SDK%"
+
+if not exist "%GRADLE_USER_HOME%" mkdir "%GRADLE_USER_HOME%"
+if errorlevel 1 (
+  echo [ERROR] Could not create the private Gradle cache:
+  echo %GRADLE_USER_HOME%
+  call :finish 16
+  exit /b 16
+)
 
 pushd "%PROJECT_DIR%" || (
   echo [ERROR] Could not open the project directory.
