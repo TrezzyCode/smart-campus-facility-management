@@ -540,7 +540,7 @@ class _HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _PageFrame(
-      title: 'Smart Campus',
+      title: 'UniServe',
       subtitle: 'Your campus, one clear place.',
       themeMode: themeMode,
       onThemeModeChanged: onThemeModeChanged,
@@ -549,7 +549,7 @@ class _HomePage extends StatelessWidget {
           StudentCampusHero(profileName: profile!.fullName)
         else
           _GradientPanel(
-            eyebrow: 'SMART CAMPUS',
+            eyebrow: 'UNISERVE',
             title: profile == null
                 ? 'Welcome to campus.'
                 : 'Hi ${profile!.fullName},\nhave a nice day at campus!',
