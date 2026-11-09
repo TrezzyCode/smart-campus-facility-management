@@ -49,6 +49,8 @@ Run `supabase/migrations/202611090012_community_notifications_reports.sql` after
 
 Run `supabase/migrations/202611090013_ai_assisted_support_foundation.sql` after Migration 12. It adds topic-based Student–Staff conversation lifecycle, private AI jobs and drafts, a mock AI generator, the Staff review queue, atomic approve/edit/reject RPCs, and audit records. Do not add a Gemini key yet; this phase intentionally uses the mock provider to verify that unapproved drafts remain invisible to students.
 
+Run `supabase/migrations/202611090014_ai_model_and_prompt_registry.sql` after Migration 13. It registers the free-tier Gemini model, stores the versioned UniServe support prompt and structured output schema, and selects the real model for the `student_reply_draft` workflow. The Mock generator remains active as a safe fallback.
+
 ## 3. Bootstrap the first admin
 
 1. Create the first account through Supabase Authentication or the app after Auth UI is connected.
@@ -109,5 +111,20 @@ After creating the three Auth users from the Dashboard with **Auto Confirm User*
 Add `smartcampus://reset-password` under **Authentication > URL Configuration > Redirect URLs**. The Android app is registered to open this link and shows the new-password screen.
 
 The demo addresses ending in `.test` are intentionally non-deliverable and cannot receive recovery mail. Supabase's built-in mail service also sends only to organization Team member addresses and is limited to two emails per hour. To test without custom SMTP, create an Auth account using a real email that is also a project Team member. For delivery to normal users, configure a custom SMTP provider.
+
+## 8. AI-assisted support
+
+1. Apply Migration 14 and Migration 15 after Migration 13.
+2. Create a Gemini API key in Google AI Studio. Use a free-tier project for the FYP prototype and never paste the key into Flutter, this repository, or a database table.
+3. In Supabase Dashboard, open **Edge Functions > Secrets** and add:
+
+```text
+GEMINI_API_KEY=your key from Google AI Studio
+```
+
+4. Deploy `supabase/functions/generate-ai-draft/index.ts` as an Edge Function named exactly `generate-ai-draft`. Disable the Dashboard's legacy **Verify JWT** switch; the handler validates the signed-in Student JWT itself.
+5. Restart the app, send a plain-text Student-to-Staff private message, then open the Staff AI review queue. A successful real draft is labelled `google · gemini-3.1-flash-lite`; a configuration, network, quota, or model failure safely remains `mock · mock-support-v1`.
+
+Migration 15 grants the hosted backend role only the table operations required by this function. The function authenticates the Student, verifies ownership of the source message, sends only the current conversation summary and latest twelve messages, removes common email/IP/phone/identifier patterns, validates structured JSON, and updates the private draft. It cannot send a reply to the Student; Staff approval remains mandatory.
 
 
