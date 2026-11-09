@@ -28,7 +28,7 @@ skills developed throughout the Diploma programme.
 | Maintenance Request | Students submit a location, description and optional photo; staff view requests and update their status from Submitted to Assigned, In Progress or Resolved. |
 | Notification & Scheduling | Weekly Monday–Sunday class schedule, staff class creation, room/time selection, student enrolment, realtime campus announcements, in-app notification banners and persistent unread counters. |
 | Attendance | Staff generate a QR code and six-digit code for a scheduled class; enrolled students scan or enter the code; duplicate check-in and invalid timing are rejected by the backend. |
-| Messaging / In-App Chat | Student-only community, Admin edit/delete moderation, Student–Staff private chat, unread badges, live typing indicators, realtime updates and message CRUD in an Apple-style glass bottom sheet. |
+| Messaging / In-App Chat | Student-only community, Admin edit/delete moderation, topic-based Student–Staff private chat, unread badges, live typing indicators, realtime updates, message CRUD, and a Staff-approved AI reply workflow. |
 
 The Home dashboard, adaptive light/dark theme, signature UniServe glass theme, animated startup screen and
 responsive Apple-inspired interface support these six modules.
@@ -91,7 +91,14 @@ only by hiding Flutter buttons.
 - Students can edit or delete their own community messages.
 - Admin can edit or delete any community message but cannot privately message students.
 - Private conversations are restricted to Student ↔ Staff participants.
+- A Student–Staff pair can resolve a topic and start a separate conversation without mixing AI context from an older issue.
+- AI-assisted replies remain private drafts until the assigned Staff member approves or edits them; rejected drafts are never sent.
 - Realtime updates synchronize message edits, deletions, typing status and unread notifications across devices.
+
+The current AI support foundation uses a deterministic Mock provider to verify
+conversation isolation, Row Level Security and Staff approval safely. A real
+free-tier model will be connected through a Supabase Edge Function only after
+this approval workflow has been validated.
 
 ## Technology stack
 
@@ -123,7 +130,7 @@ app/
   lib/core/                    Theme, backend configuration and shared widgets
   lib/features/authentication Authentication and profile logic
   lib/features/campus/         Booking, attendance, schedule, chat and services
-  supabase/migrations/         Database migrations 1–12
+  supabase/migrations/         Database migrations 1–13
   test/                        Flutter unit tests
 ```
 
@@ -131,7 +138,7 @@ app/
 
 1. Create a Supabase Free project.
 2. Run every SQL file under `app/supabase/migrations/` in filename order,
-   starting with Migration 1 and ending with Migration 12. Do not delete or
+   starting with Migration 1 and ending with Migration 13. Do not delete or
    replace earlier migrations.
 3. Copy `app/config/app_config.example.json` to
    `app/config/app_config.local.json`.
@@ -285,6 +292,7 @@ Current automated status: Flutter analysis passes and all six unit tests pass.
 ## Current limitations and next work
 
 - Firebase Cloud Messaging push delivery is not connected; announcements currently use in-app and realtime delivery.
+- AI-assisted support currently uses the Mock provider; Gemini/another real model and conversation summarization are the next AI phase.
 - Reporting & Analytics Dashboard is not part of the approved six-module implementation.
 - Booking cancellation and a complete staff booking-approval workflow are not yet exposed in the UI.
 - Schedule edit/delete and full Admin account-management screens still require further development.
@@ -298,4 +306,5 @@ Current automated status: Flutter analysis passes and all six unit tests pass.
 - `app/docs/database_design.md` — relational data design and RLS goals
 - `app/docs/phase_0_scope_and_architecture.md` — approved scope and architecture
 - `app/supabase/migrations/` — executable database history
+
 
