@@ -220,7 +220,7 @@ class _StartupMark extends StatelessWidget {
     final wordmarkWidth = (logoSize * 2).clamp(240.0, 360.0);
 
     return Semantics(
-      label: 'Smart Campus',
+      label: 'UniServe',
       image: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -247,7 +247,7 @@ class _StartupMark extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      'SMART CAMPUS',
+                      'UNISERVE',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         color: foreground,
