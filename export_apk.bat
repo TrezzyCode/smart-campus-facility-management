@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title Smart Campus APK Export
+title UniServe APK Export
 
 set "NO_PAUSE="
 if /I "%~1"=="--no-pause" set "NO_PAUSE=1"
@@ -46,7 +46,7 @@ if not exist "%FLUTTER_BAT%" (
 set "ANDROID_USER_HOME=%USERPROFILE%\.android"
 set "ANDROID_PREFS_ROOT=%USERPROFILE%"
 set "JAVA_TOOL_OPTIONS=-Duser.home=%USERPROFILE%"
-set "GRADLE_USER_HOME=%LOCALAPPDATA%\SmartCampus\gradle"
+set "GRADLE_USER_HOME=%LOCALAPPDATA%\UniServe\gradle"
 set "GIT_CONFIG_COUNT=1"
 set "GIT_CONFIG_KEY_0=safe.directory"
 set "GIT_CONFIG_VALUE_0=%FLUTTER_SDK%"
@@ -113,3 +113,4 @@ if not defined NO_PAUSE (
   pause
 )
 exit /b %~1
+
