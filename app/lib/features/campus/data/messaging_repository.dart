@@ -364,10 +364,38 @@ class MessagingRepository {
   Future<void> deleteCommunity(String id) =>
       _rpc('delete_community_message', {'target_message_id': id});
 
-  Future<void> sendDirect(String conversationId, String body) => _rpc(
-    'send_direct_message',
-    {'target_conversation_id': conversationId, 'message_body': body.trim()},
-  );
+  Future<void> sendDirect(String conversationId, String body) async {
+    final messageBody = body.trim();
+    if (messageBody.isEmpty) {
+      throw const MessagingFailure('Enter a message first.');
+    }
+    try {
+      final result = await _client.rpc<Object?>(
+        'send_direct_message',
+        params: {
+          'target_conversation_id': conversationId,
+          'message_body': messageBody,
+        },
+      );
+      if (result case {'id': final String messageId}) {
+        unawaited(_requestAiDraft(messageId));
+      }
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<void> _requestAiDraft(String sourceMessageId) async {
+    try {
+      await _client.functions.invoke(
+        'generate-ai-draft',
+        body: {'source_message_id': sourceMessageId},
+      );
+    } catch (_) {
+      // The database-created Mock draft remains available for Staff review.
+      // AI generation must never prevent the Student message from being sent.
+    }
+  }
 
   Future<ChatAttachment> uploadAttachment({
     required Uint8List bytes,
