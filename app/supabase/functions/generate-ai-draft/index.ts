@@ -6,6 +6,20 @@ const corsHeaders = {
 };
 
 type JsonRecord = Record<string, unknown>;
+type KnowledgeArticle = {
+  id: string;
+  title: string;
+  category: string;
+  content: string;
+  keywords: string[];
+};
+
+class GeminiRequestError extends Error {
+  constructor(message: string, readonly attempts: number) {
+    super(message);
+    this.name = "GeminiRequestError";
+  }
+}
 
 function response(body: JsonRecord, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -35,6 +49,90 @@ function asObject(value: unknown): JsonRecord | null {
   return value != null && typeof value === "object" && !Array.isArray(value)
     ? value as JsonRecord
     : null;
+}
+
+function words(value: string): Set<string> {
+  return new Set(
+    value.toLowerCase().split(/[^a-z0-9-]+/)
+      .map((word) => word.trim())
+      .filter((word) => word.length >= 3),
+  );
+}
+
+function relevantKnowledge(
+  query: string,
+  articles: KnowledgeArticle[],
+): KnowledgeArticle[] {
+  const queryWords = words(query);
+  return articles.map((article) => {
+    const keywordWords = words(article.keywords.join(" "));
+    const headingWords = words(`${article.title} ${article.category}`);
+    let score = 0;
+    for (const word of queryWords) {
+      if (keywordWords.has(word)) score += 3;
+      if (headingWords.has(word)) score += 2;
+      if (article.content.toLowerCase().includes(word)) score += 1;
+    }
+    return { article, score };
+  }).filter((item) => item.score > 0)
+    .sort((left, right) => right.score - left.score)
+    .slice(0, 4)
+    .map((item) => item.article);
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function requestGemini(
+  modelKey: string,
+  apiKey: string,
+  payload: JsonRecord,
+): Promise<{ body: JsonRecord; attempts: number }> {
+  const endpoint =
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelKey)}:generateContent`;
+  let lastMessage = "Gemini request failed";
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    try {
+      const result = await fetch(endpoint, {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (result.ok) {
+        return {
+          body: await result.json() as JsonRecord,
+          attempts: attempt,
+        };
+      }
+      lastMessage = `Gemini HTTP ${result.status}`;
+      const retryable = result.status === 429 || result.status >= 500;
+      if (!retryable) throw new GeminiRequestError(lastMessage, attempt);
+    } catch (error) {
+      if (error instanceof GeminiRequestError) throw error;
+      const timedOut = error instanceof DOMException && error.name === "AbortError";
+      lastMessage = timedOut
+        ? "Gemini request timed out"
+        : error instanceof Error
+        ? error.message
+        : "Gemini network request failed";
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (attempt < 3) {
+      const backoff = 800 * 2 ** (attempt - 1) + Math.floor(Math.random() * 250);
+      await delay(backoff);
+    }
+  }
+  throw new GeminiRequestError(`${lastMessage} after 3 attempts`, 3);
 }
 
 Deno.serve(async (req) => {
@@ -138,7 +236,13 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (!workflow?.is_enabled) return response({ fallback: true, reason: "workflow_disabled" }, 202);
 
-  const [{ data: model }, { data: prompt }, { data: summary }, { data: recent }] =
+  const [
+    { data: model },
+    { data: prompt },
+    { data: summary },
+    { data: recent },
+    { data: knowledgeArticles },
+  ] =
     await Promise.all([
       admin.from("ai_model_registry")
         .select("provider, model_key, is_enabled")
@@ -160,6 +264,9 @@ Deno.serve(async (req) => {
         .lte("created_at", message.created_at)
         .order("created_at", { ascending: false })
         .limit(12),
+      admin.from("ai_knowledge_articles")
+        .select("id, title, category, content, keywords")
+        .eq("status", "published"),
     ]);
 
   if (!geminiKey || !model?.is_enabled || model.provider !== "google" || !prompt) {
@@ -170,9 +277,20 @@ Deno.serve(async (req) => {
     const role = item.sender_id === conversation.student_id ? "Student" : "Staff";
     return `${role}: ${anonymize(item.body)}`;
   }).join("\n");
+  const approvedKnowledge = relevantKnowledge(
+    `${conversation.subject} ${message.body}`,
+    (knowledgeArticles ?? []) as KnowledgeArticle[],
+  );
+  const knowledgeContext = approvedKnowledge.length == 0
+    ? "No relevant approved campus knowledge was found. Flag the draft for Staff verification."
+    : approvedKnowledge.map((article, index) =>
+      `[K${index + 1}] ${article.title} (${article.category})\n${anonymize(article.content)}`
+    ).join("\n\n");
   const userContext = [
     `Current topic: ${anonymize(conversation.subject)}`,
     summary?.summary ? `Previous approved summary: ${anonymize(summary.summary)}` : "",
+    "APPROVED CAMPUS KNOWLEDGE:",
+    knowledgeContext,
     "Recent messages:",
     transcript,
     "Create one Staff-reviewable reply to the latest Student message.",
@@ -181,42 +299,31 @@ Deno.serve(async (req) => {
   await admin.from("ai_jobs").update({
     status: "generating",
     started_at: new Date().toISOString(),
-    attempts: 2,
+    attempts: 0,
     error_code: null,
     error_message: null,
   }).eq("id", draft.job_id);
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
-    const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.model_key)}:generateContent`,
+    const generation = await requestGemini(
+      model.model_key,
+      geminiKey,
       {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": geminiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: prompt.system_prompt }] },
-          contents: [{ role: "user", parts: [{ text: userContext }] }],
-          generationConfig: {
-            temperature: Number(workflow.temperature),
-            maxOutputTokens: workflow.max_output_tokens,
-            responseFormat: {
-              text: {
-                mimeType: "APPLICATION_JSON",
-                schema: prompt.output_schema,
-              },
+        systemInstruction: { parts: [{ text: prompt.system_prompt }] },
+        contents: [{ role: "user", parts: [{ text: userContext }] }],
+        generationConfig: {
+          temperature: Number(workflow.temperature),
+          maxOutputTokens: workflow.max_output_tokens,
+          responseFormat: {
+            text: {
+              mimeType: "APPLICATION_JSON",
+              schema: prompt.output_schema,
             },
           },
-        }),
+        },
       },
     );
-    clearTimeout(timeout);
-    if (!geminiResponse.ok) throw new Error(`Gemini HTTP ${geminiResponse.status}`);
-    const geminiBody = await geminiResponse.json() as JsonRecord;
+    const geminiBody = generation.body;
     const candidates = Array.isArray(geminiBody.candidates) ? geminiBody.candidates : [];
     const candidate = asObject(candidates[0]);
     const content = asObject(candidate?.content);
@@ -235,6 +342,9 @@ Deno.serve(async (req) => {
     const riskFlags = Array.isArray(generated?.risk_flags)
       ? generated.risk_flags.filter((value): value is string => typeof value === "string").slice(0, 8)
       : [];
+    if (approvedKnowledge.length === 0 && !riskFlags.includes("no_grounded_source")) {
+      riskFlags.push("no_grounded_source");
+    }
     if (generated?.requires_escalation === true && !riskFlags.includes("human_escalation")) {
       riskFlags.push("human_escalation");
     }
@@ -246,11 +356,13 @@ Deno.serve(async (req) => {
       prompt_version: workflow.prompt_version,
       confidence,
       risk_flags: riskFlags,
+      source_document_ids: approvedKnowledge.map((article) => article.id),
       updated_at: new Date().toISOString(),
     }).eq("id", draft.id).eq("status", "pending_review");
     if (updateError) throw updateError;
     await admin.from("ai_jobs").update({
       status: "pending_review",
+      attempts: generation.attempts,
       completed_at: new Date().toISOString(),
     }).eq("id", draft.job_id);
     await admin.from("ai_audit_logs").insert({
@@ -262,14 +374,17 @@ Deno.serve(async (req) => {
         provider: model.provider,
         model: model.model_key,
         prompt_version: workflow.prompt_version,
+        attempts: generation.attempts,
       },
     });
     return response({ ok: true, draft_id: draft.id });
   } catch (error) {
     const safeError = error instanceof Error ? error.message.slice(0, 300) : "Generation failed";
-    console.error("ai_generation_failed", { sourceMessageId, message: safeError });
+    const attempts = error instanceof GeminiRequestError ? error.attempts : 1;
+    console.error("ai_generation_failed", { sourceMessageId, attempts, message: safeError });
     await admin.from("ai_jobs").update({
       status: "pending_review",
+      attempts,
       error_code: "MODEL_FALLBACK",
       error_message: safeError,
       completed_at: new Date().toISOString(),
