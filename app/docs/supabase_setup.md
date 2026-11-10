@@ -114,7 +114,9 @@ The demo addresses ending in `.test` are intentionally non-deliverable and canno
 
 ## 8. AI-assisted support
 
-1. Apply Migration 14 and Migration 15 after Migration 13.
+1. Apply Migration 14, Migration 15, Migration 16 and Migration 17 after
+   Migration 13, always in filename order. Check `PROJECT_HANDOFF.md` before
+   running a migration to distinguish confirmed cloud state from pending work.
 2. Create a Gemini API key in Google AI Studio. Use a free-tier project for the FYP prototype and never paste the key into Flutter, this repository, or a database table.
 3. In Supabase Dashboard, open **Edge Functions > Secrets** and add:
 
@@ -124,6 +126,12 @@ GEMINI_API_KEY=your key from Google AI Studio
 
 4. Deploy `supabase/functions/generate-ai-draft/index.ts` as an Edge Function named exactly `generate-ai-draft`. Disable the Dashboard's legacy **Verify JWT** switch; the handler validates the signed-in Student JWT itself.
 5. Restart the app, send a plain-text Student-to-Staff private message, then open the Staff AI review queue. A successful real draft is labelled `google · gemini-3.1-flash-lite`; a configuration, network, quota, or model failure safely remains `mock · mock-support-v1`.
+
+6. After Migration 16, deploy the latest function code again. Staff/Admin can then manage grounded campus information under **AI review queue > Knowledge**. New drafts display confidence, approved-source count and any risk flags.
+
+7. Migration 17 selects `gemini-3.5-flash-lite`. The matching function version
+   retries transient Gemini `429`, `5xx` and timeout failures before keeping the
+   Mock fallback.
 
 Migration 15 grants the hosted backend role only the table operations required by this function. The function authenticates the Student, verifies ownership of the source message, sends only the current conversation summary and latest twelve messages, removes common email/IP/phone/identifier patterns, validates structured JSON, and updates the private draft. It cannot send a reply to the Student; Staff approval remains mandatory.
 
