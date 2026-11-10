@@ -103,6 +103,8 @@ class AiReviewDraft {
     required this.provider,
     required this.modelKey,
     required this.createdAt,
+    required this.riskFlags,
+    required this.sourceDocumentIds,
     this.confidence,
   });
 
@@ -117,6 +119,13 @@ class AiReviewDraft {
     provider: json['provider'] as String,
     modelKey: json['model_key'] as String,
     confidence: (json['confidence'] as num?)?.toDouble(),
+    riskFlags: (json['risk_flags'] as List<dynamic>? ?? const [])
+        .whereType<String>()
+        .toList(growable: false),
+    sourceDocumentIds:
+        (json['source_document_ids'] as List<dynamic>? ?? const [])
+            .whereType<String>()
+            .toList(growable: false),
     createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
   );
 
@@ -130,7 +139,44 @@ class AiReviewDraft {
   final String provider;
   final String modelKey;
   final double? confidence;
+  final List<String> riskFlags;
+  final List<String> sourceDocumentIds;
   final DateTime createdAt;
+}
+
+class AiKnowledgeArticle {
+  const AiKnowledgeArticle({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.content,
+    required this.keywords,
+    required this.status,
+    required this.updatedAt,
+  });
+
+  factory AiKnowledgeArticle.fromJson(Map<String, dynamic> json) =>
+      AiKnowledgeArticle(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        category: json['category'] as String,
+        content: json['content'] as String,
+        keywords: (json['keywords'] as List<dynamic>? ?? const [])
+            .whereType<String>()
+            .toList(growable: false),
+        status: json['status'] as String,
+        updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
+      );
+
+  final String id;
+  final String title;
+  final String category;
+  final String content;
+  final List<String> keywords;
+  final String status;
+  final DateTime updatedAt;
+
+  bool get isPublished => status == 'published';
 }
 
 class AppNotification {
@@ -340,6 +386,38 @@ class MessagingRepository {
       throw MessagingFailure(_friendly(error));
     }
   }
+
+  Future<List<AiKnowledgeArticle>> aiKnowledgeArticles() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'list_ai_knowledge_articles',
+      );
+      return rows
+          .map(
+            (row) => AiKnowledgeArticle.fromJson(row as Map<String, dynamic>),
+          )
+          .toList(growable: false);
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<void> saveAiKnowledgeArticle({
+    String? id,
+    required String title,
+    required String category,
+    required String content,
+    required List<String> keywords,
+  }) => _rpc('save_ai_knowledge_article', {
+    'target_article_id': id,
+    'article_title': title.trim(),
+    'article_category': category.trim(),
+    'article_content': content.trim(),
+    'article_keywords': keywords,
+  });
+
+  Future<void> archiveAiKnowledgeArticle(String id) =>
+      _rpc('archive_ai_knowledge_article', {'target_article_id': id});
 
   Future<void> reviewAiDraft({
     required String draftId,
