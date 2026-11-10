@@ -455,10 +455,27 @@ class _CampusMessagingWorkflowState
           reviews: _aiReviews,
           onAction: (draft, action) =>
               _reviewAiDraft(queueContext, draft, action),
+          onKnowledge: () => _showKnowledgeBase(queueContext),
         ),
       ),
     );
     await _loadAiReviews();
+  }
+
+  Future<void> _showKnowledgeBase(BuildContext queueContext) async {
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    if (queueContext.mounted) Navigator.of(queueContext).pop();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 0.9,
+        child: _AiKnowledgeManager(repository: repository),
+      ),
+    );
   }
 
   Future<void> _reviewAiDraft(
@@ -778,10 +795,15 @@ class _CampusMessagingWorkflowState
 }
 
 class _AiReviewQueue extends StatelessWidget {
-  const _AiReviewQueue({required this.reviews, required this.onAction});
+  const _AiReviewQueue({
+    required this.reviews,
+    required this.onAction,
+    required this.onKnowledge,
+  });
 
   final List<AiReviewDraft> reviews;
   final Future<void> Function(AiReviewDraft draft, String action) onAction;
+  final VoidCallback onKnowledge;
 
   @override
   Widget build(BuildContext context) {
@@ -791,10 +813,21 @@ class _AiReviewQueue extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'AI review queue',
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'AI review queue',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: onKnowledge,
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('Knowledge'),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           Text(
@@ -858,6 +891,46 @@ class _AiReviewQueue extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                         Text(draft.studentMessage),
+                        if (draft.confidence != null ||
+                            draft.sourceDocumentIds.isNotEmpty ||
+                            draft.riskFlags.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              if (draft.confidence != null)
+                                Chip(
+                                  avatar: const Icon(
+                                    Icons.speed_rounded,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    '${(draft.confidence! * 100).round()}% confidence',
+                                  ),
+                                ),
+                              if (draft.sourceDocumentIds.isNotEmpty)
+                                Chip(
+                                  avatar: const Icon(
+                                    Icons.fact_check_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    '${draft.sourceDocumentIds.length} approved source${draft.sourceDocumentIds.length == 1 ? '' : 's'}',
+                                  ),
+                                ),
+                              for (final risk in draft.riskFlags)
+                                Chip(
+                                  avatar: Icon(
+                                    Icons.warning_amber_rounded,
+                                    size: 16,
+                                    color: colors.error,
+                                  ),
+                                  label: Text(risk.replaceAll('_', ' ')),
+                                ),
+                            ],
+                          ),
+                        ],
                         const Divider(height: 24),
                         Text(
                           'Suggested reply',
@@ -902,6 +975,361 @@ class _AiReviewQueue extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AiKnowledgeManager extends StatefulWidget {
+  const _AiKnowledgeManager({required this.repository});
+
+  final MessagingRepository repository;
+
+  @override
+  State<_AiKnowledgeManager> createState() => _AiKnowledgeManagerState();
+}
+
+class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
+  List<AiKnowledgeArticle> _articles = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      final articles = await widget.repository.aiKnowledgeArticles();
+      if (!mounted) return;
+      setState(() {
+        _articles = articles;
+        _loading = false;
+        _error = null;
+      });
+    } on MessagingFailure catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error.message;
+      });
+    }
+  }
+
+  Future<void> _edit([AiKnowledgeArticle? article]) async {
+    final input = await showDialog<_KnowledgeArticleInput>(
+      context: context,
+      builder: (_) => _KnowledgeArticleDialog(article: article),
+    );
+    if (input == null) return;
+    try {
+      await widget.repository.saveAiKnowledgeArticle(
+        id: article?.id,
+        title: input.title,
+        category: input.category,
+        content: input.content,
+        keywords: input.keywords,
+      );
+      await _load();
+    } on MessagingFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
+  Future<void> _archive(AiKnowledgeArticle article) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Archive knowledge?'),
+        content: Text(
+          '“${article.title}” will no longer be supplied to Gemini.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Archive'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.repository.archiveAiKnowledgeArticle(article.id);
+      await _load();
+    } on MessagingFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Approved knowledge',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: () => _edit(),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Gemini may use published entries only. Archive outdated information instead of deleting its history.',
+            style: TextStyle(color: colors.onSurfaceVariant),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: TextStyle(color: colors.error)),
+          ],
+          const SizedBox(height: 12),
+          if (_loading)
+            const Expanded(child: Center(child: CircularProgressIndicator()))
+          else if (_articles.isEmpty)
+            const Expanded(child: _ChatEmpty('No approved knowledge yet.'))
+          else
+            Expanded(
+              child: ListView.separated(
+                itemCount: _articles.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final article = _articles[index];
+                  return Opacity(
+                    opacity: article.isPublished ? 1 : 0.58,
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: colors.outlineVariant),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  article.title,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              Chip(
+                                label: Text(
+                                  article.isPublished
+                                      ? 'Published'
+                                      : 'Archived',
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            article.category.replaceAll('_', ' '),
+                            style: TextStyle(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            article.content,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (article.keywords.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              article.keywords.join(' · '),
+                              style: TextStyle(
+                                color: colors.onSurfaceVariant,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () => _edit(article),
+                                icon: const Icon(Icons.edit_outlined),
+                                label: Text(
+                                  article.isPublished
+                                      ? 'Edit'
+                                      : 'Edit & publish',
+                                ),
+                              ),
+                              if (article.isPublished)
+                                TextButton.icon(
+                                  onPressed: () => _archive(article),
+                                  icon: const Icon(Icons.archive_outlined),
+                                  label: const Text('Archive'),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KnowledgeArticleInput {
+  const _KnowledgeArticleInput({
+    required this.title,
+    required this.category,
+    required this.content,
+    required this.keywords,
+  });
+
+  final String title;
+  final String category;
+  final String content;
+  final List<String> keywords;
+}
+
+class _KnowledgeArticleDialog extends StatefulWidget {
+  const _KnowledgeArticleDialog({this.article});
+
+  final AiKnowledgeArticle? article;
+
+  @override
+  State<_KnowledgeArticleDialog> createState() =>
+      _KnowledgeArticleDialogState();
+}
+
+class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _title;
+  late final TextEditingController _category;
+  late final TextEditingController _content;
+  late final TextEditingController _keywords;
+
+  @override
+  void initState() {
+    super.initState();
+    final article = widget.article;
+    _title = TextEditingController(text: article?.title);
+    _category = TextEditingController(text: article?.category);
+    _content = TextEditingController(text: article?.content);
+    _keywords = TextEditingController(text: article?.keywords.join(', '));
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _category.dispose();
+    _content.dispose();
+    _keywords.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(
+      widget.article == null ? 'Add approved knowledge' : 'Edit knowledge',
+    ),
+    content: SizedBox(
+      width: 520,
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _title,
+                decoration: const InputDecoration(labelText: 'Title'),
+                validator: (value) => (value?.trim().length ?? 0) < 3
+                    ? 'Enter at least 3 characters.'
+                    : null,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _category,
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  hintText: 'facility_booking',
+                ),
+                validator: (value) => (value?.trim().length ?? 0) < 2
+                    ? 'Enter a category.'
+                    : null,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _content,
+                minLines: 5,
+                maxLines: 10,
+                decoration: const InputDecoration(
+                  labelText: 'Approved information',
+                ),
+                validator: (value) => (value?.trim().length ?? 0) < 10
+                    ? 'Enter at least 10 characters.'
+                    : null,
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _keywords,
+                decoration: const InputDecoration(
+                  labelText: 'Keywords',
+                  hintText: 'booking, room, availability',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (!_formKey.currentState!.validate()) return;
+          Navigator.of(context).pop(
+            _KnowledgeArticleInput(
+              title: _title.text.trim(),
+              category: _category.text.trim(),
+              content: _content.text.trim(),
+              keywords: _keywords.text
+                  .split(',')
+                  .map((value) => value.trim().toLowerCase())
+                  .where((value) => value.length >= 2)
+                  .toSet()
+                  .toList(growable: false),
+            ),
+          );
+        },
+        child: const Text('Save & publish'),
+      ),
+    ],
+  );
 }
 
 class _NewTopicDialog extends StatefulWidget {
