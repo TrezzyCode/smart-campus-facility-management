@@ -130,7 +130,7 @@ app/
   lib/core/                    Theme, backend configuration and shared widgets
   lib/features/authentication Authentication and profile logic
   lib/features/campus/         Booking, attendance, schedule, chat and services
-  supabase/migrations/         Database migrations 1–15
+  supabase/migrations/         Database migrations 1–16
   supabase/functions/          Authenticated AI draft generation
   test/                        Flutter unit tests
 ```
@@ -139,7 +139,7 @@ app/
 
 1. Create a Supabase Free project.
 2. Run every SQL file under `app/supabase/migrations/` in filename order,
-   starting with Migration 1 and ending with Migration 15. Do not delete or
+   starting with Migration 1 and ending with Migration 16. Do not delete or
    replace earlier migrations.
 3. Copy `app/config/app_config.example.json` to
    `app/config/app_config.local.json`.
@@ -293,7 +293,7 @@ Current automated status: Flutter analysis passes and all six unit tests pass.
 ## Current limitations and next work
 
 - Firebase Cloud Messaging push delivery is not connected; announcements currently use in-app and realtime delivery.
-- AI-assisted support uses Gemini for private Staff-reviewed drafts and safely falls back to the Mock provider when the model, quota, or Edge Function is unavailable; automatic conversation summarization remains a later AI phase.
+- AI-assisted support uses Gemini for private Staff-reviewed drafts, grounds answers in a Staff-managed approved knowledge base and safely falls back to the Mock provider when the model, quota, or Edge Function is unavailable; automatic conversation summarization remains a later AI phase.
 - Reporting & Analytics Dashboard is not part of the approved six-module implementation.
 - Booking cancellation and a complete staff booking-approval workflow are not yet exposed in the UI.
 - Schedule edit/delete and full Admin account-management screens still require further development.
@@ -303,6 +303,7 @@ Current automated status: Flutter analysis passes and all six unit tests pass.
 
 ## Supporting documentation
 
+- `app/docs/PROJECT_HANDOFF.md` — canonical status and new-AI onboarding context
 - `app/docs/supabase_setup.md` — backend configuration and demo accounts
 - `app/docs/database_design.md` — relational data design and RLS goals
 - `app/docs/phase_0_scope_and_architecture.md` — approved scope and architecture
