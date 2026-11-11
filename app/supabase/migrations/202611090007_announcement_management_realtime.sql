@@ -136,4 +136,3 @@ grant execute on function public.delete_announcement(uuid) to authenticated;
 grant execute on function public.get_unread_announcements() to authenticated;
 
 commit;
-

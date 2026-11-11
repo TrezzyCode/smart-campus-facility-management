@@ -17,7 +17,7 @@ class DashboardPage extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: Image.asset(
-                'assets/logo_transparent.png',
+                'assets/uniserve_logo_transparent.png',
                 width: 32,
                 height: 32,
                 fit: BoxFit.cover,
@@ -236,4 +236,3 @@ class _ModuleCard extends StatelessWidget {
     );
   }
 }
-

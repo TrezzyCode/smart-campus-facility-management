@@ -23,4 +23,3 @@ grant insert on table
   public.ai_audit_logs
 to service_role;
 
-

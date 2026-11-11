@@ -13,4 +13,3 @@ abstract final class AppBootstrap {
     return true;
   }
 }
-

@@ -13,4 +13,3 @@ final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
   if (!ref.watch(backendReadyProvider)) return null;
   return Supabase.instance.client;
 });
-

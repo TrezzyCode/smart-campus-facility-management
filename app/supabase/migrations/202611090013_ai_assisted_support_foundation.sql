@@ -461,4 +461,3 @@ grant execute on function public.list_pending_ai_reviews() to authenticated;
 grant execute on function public.review_ai_draft(uuid, text, text, text) to authenticated;
 
 commit;
-

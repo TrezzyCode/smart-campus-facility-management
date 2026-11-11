@@ -5,6 +5,6 @@
     <item>
         <bitmap
             android:gravity="center"
-            android:src="@drawable/smart_campus_logo" />
+            android:src="@drawable/uniserve_logo" />
     </item>
 </layer-list>

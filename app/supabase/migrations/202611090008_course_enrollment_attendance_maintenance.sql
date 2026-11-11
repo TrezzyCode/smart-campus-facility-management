@@ -422,4 +422,3 @@ grant execute on function public.create_maintenance_request(text, text, text) to
 grant execute on function public.update_maintenance_request_status(uuid, text) to authenticated;
 
 commit;
-

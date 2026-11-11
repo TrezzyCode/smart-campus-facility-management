@@ -135,4 +135,3 @@ GEMINI_API_KEY=your key from Google AI Studio
 
 Migration 15 grants the hosted backend role only the table operations required by this function. The function authenticates the Student, verifies ownership of the source message, sends only the current conversation summary and latest twelve messages, removes common email/IP/phone/identifier patterns, validates structured JSON, and updates the private draft. It cannot send a reply to the Student; Staff approval remains mandatory.
 
-

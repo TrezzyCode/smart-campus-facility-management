@@ -227,12 +227,15 @@ class _StartupMark extends StatelessWidget {
         children: [
           Opacity(
             opacity: logoOpacity,
-            child: SizedBox.square(
-              dimension: logoSize,
-              child: Image.asset(
-                'assets/logo_transparent.png',
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(logoSize * 0.20),
+              child: SizedBox.square(
+                dimension: logoSize,
+                child: Image.asset(
+                  'assets/uniserve_logo_transparent.png',
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.high,
+                ),
               ),
             ),
           ),
@@ -283,4 +286,3 @@ class _StartupMark extends StatelessWidget {
     );
   }
 }
-

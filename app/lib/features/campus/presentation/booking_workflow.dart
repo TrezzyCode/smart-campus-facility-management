@@ -1055,4 +1055,3 @@ String _formatTime(DateTime value) =>
 
 String _formatDateTime(DateTime value) =>
     '${_formatDate(value)} ${_formatTime(value)}';
-

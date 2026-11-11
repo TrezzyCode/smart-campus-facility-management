@@ -77,4 +77,3 @@ grant execute on function public.get_room_booking_windows_local(date)
 to authenticated;
 
 commit;
-

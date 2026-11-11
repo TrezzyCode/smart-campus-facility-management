@@ -20,4 +20,3 @@ set model_id = (
     updated_at = now()
 where workflow_key = 'student_reply_draft';
 
-

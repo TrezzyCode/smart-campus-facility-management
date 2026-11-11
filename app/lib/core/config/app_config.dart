@@ -16,4 +16,3 @@ class AppConfig {
         publishableKey.trim().isNotEmpty;
   }
 }
-

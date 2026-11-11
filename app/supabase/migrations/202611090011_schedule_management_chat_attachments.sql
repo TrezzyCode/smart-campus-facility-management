@@ -406,4 +406,3 @@ grant execute on function public.send_community_attachment(text, text, text, big
 grant execute on function public.send_direct_attachment(uuid, text, text, text, bigint) to authenticated;
 
 commit;
-

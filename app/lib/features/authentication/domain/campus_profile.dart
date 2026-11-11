@@ -65,4 +65,3 @@ String _usableName(String? value, String email) {
   final local = email.split('@').first;
   return local.substring(0, local.length < 5 ? local.length : 5);
 }
-

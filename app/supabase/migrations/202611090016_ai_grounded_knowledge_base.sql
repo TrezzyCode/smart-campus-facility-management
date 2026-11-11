@@ -209,4 +209,3 @@ grant execute on function public.save_ai_knowledge_article(uuid, text, text, tex
 grant execute on function public.archive_ai_knowledge_article(uuid) to authenticated;
 grant execute on function public.list_pending_ai_reviews() to authenticated;
 
-

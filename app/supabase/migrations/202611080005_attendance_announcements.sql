@@ -217,4 +217,3 @@ grant execute on function public.get_unread_announcements() to authenticated;
 grant execute on function public.mark_announcement_read(uuid) to authenticated;
 
 commit;
-

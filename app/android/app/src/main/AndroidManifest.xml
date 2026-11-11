@@ -4,8 +4,8 @@
     <application
         android:label="UniServe"
         android:name="${applicationName}"
-        android:icon="@drawable/smart_campus_logo"
-        android:roundIcon="@drawable/smart_campus_logo">
+        android:icon="@drawable/uniserve_logo"
+        android:roundIcon="@drawable/uniserve_logo">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -54,4 +54,3 @@
         </intent>
     </queries>
 </manifest>
-

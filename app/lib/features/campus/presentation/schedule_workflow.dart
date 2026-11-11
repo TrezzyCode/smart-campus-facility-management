@@ -632,4 +632,3 @@ TimeOfDay _storedTime(String? value, TimeOfDay fallback) {
     minute: int.tryParse(parts[1]) ?? fallback.minute,
   );
 }
-

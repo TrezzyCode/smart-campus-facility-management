@@ -219,4 +219,3 @@ grant execute on function public.create_class_schedule(text, text, smallint, tim
 grant execute on function public.create_attendance_session(text, uuid) to authenticated;
 
 commit;
-

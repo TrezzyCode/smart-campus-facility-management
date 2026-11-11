@@ -314,4 +314,3 @@ class _TimeSegmentState extends State<_TimeSegment> {
     );
   }
 }
-

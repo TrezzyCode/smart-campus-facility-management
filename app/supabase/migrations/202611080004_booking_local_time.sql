@@ -74,4 +74,3 @@ grant execute on function public.create_room_booking_local(text, date, time, tim
 to authenticated;
 
 commit;
-

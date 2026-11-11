@@ -56,4 +56,3 @@ Migration 17 prepares the free `gemini-3.5-flash-lite` replacement; the Edge
 Function retries transient Gemini capacity/time-out failures before falling
 back safely to the Mock draft.
 
-

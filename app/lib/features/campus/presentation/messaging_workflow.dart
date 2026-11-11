@@ -365,11 +365,42 @@ class _CampusMessagingWorkflowState
             .map(
               (contact) => DropdownMenuItem(
                 value: contact,
-                child: Text(
-                  compact
-                      ? contact.fullName
-                      : '${contact.fullName} · ${contact.email}',
-                  overflow: TextOverflow.ellipsis,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        compact
+                            ? contact.fullName
+                            : '${contact.fullName} · ${contact.email}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (contact.unreadCount > 0) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 22),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.error,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          contact.unreadCount > 99
+                              ? '99+'
+                              : '${contact.unreadCount}',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onError,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             )
@@ -554,7 +585,14 @@ class _CampusMessagingWorkflowState
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
     setState(() {
-      _contact = contact;
+      _contact = contact.copyWith(unreadCount: 0);
+      _contacts = _contacts
+          .map(
+            (item) => item.id == contact.id
+                ? item.copyWith(unreadCount: 0)
+                : item,
+          )
+          .toList(growable: false);
       _conversationId = null;
       _error = null;
     });
@@ -1524,6 +1562,17 @@ class _MessageBubble extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (message.senderRole == 'admin') ...[
+                          const SizedBox(width: 4),
+                          const Tooltip(
+                            message: 'Admin',
+                            child: Icon(
+                              Icons.verified_rounded,
+                              size: 15,
+                              color: Color(0xFF1877F2),
+                            ),
+                          ),
+                        ],
                         if (canManage) ...[
                           const SizedBox(width: 6),
                           InkWell(
@@ -2007,4 +2056,3 @@ class _ChatEmpty extends StatelessWidget {
 String _messageTime(DateTime value) =>
     '${value.hour.toString().padLeft(2, '0')}:'
     '${value.minute.toString().padLeft(2, '0')}';
-

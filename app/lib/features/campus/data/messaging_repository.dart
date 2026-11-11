@@ -18,6 +18,7 @@ class ChatContact {
     required this.email,
     required this.role,
     this.avatarPath,
+    this.unreadCount = 0,
   });
 
   factory ChatContact.fromJson(Map<String, dynamic> json) => ChatContact(
@@ -26,6 +27,7 @@ class ChatContact {
     email: json['email'] as String,
     role: json['role'] as String,
     avatarPath: json['avatar_path'] as String?,
+    unreadCount: (json['unread_count'] as num?)?.toInt() ?? 0,
   );
 
   final String id;
@@ -33,6 +35,16 @@ class ChatContact {
   final String email;
   final String role;
   final String? avatarPath;
+  final int unreadCount;
+
+  ChatContact copyWith({int? unreadCount}) => ChatContact(
+    id: id,
+    fullName: fullName,
+    email: email,
+    role: role,
+    avatarPath: avatarPath,
+    unreadCount: unreadCount ?? this.unreadCount,
+  );
 }
 
 class ChatMessage {
@@ -40,6 +52,7 @@ class ChatMessage {
     required this.id,
     required this.senderId,
     required this.senderName,
+    this.senderRole,
     required this.body,
     required this.createdAt,
     required this.updatedAt,
@@ -53,6 +66,7 @@ class ChatMessage {
     id: json['id'] as String,
     senderId: json['sender_id'] as String,
     senderName: json['sender_name'] as String,
+    senderRole: json['sender_role'] as String?,
     body: json['body'] as String,
     createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
     updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),
@@ -65,6 +79,7 @@ class ChatMessage {
   final String id;
   final String senderId;
   final String senderName;
+  final String? senderRole;
   final String body;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -305,7 +320,6 @@ class MessagingRepository {
         .stream(primaryKey: ['id'])
         .eq('recipient_id', userId)
         .order('created_at', ascending: false)
-        .limit(100)
         .map(
           (rows) => rows
               .map((row) => AppNotification.fromJson(row))
@@ -593,4 +607,3 @@ final messagingRepositoryProvider = Provider<MessagingRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : MessagingRepository(client);
 });
-

@@ -392,4 +392,3 @@ Deno.serve(async (req) => {
     return response({ fallback: true, reason: "generation_failed" }, 202);
   }
 });
-

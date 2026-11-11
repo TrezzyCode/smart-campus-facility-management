@@ -104,4 +104,3 @@ alter table public.ai_prompt_templates enable row level security;
 revoke all on table public.ai_prompt_templates from anon, authenticated;
 
 commit;
-

@@ -189,4 +189,3 @@ to authenticated
 using (public.is_campus_admin());
 
 commit;
-

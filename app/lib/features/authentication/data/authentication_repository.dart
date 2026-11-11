@@ -274,4 +274,3 @@ class AuthenticationRepository {
     return 'Campus authentication is unavailable. Please try again.';
   }
 }
-
