@@ -30,7 +30,7 @@ class _CampusScheduleWorkflowState
     'Sunday',
   ];
 
-  int _weekday = DateTime.now().weekday;
+  int? _weekday = DateTime.now().weekday;
   bool _loading = true;
   String? _error;
   List<CampusSchedule> _schedules = const [];
@@ -45,9 +45,9 @@ class _CampusScheduleWorkflowState
 
   @override
   Widget build(BuildContext context) {
-    final selected = _schedules
-        .where((item) => item.weekday == _weekday)
-        .toList();
+    final selected = _weekday == null
+        ? _schedules
+        : _schedules.where((item) => item.weekday == _weekday).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,27 +69,54 @@ class _CampusScheduleWorkflowState
           ],
         ),
         const SizedBox(height: AppPrimitives.space3),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SegmentedButton<int>(
-            showSelectedIcon: false,
-            segments: [
-              for (var index = 0; index < _days.length; index++)
-                ButtonSegment(
-                  value: index + 1,
-                  label: Text(_days[index].substring(0, 3)),
-                ),
-            ],
-            selected: {_weekday},
-            onSelectionChanged: (value) =>
-                setState(() => _weekday = value.first),
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final fittingDays = (constraints.maxWidth / (48 * textScale))
+                .floor()
+                .clamp(1, 7);
+            final daysPerRow = fittingDays == 7
+                ? 7
+                : fittingDays >= 4
+                ? 4
+                : fittingDays;
+            if (daysPerRow == 7) return _daySegments([1, 2, 3, 4, 5, 6, 7]);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var start = 1; start <= 7; start += daysPerRow) ...[
+                  if (start > 1) const SizedBox(height: AppPrimitives.space2),
+                  _daySegments([
+                    for (
+                      var day = start;
+                      day <= 7 && day < start + daysPerRow;
+                      day++
+                    )
+                      day,
+                  ]),
+                ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: AppPrimitives.space5),
-        Text(
-          _days[_weekday - 1],
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _weekday == null ? 'All days' : _days[_weekday! - 1],
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            FilterChip(
+              label: const Text('All days'),
+              selected: _weekday == null,
+              onSelected: (selected) => setState(
+                () => _weekday = selected ? null : DateTime.now().weekday,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: AppPrimitives.space3),
         if (_loading)
@@ -104,27 +131,67 @@ class _CampusScheduleWorkflowState
             ),
           )
         else if (selected.isEmpty)
-          const _ScheduleMessage(
+          _ScheduleMessage(
             icon: Icons.wb_sunny_outlined,
-            message: 'No Class!! Enjoy your day',
+            message: _weekday == null
+                ? 'No classes scheduled this week.'
+                : 'No Class!! Enjoy your day',
           )
+        else if (_weekday != null)
+          ..._scheduleCards(selected)
         else
-          for (var index = 0; index < selected.length; index++) ...[
-            _ScheduleCard(
-              schedule: selected[index],
-              onEdit: selected[index].canManage
-                  ? () => _editClass(selected[index])
-                  : null,
-              onDelete: selected[index].canManage
-                  ? () => _deleteClass(selected[index])
-                  : null,
-            ),
-            if (index != selected.length - 1)
+          for (var day = 1; day <= _days.length; day++)
+            if (_schedules.any((schedule) => schedule.weekday == day)) ...[
+              if (_schedules.any((schedule) => schedule.weekday < day))
+                const SizedBox(height: AppPrimitives.space5),
+              Text(
+                _days[day - 1],
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: AppPrimitives.space3),
-          ],
+              ..._scheduleCards(
+                _schedules
+                    .where((schedule) => schedule.weekday == day)
+                    .toList(),
+              ),
+            ],
       ],
     );
   }
+
+  Widget _daySegments(List<int> days) => SegmentedButton<int>(
+    showSelectedIcon: false,
+    emptySelectionAllowed: true,
+    style: const ButtonStyle(
+      padding: WidgetStatePropertyAll(EdgeInsets.zero),
+      minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+    ),
+    segments: [
+      for (final day in days)
+        ButtonSegment(value: day, label: Text(_days[day - 1].substring(0, 3))),
+    ],
+    selected: _weekday != null && days.contains(_weekday) ? {_weekday!} : {},
+    onSelectionChanged: (value) {
+      if (value.isNotEmpty) setState(() => _weekday = value.first);
+    },
+  );
+
+  List<Widget> _scheduleCards(List<CampusSchedule> schedules) => [
+    for (var index = 0; index < schedules.length; index++) ...[
+      _ScheduleCard(
+        schedule: schedules[index],
+        onEdit: schedules[index].canManage
+            ? () => _editClass(schedules[index])
+            : null,
+        onDelete: schedules[index].canManage
+            ? () => _deleteClass(schedules[index])
+            : null,
+      ),
+      if (index != schedules.length - 1)
+        const SizedBox(height: AppPrimitives.space3),
+    ],
+  ];
 
   Future<void> _load() async {
     final repository = ref.read(campusServiceRepositoryProvider);
@@ -172,7 +239,7 @@ class _CampusScheduleWorkflowState
       builder: (_) => _CreateScheduleSheet(
         rooms: _rooms,
         students: _students,
-        initialWeekday: _weekday,
+        initialWeekday: _weekday ?? DateTime.now().weekday,
         repository: ref.read(campusServiceRepositoryProvider)!,
       ),
     );
