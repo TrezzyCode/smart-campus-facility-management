@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/notifications/push_registration.dart';
 import '../domain/campus_profile.dart';
 
 class CampusAuthFailure implements Exception {
@@ -165,6 +166,7 @@ class AuthenticationRepository {
   }
 
   Future<void> signOut() async {
+    await PushRegistration.instance.unregisterCurrentAccount();
     final preferences = await SharedPreferences.getInstance();
     await preferences.remove(_sessionOnlyKey);
     await _client.auth.signOut();

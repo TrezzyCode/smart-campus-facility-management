@@ -13,6 +13,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/notifications/push_registration.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/spring_pressable.dart';
@@ -53,7 +54,26 @@ class _CampusShellState extends ConsumerState<CampusShell> {
   @override
   void initState() {
     super.initState();
+    PushRegistration.instance.openedKind.addListener(_openPushDestination);
     WidgetsBinding.instance.addPostFrameCallback((_) => _restoreSession());
+  }
+
+  void _openPushDestination() {
+    final pending = PushRegistration.instance.openedKind.value;
+    if (!mounted || _profile == null || _restoringSession || pending == null) {
+      return;
+    }
+    PushRegistration.instance.openedKind.value = null;
+    setState(() {
+      _tab = pending == 'announcement' || pending == 'booking_reminder' ? 1 : 2;
+      if (_tab == 2) _hasOpenedInbox = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    PushRegistration.instance.openedKind.removeListener(_openPushDestination);
+    super.dispose();
   }
 
   @override
@@ -244,6 +264,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
           _hasOpenedInbox = false;
         }
       });
+      _openPushDestination();
     } on Object {
       if (!mounted) return;
       setState(() => _restoringSession = false);
@@ -765,9 +786,14 @@ class _RoleHome extends ConsumerWidget {
       repository: messaging,
       onOpen: (notification) {
         unawaited(messaging?.markNotificationRead(notification.id));
-        if (notification.kind == 'announcement') {
+        if (notification.kind == 'announcement' ||
+            notification.kind == 'booking_reminder') {
           final action = actions.firstWhere(
-            (item) => item.kind == 'announcements',
+            (item) =>
+                item.kind ==
+                (notification.kind == 'announcement'
+                    ? 'announcements'
+                    : 'booking'),
           );
           Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -1183,6 +1209,8 @@ class _NotificationHostState extends State<_NotificationHost> {
             child: Icon(
               notification.kind == 'announcement'
                   ? Icons.campaign_outlined
+                  : notification.kind == 'booking_reminder'
+                  ? Icons.event_available_outlined
                   : Icons.chat_bubble_outline_rounded,
               color: Theme.of(context).colorScheme.onPrimaryContainer,
             ),
