@@ -96,7 +96,6 @@ class _CampusBookingWorkflowState extends ConsumerState<CampusBookingWorkflow> {
                         block: block,
                         rooms: blockRooms,
                         onStatus: () => _showRoomStatus(block, blockRooms),
-                        onBook: () => _showBookingSheet(block, blockRooms),
                       ),
                     );
                   }).toList(),
@@ -112,23 +111,12 @@ class _CampusBookingWorkflowState extends ConsumerState<CampusBookingWorkflow> {
   Future<void> _showRoomStatus(String block, List<CampusRoom> rooms) async {
     final repository = _repository;
     if (repository == null) return;
-    await showModalBottomSheet<void>(
+    final booked = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) =>
           _RoomStatusSheet(block: block, rooms: rooms, repository: repository),
-    );
-  }
-
-  Future<void> _showBookingSheet(String block, List<CampusRoom> rooms) async {
-    if (rooms.isEmpty || _repository == null) return;
-    final booked = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) =>
-          _BookingSheet(block: block, rooms: rooms, repository: _repository!),
     );
     if (booked == true && mounted) {
       _showMessage('Room booked. It is now listed under My bookings.');
@@ -210,10 +198,10 @@ class _OpeningHoursBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
         color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
@@ -251,13 +239,11 @@ class _BlockCard extends StatelessWidget {
     required this.block,
     required this.rooms,
     required this.onStatus,
-    required this.onBook,
   });
 
   final String block;
   final List<CampusRoom> rooms;
   final VoidCallback onStatus;
-  final VoidCallback onBook;
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +251,7 @@ class _BlockCard extends StatelessWidget {
     return InteractiveSurface(
       spotlight: Theme.of(context).brightness == Brightness.dark,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -302,17 +288,14 @@ class _BlockCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: onStatus,
-              icon: const Icon(Icons.meeting_room_outlined),
-              label: const Text('Room status'),
-            ),
             const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: onBook,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Book a room'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: rooms.isEmpty ? null : onStatus,
+                icon: const Icon(Icons.arrow_forward_rounded),
+                label: const Text('Browse rooms'),
+              ),
             ),
           ],
         ),
@@ -327,12 +310,14 @@ class _RoomStatusTile extends StatelessWidget {
     required this.booked,
     required this.selectedWindow,
     required this.dayWindows,
+    required this.onBook,
   });
 
   final CampusRoom room;
   final bool booked;
   final String selectedWindow;
   final List<CampusRoomBookingWindow> dayWindows;
+  final VoidCallback? onBook;
 
   @override
   Widget build(BuildContext context) {
@@ -379,20 +364,16 @@ class _RoomStatusTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              booked ? 'BOOKED' : 'AVAILABLE',
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w800,
-                fontSize: 10,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                booked ? 'Booked' : 'Available',
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: color, fontWeight: FontWeight.w800),
               ),
-            ),
+              TextButton(onPressed: onBook, child: const Text('Book')),
+            ],
           ),
         ],
       ),
@@ -528,6 +509,9 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
                   itemBuilder: (_, index) => _RoomStatusTile(
                     room: widget.rooms[index],
                     booked: _booked.contains(widget.rooms[index].id),
+                    onBook: _booked.contains(widget.rooms[index].id)
+                        ? null
+                        : () => _bookRoom(widget.rooms[index]),
                     selectedWindow:
                         '${formatTime12h(TimeOfDay.fromDateTime(_start))}–'
                         '${formatTime12h(TimeOfDay.fromDateTime(_start.add(Duration(hours: _duration))))}',
@@ -609,6 +593,24 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
       await _refresh();
     }
   }
+
+  Future<void> _bookRoom(CampusRoom room) async {
+    final booked = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _BookingSheet(
+        block: widget.block,
+        rooms: widget.rooms,
+        repository: widget.repository,
+        initialRoom: room,
+        initialDate: _date,
+        initialTime: _time,
+        initialDuration: _duration,
+      ),
+    );
+    if (booked == true && mounted) Navigator.of(context).pop(true);
+  }
 }
 
 class _BookingSheet extends StatefulWidget {
@@ -616,18 +618,26 @@ class _BookingSheet extends StatefulWidget {
     required this.block,
     required this.rooms,
     required this.repository,
+    this.initialRoom,
+    this.initialDate,
+    this.initialTime,
+    this.initialDuration,
   });
 
   final String block;
   final List<CampusRoom> rooms;
   final CampusServiceRepository repository;
+  final CampusRoom? initialRoom;
+  final DateTime? initialDate;
+  final TimeOfDay? initialTime;
+  final int? initialDuration;
 
   @override
   State<_BookingSheet> createState() => _BookingSheetState();
 }
 
 class _BookingSheetState extends State<_BookingSheet> {
-  late CampusRoom _room = widget.rooms.first;
+  late CampusRoom _room = widget.initialRoom ?? widget.rooms.first;
   late DateTime _date;
   TimeOfDay _time = const TimeOfDay(hour: 9, minute: 0);
   int _durationHours = 1;
@@ -638,7 +648,13 @@ class _BookingSheetState extends State<_BookingSheet> {
   void initState() {
     super.initState();
     _setInitialTime(DateTime.now());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadCampusTime());
+    if (widget.initialDate != null) {
+      _date = widget.initialDate!;
+      _time = widget.initialTime ?? _time;
+      _durationHours = widget.initialDuration ?? _durationHours;
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadCampusTime());
+    }
   }
 
   void _setInitialTime(DateTime now) {
@@ -859,7 +875,7 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
     final active = _hovered || _touching;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, 96);
+        final size = Size(constraints.maxWidth, 76);
         return Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) {
@@ -902,8 +918,8 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
                     ..setTranslationRaw(0, active && !reducedMotion ? -4 : 0, 0)
                     ..rotateX(_x)
                     ..rotateY(_y),
-                  height: 96,
-                  padding: const EdgeInsets.all(14),
+                  constraints: const BoxConstraints(minHeight: 76),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,

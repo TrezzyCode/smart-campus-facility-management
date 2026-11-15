@@ -46,6 +46,7 @@ class CampusShell extends ConsumerStatefulWidget {
 
 class _CampusShellState extends ConsumerState<CampusShell> {
   int _tab = 0;
+  bool _hasOpenedInbox = false;
   CampusProfile? _profile;
   bool _restoringSession = true;
 
@@ -58,6 +59,113 @@ class _CampusShellState extends ConsumerState<CampusShell> {
   @override
   Widget build(BuildContext context) {
     final repository = ref.watch(authenticationRepositoryProvider);
+    final signedInProfile = _profile;
+    if (signedInProfile != null && !_restoringSession) {
+      final role = signedInProfile.canUse(CampusPortal.student)
+          ? CampusRole.student
+          : CampusRole.staff;
+      void openMessages() {
+        setState(() {
+          _tab = 2;
+          _hasOpenedInbox = true;
+        });
+      }
+
+      void onProfileChanged(CampusProfile profile) {
+        setState(() => _profile = profile);
+      }
+
+      return PopScope(
+        canPop: _tab == 0,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop && _tab != 0) setState(() => _tab = 0);
+        },
+        child: Scaffold(
+          body: IndexedStack(
+            index: _tab.clamp(0, 3),
+            children: [
+              _RoleHome(
+                role: role,
+                profile: signedInProfile,
+                appearance: widget.appearance,
+                onAppearanceChanged: widget.onAppearanceChanged,
+                onOpenMessages: openMessages,
+                onOpenAccount: () => setState(() => _tab = 3),
+                onProfileChanged: onProfileChanged,
+              ),
+              _RoleServicesPage(
+                role: role,
+                profile: signedInProfile,
+                appearance: widget.appearance,
+                onAppearanceChanged: widget.onAppearanceChanged,
+                onOpenMessages: openMessages,
+                onProfileChanged: onProfileChanged,
+              ),
+              Scaffold(
+                appBar: AppBar(title: const Text('Messages')),
+                body: SafeArea(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: _hasOpenedInbox
+                          ? CampusMessagingWorkflow(
+                              key: ValueKey(signedInProfile.id),
+                              profile: signedInProfile,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
+              _PageFrame(
+                title: 'My account',
+                subtitle: 'Profile, password and appearance',
+                appearance: widget.appearance,
+                onAppearanceChanged: widget.onAppearanceChanged,
+                children: [
+                  AccountWorkflow(
+                    profile: signedInProfile,
+                    onChanged: onProfileChanged,
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _signOut,
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Sign out'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+              ? null
+              : NavigationBar(
+                  selectedIndex: _tab.clamp(0, 3),
+                  onDestinationSelected: (index) => setState(() {
+                    _tab = index;
+                    if (index == 2) _hasOpenedInbox = true;
+                  }),
+                  destinations: const [
+                    NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      label: 'Home',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.grid_view_rounded),
+                      label: 'Services',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.forum_outlined),
+                      label: 'Inbox',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.person_outline_rounded),
+                      label: 'Account',
+                    ),
+                  ],
+                ),
+        ),
+      );
+    }
     final studentSignedIn = _profile?.canUse(CampusPortal.student) ?? false;
     final staffSignedIn = _profile?.canUse(CampusPortal.staff) ?? false;
     final pages = <Widget>[
@@ -77,7 +185,8 @@ class _CampusShellState extends ConsumerState<CampusShell> {
               profile: _profile!,
               appearance: widget.appearance,
               onAppearanceChanged: widget.onAppearanceChanged,
-              onSignOut: _signOut,
+              onOpenMessages: () => setState(() => _tab = 2),
+              onOpenAccount: () => setState(() => _tab = 3),
               onProfileChanged: (profile) => setState(() => _profile = profile),
             )
           : _RoleLoginPage(
@@ -101,7 +210,8 @@ class _CampusShellState extends ConsumerState<CampusShell> {
               profile: _profile!,
               appearance: widget.appearance,
               onAppearanceChanged: widget.onAppearanceChanged,
-              onSignOut: _signOut,
+              onOpenMessages: () => setState(() => _tab = 2),
+              onOpenAccount: () => setState(() => _tab = 3),
               onProfileChanged: (profile) => setState(() => _profile = profile),
             )
           : _RoleLoginPage(
@@ -143,7 +253,8 @@ class _CampusShellState extends ConsumerState<CampusShell> {
         _profile = profile;
         _restoringSession = false;
         if (profile != null) {
-          _tab = profile.canUse(CampusPortal.student) ? 1 : 2;
+          _tab = 0;
+          _hasOpenedInbox = false;
         }
       });
     } on Object {
@@ -174,7 +285,11 @@ class _CampusShellState extends ConsumerState<CampusShell> {
         rememberMe: rememberMe,
       );
       if (!mounted) return 'The sign-in screen is no longer active.';
-      setState(() => _profile = profile);
+      setState(() {
+        _profile = profile;
+        _tab = 0;
+        _hasOpenedInbox = false;
+      });
       return null;
     } on CampusAuthFailure catch (error) {
       if (!repository.hasSession && mounted) {
@@ -206,7 +321,13 @@ class _CampusShellState extends ConsumerState<CampusShell> {
     } on Object {
       if (mounted) _showMessage('The remote sign-out could not be confirmed.');
     }
-    if (mounted) setState(() => _profile = null);
+    if (mounted) {
+      setState(() {
+        _profile = null;
+        _tab = 0;
+        _hasOpenedInbox = false;
+      });
+    }
   }
 
   void _showMessage(String message) =>
@@ -596,14 +717,16 @@ class _RoleHome extends ConsumerWidget {
     required this.profile,
     required this.appearance,
     required this.onAppearanceChanged,
-    required this.onSignOut,
+    required this.onOpenMessages,
+    required this.onOpenAccount,
     required this.onProfileChanged,
   });
   final CampusRole role;
   final CampusProfile profile;
   final AppAppearance appearance;
   final ValueChanged<AppAppearance> onAppearanceChanged;
-  final Future<void> Function() onSignOut;
+  final VoidCallback onOpenMessages;
+  final VoidCallback onOpenAccount;
   final ValueChanged<CampusProfile> onProfileChanged;
 
   bool get isStudent => role == CampusRole.student;
@@ -633,32 +756,20 @@ class _RoleHome extends ConsumerWidget {
             ),
           );
         } else {
-          showCampusMessagingSheet(context: context, profile: profile);
+          onOpenMessages();
         }
       },
       builder: (counts) => _PageFrame(
         title: 'Hi, ${profile.fullName.split(' ').first}',
-        subtitle: isStudent
-            ? 'What would you like to do on campus today?'
-            : 'Your campus operations are ready at a glance.',
-        trailing: PopupMenuButton<String>(
-          tooltip: 'Account menu',
-          onSelected: (value) {
-            if (value == 'sign-out') unawaited(onSignOut());
-          },
-          itemBuilder: (context) => const [
-            PopupMenuItem<String>(
-              value: 'sign-out',
-              child: Row(
-                children: [
-                  Icon(Icons.logout_rounded),
-                  SizedBox(width: 12),
-                  Text('Sign out'),
-                ],
-              ),
-            ),
-          ],
-          child: _AvatarBadge(
+        subtitle: profile.role == CampusAccountRole.admin
+            ? 'Campus administration'
+            : isStudent
+            ? 'Your campus day'
+            : 'Your campus workday',
+        trailing: IconButton(
+          tooltip: 'Open account',
+          onPressed: onOpenAccount,
+          icon: _AvatarBadge(
             label: profile.role == CampusAccountRole.admin
                 ? 'AD'
                 : isStudent
@@ -670,66 +781,291 @@ class _RoleHome extends ConsumerWidget {
         appearance: appearance,
         onAppearanceChanged: onAppearanceChanged,
         children: [
-          _GradientPanel(
-            eyebrow: isStudent ? 'STUDENT SPACE' : 'STAFF SPACE',
-            title: isStudent
-                ? 'Make campus\nwork for you.'
-                : 'Keep campus\nrunning smoothly.',
-            body: isStudent
-                ? 'Your bookings, check-ins, and conversations in one place.'
-                : 'Review requests, coordinate spaces, and support students.',
-            icon: isStudent ? Icons.auto_awesome_outlined : Icons.tune_rounded,
-          ),
-          _SectionHeading(
-            isStudent ? 'Your services' : 'Operations',
-            trailing: '${actions.length} SERVICES',
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final cols = constraints.maxWidth > 760
-                  ? 3
-                  : constraints.maxWidth > 440
-                  ? 2
-                  : 1;
-              final isWide = cols == 1;
-              return GridView.builder(
-                itemCount: actions.length,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cols,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  mainAxisExtent: isWide ? 108 : 154,
-                ),
-                itemBuilder: (context, index) => _ServiceCard(
-                  action: actions[index],
-                  role: role,
-                  profile: profile,
-                  onProfileChanged: onProfileChanged,
-                  unreadCount: switch (actions[index].kind) {
-                    'messages' => counts.messages,
-                    'announcements' => counts.announcements,
-                    _ => 0,
-                  },
-                  onOpened: switch (actions[index].kind) {
-                    'messages' => () async {
-                      await messaging?.markNotificationsRead(
-                        'community_message',
-                      );
-                      await messaging?.markNotificationsRead('direct_message');
-                    },
-                    'announcements' => () => messaging?.markNotificationsRead(
-                      'announcement',
-                    ),
-                    _ => null,
-                  },
+          _TodaySummaryCard(
+            messageCount: counts.messages,
+            announcementCount: counts.announcements,
+            onOpen: () {
+              if (counts.messages > 0) {
+                onOpenMessages();
+                return;
+              }
+              final action = actions.firstWhere(
+                (item) =>
+                    item.kind ==
+                    (counts.announcements > 0 ? 'announcements' : 'schedule'),
+              );
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => _ServicePage(
+                    action: action,
+                    role: role,
+                    profile: profile,
+                    onProfileChanged: onProfileChanged,
+                  ),
                 ),
               );
             },
           ),
+          const _SectionHeading('Quick actions', trailing: ''),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final quickKinds = isStudent
+                  ? const ['booking', 'attendance', 'maintenance', 'messages']
+                  : const [
+                      'maintenance',
+                      'schedule',
+                      'announcements',
+                      'messages',
+                    ];
+              final width = (constraints.maxWidth - 12) / 2;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: quickKinds.map((kind) {
+                  final action = actions.firstWhere(
+                    (item) => item.kind == kind,
+                  );
+                  return SizedBox(
+                    width: width,
+                    child: _QuickActionCard(
+                      action: action,
+                      unreadCount: kind == 'messages' ? counts.messages : 0,
+                      onTap: () {
+                        if (kind == 'messages') {
+                          onOpenMessages();
+                          return;
+                        }
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => _ServicePage(
+                              action: action,
+                              role: role,
+                              profile: profile,
+                              onProfileChanged: onProfileChanged,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+          const _SectionHeading('More services', trailing: ''),
+          ...actions
+              .where(
+                (action) =>
+                    !(isStudent
+                            ? const [
+                                'booking',
+                                'attendance',
+                                'maintenance',
+                                'messages',
+                              ]
+                            : const [
+                                'maintenance',
+                                'schedule',
+                                'announcements',
+                                'messages',
+                              ])
+                        .contains(action.kind),
+              )
+              .map(
+                (action) => _ServiceCard(
+                  action: action,
+                  role: role,
+                  profile: profile,
+                  onProfileChanged: onProfileChanged,
+                  onOpenMessages: onOpenMessages,
+                  onOpenAccount: onOpenAccount,
+                  unreadCount: action.kind == 'announcements'
+                      ? counts.announcements
+                      : 0,
+                ),
+              ),
         ],
       ),
+    );
+  }
+}
+
+class _TodaySummaryCard extends StatelessWidget {
+  const _TodaySummaryCard({
+    required this.messageCount,
+    required this.announcementCount,
+    required this.onOpen,
+  });
+
+  final int messageCount;
+  final int announcementCount;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final hasMessages = messageCount > 0;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      color: colors.primaryContainer,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Today',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: colors.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                hasMessages
+                    ? '$messageCount unread ${messageCount == 1 ? 'message' : 'messages'}'
+                    : 'No unread messages',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: colors.onPrimaryContainer,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                announcementCount > 0
+                    ? '$announcementCount new ${announcementCount == 1 ? 'announcement' : 'announcements'}'
+                    : 'Check your schedule and campus updates.',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: colors.onPrimaryContainer),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                hasMessages
+                    ? 'Open inbox  →'
+                    : announcementCount > 0
+                    ? 'View announcements  →'
+                    : 'View schedule  →',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: colors.onPrimaryContainer,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionCard extends StatelessWidget {
+  const _QuickActionCard({
+    required this.action,
+    required this.onTap,
+    this.unreadCount = 0,
+  });
+
+  final _ServiceAction action;
+  final VoidCallback onTap;
+  final int unreadCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 96),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Badge(
+                  isLabelVisible: unreadCount > 0,
+                  label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
+                  child: Icon(action.icon, color: colors.primary),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  action.title,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleServicesPage extends ConsumerWidget {
+  const _RoleServicesPage({
+    required this.role,
+    required this.profile,
+    required this.appearance,
+    required this.onAppearanceChanged,
+    required this.onOpenMessages,
+    required this.onProfileChanged,
+  });
+
+  final CampusRole role;
+  final CampusProfile profile;
+  final AppAppearance appearance;
+  final ValueChanged<AppAppearance> onAppearanceChanged;
+  final VoidCallback onOpenMessages;
+  final ValueChanged<CampusProfile> onProfileChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final actions = role == CampusRole.student
+        ? _studentActions
+        : _staffActions;
+    final repository = ref.watch(messagingRepositoryProvider);
+    return StreamBuilder<List<AppNotification>>(
+      stream: repository?.notifications(),
+      builder: (context, snapshot) {
+        final unread =
+            snapshot.data?.where((item) => !item.isRead) ??
+            const Iterable<AppNotification>.empty();
+        return _PageFrame(
+          title: 'Services',
+          subtitle: profile.role == CampusAccountRole.admin
+              ? 'Campus administration'
+              : role == CampusRole.student
+              ? 'Find the campus service you need.'
+              : 'Manage campus requests and schedules.',
+          appearance: appearance,
+          onAppearanceChanged: onAppearanceChanged,
+          children: actions
+              .where((action) => action.kind != 'account')
+              .map(
+                (action) => _ServiceCard(
+                  action: action,
+                  role: role,
+                  profile: profile,
+                  onProfileChanged: onProfileChanged,
+                  onOpenMessages: onOpenMessages,
+                  unreadCount: unread.where((item) {
+                    if (action.kind == 'messages') {
+                      return item.kind == 'community_message' ||
+                          item.kind == 'direct_message';
+                    }
+                    return action.kind == 'announcements' &&
+                        item.kind == 'announcement';
+                  }).length,
+                ),
+              )
+              .toList(),
+        );
+      },
     );
   }
 }
@@ -1201,15 +1537,17 @@ class _ServiceCard extends StatelessWidget {
     required this.role,
     required this.profile,
     required this.onProfileChanged,
+    required this.onOpenMessages,
+    this.onOpenAccount,
     this.unreadCount = 0,
-    this.onOpened,
   });
   final _ServiceAction action;
   final CampusRole role;
   final CampusProfile profile;
   final ValueChanged<CampusProfile> onProfileChanged;
+  final VoidCallback onOpenMessages;
+  final VoidCallback? onOpenAccount;
   final int unreadCount;
-  final Future<void>? Function()? onOpened;
 
   @override
   Widget build(BuildContext context) {
@@ -1306,9 +1644,12 @@ class _ServiceCard extends StatelessWidget {
   }
 
   void _open(BuildContext context) {
-    unawaited(onOpened?.call());
     if (action.kind == 'messages') {
-      showCampusMessagingSheet(context: context, profile: profile);
+      onOpenMessages();
+      return;
+    }
+    if (action.kind == 'account' && onOpenAccount != null) {
+      onOpenAccount!();
       return;
     }
     Navigator.of(context).push(
@@ -1393,13 +1734,15 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
             child: ListView(
               padding: EdgeInsets.all(constraints.maxWidth > 700 ? 28 : 18),
               children: [
-                _GradientPanel(
-                  eyebrow: isStudent ? 'STUDENT SERVICE' : 'STAFF WORKSPACE',
-                  title: _pageTitle,
-                  body: _pageDescription,
-                  icon: widget.action.icon,
-                ),
-                const SizedBox(height: 20),
+                if (widget.action.kind != 'booking') ...[
+                  _GradientPanel(
+                    eyebrow: isStudent ? 'STUDENT SERVICE' : 'STAFF WORKSPACE',
+                    title: _pageTitle,
+                    body: _pageDescription,
+                    icon: widget.action.icon,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 if (_submitted)
                   _SuccessPanel(title: _successTitle, body: _successBody),
                 if (!_submitted) ..._buildWorkflow(context, colors),
@@ -2321,130 +2664,136 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
               onPanStart: (details) => _track(details.localPosition, size),
               onPanUpdate: (details) => _track(details.localPosition, size),
               onPanEnd: (_) => _scheduleTouchReset(),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: _reducedMotion ? 0 : 1),
-              duration: _reducedMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              builder: (context, _, child) {
-                final transform = Matrix4.identity()
-                  ..setEntry(3, 2, 0.001)
-                  ..rotateX(_rotateX)
-                  ..rotateY(_rotateY);
-                return Transform(
-                  alignment: Alignment.center,
-                  transform: transform,
-                  child: child,
-                );
-              },
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: _reducedMotion ? 0 : 1),
+                duration: _reducedMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                builder: (context, _, child) {
+                  final transform = Matrix4.identity()
+                    ..setEntry(3, 2, 0.001)
+                    ..rotateX(_rotateX)
+                    ..rotateY(_rotateY);
+                  return Transform(
+                    alignment: Alignment.center,
+                    transform: transform,
+                    child: child,
+                  );
+                },
                 child: Container(
                   height: 112,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      colors.surfaceContainerHighest,
-                      Color.lerp(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
                         colors.surfaceContainerHighest,
-                        widget.accent,
-                        0.12,
-                      )!,
+                        Color.lerp(
+                          colors.surfaceContainerHighest,
+                          widget.accent,
+                          0.12,
+                        )!,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: colors.outlineVariant),
+                    boxShadow: [
+                      BoxShadow(
+                        color: widget.accent.withValues(alpha: 0.12),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: colors.outlineVariant),
-                  boxShadow: [
-                    BoxShadow(
-                      color: widget.accent.withValues(alpha: 0.12),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: AnimatedOpacity(
-                          opacity: _engaged && !_reducedMotion ? 1 : 0,
-                          duration: const Duration(milliseconds: 150),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                center: Alignment(
-                                  _mouseX * 2 - 1,
-                                  _mouseY * 2 - 1,
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedOpacity(
+                            opacity: _engaged && !_reducedMotion ? 1 : 0,
+                            duration: const Duration(milliseconds: 150),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: RadialGradient(
+                                  center: Alignment(
+                                    _mouseX * 2 - 1,
+                                    _mouseY * 2 - 1,
+                                  ),
+                                  radius: 0.8,
+                                  colors: [
+                                    Colors.white.withValues(alpha: 0.20),
+                                    Colors.transparent,
+                                  ],
                                 ),
-                                radius: 0.8,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.20),
-                                  Colors.transparent,
-                                ],
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: widget.accent.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(16),
+                      Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: widget.accent.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Icon(widget.icon, color: widget.accent),
                             ),
-                            child: Icon(widget.icon, color: widget.accent),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  widget.time,
-                                  style: Theme.of(context).textTheme.labelMedium
-                                      ?.copyWith(
-                                        color: widget.accent,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.5,
-                                      ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  widget.title,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  widget.location,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    widget.time,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: widget.accent,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.5,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    widget.title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    widget.location,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: colors.outline,
-                          ),
-                        ],
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: colors.outline,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
+        );
       },
     );
   }
@@ -2625,43 +2974,43 @@ class _UniServeBackdropGlow extends StatelessWidget {
     return Stack(
       children: [
         Positioned(
-        top: -120,
-        right: -100,
-        child: Container(
-          width: 310,
-          height: 310,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: colors.primary.withValues(alpha: 0.24),
-                blurRadius: 150,
-                spreadRadius: 34,
-              ),
-            ],
+          top: -120,
+          right: -100,
+          child: Container(
+            width: 310,
+            height: 310,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: colors.primary.withValues(alpha: 0.24),
+                  blurRadius: 150,
+                  spreadRadius: 34,
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-      Positioned(
-        top: 360,
-        left: -140,
-        child: Container(
-          width: 280,
-          height: 280,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: colors.secondary.withValues(alpha: 0.12),
-                blurRadius: 130,
-                spreadRadius: 20,
-              ),
-            ],
+        Positioned(
+          top: 360,
+          left: -140,
+          child: Container(
+            width: 280,
+            height: 280,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: colors.secondary.withValues(alpha: 0.12),
+                  blurRadius: 130,
+                  spreadRadius: 20,
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
   }
 }
 
@@ -2707,7 +3056,9 @@ class _CampusLogoState extends State<_CampusLogo> {
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in before unlocking the beta theme.')),
+        const SnackBar(
+          content: Text('Sign in before unlocking the beta theme.'),
+        ),
       );
       return;
     }
