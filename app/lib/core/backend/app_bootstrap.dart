@@ -9,6 +9,7 @@ abstract final class AppBootstrap {
     await Supabase.initialize(
       url: config.supabaseUrl,
       publishableKey: config.publishableKey,
+      authOptions: const FlutterAuthClientOptions(detectSessionInUri: false),
     );
     return true;
   }

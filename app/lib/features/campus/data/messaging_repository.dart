@@ -45,6 +45,14 @@ class ChatContact {
     avatarPath: avatarPath,
     unreadCount: unreadCount ?? this.unreadCount,
   );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChatContact && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 class ChatMessage {
@@ -547,6 +555,27 @@ class MessagingRepository {
     'attachment_type': attachment.type,
     'attachment_size': attachment.size,
   });
+
+  Future<String?> conversationSubject(String conversationId) async {
+    try {
+      final row = await _client
+          .from('direct_conversations')
+          .select('subject')
+          .eq('id', conversationId)
+          .maybeSingle();
+      return row?['subject'] as String?;
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<Uint8List> downloadAttachment(String path) async {
+    try {
+      return await _client.storage.from('chat-attachments').download(path);
+    } on StorageException catch (error) {
+      throw MessagingFailure(error.message);
+    }
+  }
 
   Future<String?> attachmentUrl(String? path) async {
     if (path == null || path.isEmpty) return null;

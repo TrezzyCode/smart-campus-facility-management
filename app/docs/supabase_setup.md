@@ -110,6 +110,8 @@ After creating the three Auth users from the Dashboard with **Auto Confirm User*
 
 Add `smartcampus://reset-password` under **Authentication > URL Configuration > Redirect URLs**. The Android app is registered to open this link and shows the new-password screen.
 
+The reset email uses the Android app link, not a web reset page. Open a fresh reset email on the Android device with UniServe installed. The app verifies the link before showing the new-password fields; expired links show an error and require a new email. Keep the Reset password email template pointed at `{{ .ConfirmationURL }}`.
+
 The demo addresses ending in `.test` are intentionally non-deliverable and cannot receive recovery mail. Supabase's built-in mail service also sends only to organization Team member addresses and is limited to two emails per hour. To test without custom SMTP, create an Auth account using a real email that is also a project Team member. For delivery to normal users, configure a custom SMTP provider.
 
 ## 8. AI-assisted support

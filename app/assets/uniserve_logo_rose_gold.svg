@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1123" height="1123" viewBox="0 0 1123 1123">
+<defs>
+<clipPath id="lgClip"><rect x="4" y="4" width="1115" height="1115" rx="150"/></clipPath>
+<radialGradient id="lgBg" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#0B0B0E"/><stop offset="0.65" stop-color="#17121A"/><stop offset="1" stop-color="#3A2529"/></radialGradient>
+<linearGradient id="lgRg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8E1D8"/><stop offset="0.5" stop-color="#E8B4A0"/><stop offset="1" stop-color="#B9786F"/></linearGradient>
+<linearGradient id="lgText" gradientUnits="userSpaceOnUse" x1="460" y1="740" x2="1000" y2="940"><stop offset="0" stop-color="#F6DDD3"/><stop offset="0.5" stop-color="#E8B4A0"/><stop offset="1" stop-color="#C98B7B"/></linearGradient>
+<linearGradient id="lgBoard" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EBC3B6"/></linearGradient>
+<linearGradient id="lgBase" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF6F2"/><stop offset="0.5" stop-color="#F3D6CC"/><stop offset="1" stop-color="#B98580"/></linearGradient>
+</defs>
+<rect x="4" y="4" width="1115" height="1115" rx="150" fill="url(#lgBg)"/>
+<g clip-path="url(#lgClip)">
+<path d="M8 345 C50 170 220 30 445 4 C260 70 100 190 22 380 Z" fill="url(#lgRg)"/>
+<path d="M655 1112 C900 1095 1065 900 1100 640 C1085 810 945 1045 655 1112 Z" fill="url(#lgRg)"/>
+<path d="M0 760 C250 760 520 900 740 870 C900 850 1020 740 1123 640 L1123 1123 L0 1123 Z" fill="#E8B4A0" opacity="0.07"/>
+</g>
+<rect x="4" y="4" width="1115" height="1115" rx="150" fill="none" stroke="#E8B4A0" stroke-opacity="0.35" stroke-width="6"/>
+<g fill="#C98B7B" fill-opacity="0.30" stroke="#E8B4A0" stroke-opacity="0.35" stroke-width="6">
+<polygon points="265,208 548,92 835,208"/>
+<polygon points="300,198 548,98 800,198" fill="none"/>
+<rect x="265" y="190" width="570" height="22"/>
+<rect x="310" y="225" width="60" height="170" stroke="none"/><rect x="415" y="225" width="60" height="170" stroke="none"/><rect x="520" y="225" width="60" height="170" stroke="none"/><rect x="625" y="225" width="60" height="170" stroke="none"/><rect x="730" y="225" width="60" height="170" stroke="none"/>
+<rect x="130" y="240" width="155" height="38" stroke="none"/>
+<rect x="143" y="282" width="30" height="160" stroke="none"/><rect x="190" y="282" width="30" height="160" stroke="none"/><rect x="238" y="282" width="30" height="160" stroke="none"/>
+</g>
+<path d="M352 503 L352 610 C380 640 450 660 500 662 L548 580 Z" fill="url(#lgBase)"/>
+<path d="M548 580 L718 508 L718 592 C680 625 600 650 500 662 Z" fill="#C79890"/>
+<polygon points="208,430 548,292 872,405 548,547" fill="url(#lgBoard)"/>
+<path d="M575 365 C650 372 730 395 775 425 L778 545" fill="none" stroke="url(#lgRg)" stroke-width="16" stroke-linecap="round"/>
+<path d="M305 515 C150 570 100 640 125 690 C160 745 330 735 520 672 C330 705 190 715 172 665 C160 625 230 560 305 515 Z" fill="url(#lgRg)"/>
+<path d="M515 674 C640 636 722 600 785 560" fill="none" stroke="url(#lgRg)" stroke-width="9" stroke-linecap="round"/>
+<path d="M815 258 C960 235 1062 280 1054 332 C1042 425 905 525 760 572 C905 490 995 405 988 345 C982 300 900 275 815 258 Z" fill="url(#lgRg)"/>
+<circle cx="778" cy="548" r="24" fill="url(#lgRg)"/>
+<path d="M764 576 L792 576 L826 690 L745 690 Z" fill="url(#lgRg)"/>
+<text x="125" y="925" textLength="875" lengthAdjust="spacingAndGlyphs" font-family="Inter, sans-serif" font-weight="800" font-size="200"><tspan fill="#F5EAE6">Uni</tspan><tspan fill="url(#lgText)">Serve</tspan></text>
+</svg>

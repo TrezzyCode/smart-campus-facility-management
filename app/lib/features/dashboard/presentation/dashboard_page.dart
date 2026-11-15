@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/models/app_module.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../shared/presentation/module_landing_page.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -16,12 +17,7 @@ class DashboardPage extends StatelessWidget {
             padding: const EdgeInsets.only(right: 16),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.asset(
-                'assets/uniserve_logo_transparent.png',
-                width: 32,
-                height: 32,
-                fit: BoxFit.cover,
-              ),
+              child: const AppBrandLogo(fit: BoxFit.cover),
             ),
           ),
         ],

@@ -457,6 +457,7 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
   Widget build(BuildContext context) {
     final announcement = _latest;
     final isAnnouncement = announcement != null;
+    final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final signature = context.appTokens.signature;
     final greetingName = widget.profileName.trim().isEmpty
@@ -475,7 +476,7 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
           colors: signature
               ? [
                   const Color(0xE608080A),
-                  AppPrimitives.brandGold.withValues(alpha: 0.36),
+                  colors.primary.withValues(alpha: 0.36),
                   const Color(0xC9121215),
                 ]
               : dark

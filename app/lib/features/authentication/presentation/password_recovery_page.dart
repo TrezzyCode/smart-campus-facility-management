@@ -5,10 +5,12 @@ class PasswordRecoveryPage extends StatefulWidget {
     super.key,
     required this.onSubmit,
     required this.onCancel,
+    this.linkError,
   });
 
   final Future<String?> Function(String password) onSubmit;
   final VoidCallback onCancel;
+  final String? linkError;
 
   @override
   State<PasswordRecoveryPage> createState() => _PasswordRecoveryPageState();
@@ -44,6 +46,11 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
                   padding: const EdgeInsets.all(24),
                   child: _complete
                       ? _SuccessContent(onContinue: widget.onCancel)
+                      : widget.linkError != null
+                      ? _InvalidLinkContent(
+                          message: widget.linkError!,
+                          onContinue: widget.onCancel,
+                        )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -161,6 +168,39 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
       _complete = error == null;
     });
   }
+}
+
+class _InvalidLinkContent extends StatelessWidget {
+  const _InvalidLinkContent({required this.message, required this.onContinue});
+
+  final String message;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Icon(
+        Icons.link_off_rounded,
+        size: 52,
+        color: Theme.of(context).colorScheme.error,
+      ),
+      const SizedBox(height: 16),
+      Text(
+        'Reset link unavailable',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w800),
+      ),
+      const SizedBox(height: 8),
+      Text(message, textAlign: TextAlign.center),
+      const SizedBox(height: 24),
+      FilledButton(
+        onPressed: onContinue,
+        child: const Text('Return to sign in'),
+      ),
+    ],
+  );
 }
 
 class _SuccessContent extends StatelessWidget {

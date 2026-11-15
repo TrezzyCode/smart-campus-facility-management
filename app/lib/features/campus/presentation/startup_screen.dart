@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 class StartupScreen extends StatefulWidget {
   const StartupScreen({super.key, required this.onComplete});
 
@@ -231,11 +233,7 @@ class _StartupMark extends StatelessWidget {
               borderRadius: BorderRadius.circular(logoSize * 0.20),
               child: SizedBox.square(
                 dimension: logoSize,
-                child: Image.asset(
-                  'assets/uniserve_logo_transparent.png',
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
-                ),
+                child: const AppBrandLogo(fit: BoxFit.cover),
               ),
             ),
           ),

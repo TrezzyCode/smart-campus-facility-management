@@ -56,9 +56,9 @@ class _CampusBookingWorkflowState extends ConsumerState<CampusBookingWorkflow> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _OpeningHoursBanner(roomCount: rooms.length),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             _MyBookingsTiltCard(onTap: _showMyBookings),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -77,7 +77,7 @@ class _CampusBookingWorkflowState extends ConsumerState<CampusBookingWorkflow> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             LayoutBuilder(
               builder: (context, constraints) {
                 final columns = constraints.maxWidth >= 680 ? 3 : 1;
@@ -210,7 +210,7 @@ class _OpeningHoursBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
         color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(22),
@@ -845,7 +845,7 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
     final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, 112);
+        final size = Size(constraints.maxWidth, 96);
         return MouseRegion(
           onEnter: (event) {
             setState(() => _hovered = true);
@@ -876,8 +876,8 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
                   ..setTranslationRaw(0, _hovered ? -4 : 0, 0)
                   ..rotateX(_x)
                   ..rotateY(_y),
-                height: 112,
-                padding: const EdgeInsets.all(18),
+                height: 96,
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
@@ -926,8 +926,8 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
                     Row(
                       children: [
                         Container(
-                          width: 52,
-                          height: 52,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(17),
@@ -947,7 +947,7 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
                                 'My bookings',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 19,
+                                  fontSize: 17,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),

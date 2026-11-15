@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/authentication/application/authentication_providers.dart';
@@ -19,50 +21,71 @@ class UniServeApp extends ConsumerStatefulWidget {
 }
 
 class _UniServeAppState extends ConsumerState<UniServeApp> {
-  static const _appearanceKey = 'uniserve.appearance';
   AppAppearance _appearance = AppAppearance.system;
   bool _showStartup = true;
   bool _recoveringPassword = false;
-  StreamSubscription<void>? _passwordRecoverySubscription;
+  bool _verifyingRecoveryLink = false;
+  String? _recoveryLinkError;
+  String? _lastRecoveryLink;
+  StreamSubscription<Uri>? _recoveryLinkSubscription;
+  StreamSubscription<AuthState>? _authStateSubscription;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_restoreAppearance());
     final repository = ref.read(authenticationRepositoryProvider);
-    _passwordRecoverySubscription = repository?.passwordRecoveryEvents.listen((
-      event,
-    ) {
-      if (mounted) {
-        setState(() {
-          _showStartup = false;
-          _recoveringPassword = true;
-        });
+    unawaited(_restoreAppearance());
+    final appLinks = AppLinks();
+    _recoveryLinkSubscription = appLinks.uriLinkStream.listen(
+      (uri) => unawaited(_handleRecoveryLink(uri)),
+    );
+    unawaited(_handleInitialRecoveryLink(appLinks));
+    _authStateSubscription = repository?.authStateChanges.listen((state) {
+      if (state.event == AuthChangeEvent.signedOut) {
+        unawaited(_clearAccountTheme());
+      } else if (state.event == AuthChangeEvent.signedIn ||
+          state.event == AuthChangeEvent.userUpdated) {
+        unawaited(_restoreAppearance());
       }
     });
   }
 
   @override
   void dispose() {
-    _passwordRecoverySubscription?.cancel();
+    _recoveryLinkSubscription?.cancel();
+    _authStateSubscription?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final signatureTheme = _appearance == AppAppearance.uniserve;
+    final roseGoldTheme = _appearance == AppAppearance.roseGold;
     return MaterialApp(
       title: 'UniServe',
       debugShowCheckedModeBanner: false,
-      theme: signatureTheme ? AppTheme.uniserve : AppTheme.light,
-      darkTheme: signatureTheme ? AppTheme.uniserve : AppTheme.dark,
+      theme: signatureTheme
+          ? AppTheme.uniserve
+          : roseGoldTheme
+          ? AppTheme.roseGold
+          : AppTheme.light,
+      darkTheme: signatureTheme
+          ? AppTheme.uniserve
+          : roseGoldTheme
+          ? AppTheme.roseGold
+          : AppTheme.dark,
       themeMode: _appearance.themeMode,
       themeAnimationDuration: const Duration(milliseconds: 220),
       themeAnimationCurve: Curves.easeOutCubic,
-      home: _recoveringPassword
+      home: _verifyingRecoveryLink
+          ? const Scaffold(
+              body: Center(child: CircularProgressIndicator.adaptive()),
+            )
+          : _recoveringPassword
           ? PasswordRecoveryPage(
               onSubmit: _completePasswordRecovery,
               onCancel: () => unawaited(_cancelPasswordRecovery()),
+              linkError: _recoveryLinkError,
             )
           : _showStartup
           ? StartupScreen(
@@ -77,19 +100,104 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
 
   Future<void> _restoreAppearance() async {
     final preferences = await SharedPreferences.getInstance();
-    final stored = preferences.getString(_appearanceKey);
+    final repository = ref.read(authenticationRepositoryProvider);
+    final userId = repository?.currentUserId;
+    final accountAppearanceKey = userId == null
+        ? AppTheme.appearanceKey
+        : AppTheme.accountKey(AppTheme.appearanceKey, userId);
+    var roseGoldUnlocked = userId != null
+        ? preferences.getBool(
+              AppTheme.accountKey(AppTheme.roseGoldUnlockKey, userId),
+            ) ??
+            false
+        : false;
+
+    // Migrate the old device-wide flag to the currently signed-in account once.
+    if (userId != null &&
+        !roseGoldUnlocked &&
+        (preferences.getBool(AppTheme.roseGoldUnlockKey) ?? false)) {
+      roseGoldUnlocked = true;
+      await preferences.setBool(
+        AppTheme.accountKey(AppTheme.roseGoldUnlockKey, userId),
+        true,
+      );
+      await preferences.remove(AppTheme.roseGoldUnlockKey);
+    }
+
+    AppTheme.roseGoldUnlocked.value = roseGoldUnlocked;
+    final stored = preferences.getString(accountAppearanceKey);
     final appearance = AppAppearance.values.where(
-      (item) => item.name == stored,
+      (item) =>
+          item.name == stored &&
+          (item != AppAppearance.roseGold || roseGoldUnlocked),
     );
-    if (appearance.isNotEmpty && mounted) {
-      setState(() => _appearance = appearance.first);
+    if (mounted) {
+      setState(() {
+        _appearance = appearance.isNotEmpty
+            ? appearance.first
+            : (_appearance == AppAppearance.roseGold
+                  ? AppAppearance.system
+                  : _appearance);
+      });
     }
   }
 
   Future<void> _setAppearance(AppAppearance appearance) async {
+    if (appearance == AppAppearance.roseGold &&
+        !AppTheme.roseGoldUnlocked.value) {
+      return;
+    }
     setState(() => _appearance = appearance);
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString(_appearanceKey, appearance.name);
+    final userId = ref.read(authenticationRepositoryProvider)?.currentUserId;
+    final key = userId == null
+        ? AppTheme.appearanceKey
+        : AppTheme.accountKey(AppTheme.appearanceKey, userId);
+    await preferences.setString(key, appearance.name);
+  }
+
+  Future<void> _clearAccountTheme() async {
+    AppTheme.roseGoldUnlocked.value = false;
+    if (!mounted || _appearance != AppAppearance.roseGold) return;
+    setState(() => _appearance = AppAppearance.system);
+  }
+
+  Future<void> _handleInitialRecoveryLink(AppLinks appLinks) async {
+    try {
+      final uri = await appLinks.getInitialLink();
+      if (uri != null) await _handleRecoveryLink(uri);
+    } on Object {
+      // A normal launch may have no initial link.
+    }
+  }
+
+  Future<void> _handleRecoveryLink(Uri uri) async {
+    if (uri.scheme != 'smartcampus' || uri.host != 'reset-password') return;
+    final link = uri.toString();
+    if (_lastRecoveryLink == link) return;
+    _lastRecoveryLink = link;
+    if (mounted) setState(() => _verifyingRecoveryLink = true);
+
+    String? error;
+    if (ref.read(authenticationRepositoryProvider) == null) {
+      error = 'Supabase is not configured for this run.';
+    } else {
+      try {
+        await Supabase.instance.client.auth.getSessionFromUrl(uri);
+      } on AuthException {
+        error = 'This recovery link is invalid or expired. Request a new link from the sign-in page.';
+      } on Object {
+        error = 'The recovery link could not be verified. Request a new link from the sign-in page.';
+      }
+    }
+
+    if (!mounted || _lastRecoveryLink != link) return;
+    setState(() {
+      _showStartup = false;
+      _recoveringPassword = true;
+      _verifyingRecoveryLink = false;
+      _recoveryLinkError = error;
+    });
   }
 
   Future<String?> _completePasswordRecovery(String password) async {

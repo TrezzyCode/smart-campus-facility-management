@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -1431,8 +1433,8 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   String get _pageDescription => switch (widget.action.kind) {
     'booking' =>
       isStudent
-          ? 'Choose a space and time. We will check for conflicts before you send the request.'
-          : 'Review pending requests and keep facility availability up to date.',
+          ? 'Choose a room and time.'
+          : 'Review requests and facility availability.',
     'attendance' =>
       isStudent
           ? 'Scan the session QR code or enter the six-digit code shared by staff.'
@@ -2256,6 +2258,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
   double _mouseX = 0.5;
   double _mouseY = 0.5;
   bool _engaged = false;
+  Timer? _touchResetTimer;
 
   bool get _reducedMotion =>
       MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -2274,7 +2277,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
   }
 
   void _reset() {
-    if (_reducedMotion) return;
+    if (!mounted || _reducedMotion) return;
     setState(() {
       _rotateX = 0;
       _rotateY = 0;
@@ -2282,6 +2285,17 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
       _mouseY = 0.5;
       _engaged = false;
     });
+  }
+
+  void _scheduleTouchReset() {
+    _touchResetTimer?.cancel();
+    _touchResetTimer = Timer(const Duration(milliseconds: 450), _reset);
+  }
+
+  @override
+  void dispose() {
+    _touchResetTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -2293,11 +2307,20 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
         return MouseRegion(
           onHover: (event) => _track(event.localPosition, size),
           onExit: (_) => _reset(),
-          child: GestureDetector(
+          child: Listener(
             behavior: HitTestBehavior.opaque,
-            onPanStart: (details) => _track(details.localPosition, size),
-            onPanUpdate: (details) => _track(details.localPosition, size),
-            onPanEnd: (_) => _reset(),
+            onPointerDown: (event) => _track(event.localPosition, size),
+            onPointerMove: (event) => _track(event.localPosition, size),
+            onPointerUp: (_) => _scheduleTouchReset(),
+            onPointerCancel: (_) => _scheduleTouchReset(),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) => _track(details.localPosition, size),
+              onTapUp: (_) => _scheduleTouchReset(),
+              onTapCancel: _scheduleTouchReset,
+              onPanStart: (details) => _track(details.localPosition, size),
+              onPanUpdate: (details) => _track(details.localPosition, size),
+              onPanEnd: (_) => _scheduleTouchReset(),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: _reducedMotion ? 0 : 1),
               duration: _reducedMotion
@@ -2315,8 +2338,8 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                   child: child,
                 );
               },
-              child: Container(
-                height: 112,
+                child: Container(
+                  height: 112,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
@@ -2420,7 +2443,8 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
               ),
             ),
           ),
-        );
+        ),
+      );
       },
     );
   }
@@ -2472,7 +2496,7 @@ class _PageFrame extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              const _CampusLogo(size: 34),
+                              _CampusLogo(size: 34),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
@@ -2555,18 +2579,28 @@ class _PageFrame extends StatelessWidget {
             ),
           ),
         );
-        if (appearance != AppAppearance.uniserve) return page;
+        if (appearance != AppAppearance.uniserve &&
+            appearance != AppAppearance.roseGold) {
+          return page;
+        }
+        final roseGold = appearance == AppAppearance.roseGold;
         return DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                AppPrimitives.brandBlack,
-                Color(0xFF1A1407),
-                Color(0xFF08080A),
-              ],
-              stops: [0, 0.5, 1],
+              colors: roseGold
+                  ? const [
+                      Color(0xFF0B0B0E),
+                      Color(0xFF2A1D1F),
+                      Color(0xFF0B0B0E),
+                    ]
+                  : const [
+                      AppPrimitives.brandBlack,
+                      Color(0xFF1A1407),
+                      Color(0xFF08080A),
+                    ],
+              stops: const [0, 0.5, 1],
             ),
           ),
           child: Stack(
@@ -2586,9 +2620,11 @@ class _UniServeBackdropGlow extends StatelessWidget {
   const _UniServeBackdropGlow();
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned(
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Stack(
+      children: [
+        Positioned(
         top: -120,
         right: -100,
         child: Container(
@@ -2598,7 +2634,7 @@ class _UniServeBackdropGlow extends StatelessWidget {
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: AppPrimitives.brandGold.withValues(alpha: 0.24),
+                color: colors.primary.withValues(alpha: 0.24),
                 blurRadius: 150,
                 spreadRadius: 34,
               ),
@@ -2616,7 +2652,7 @@ class _UniServeBackdropGlow extends StatelessWidget {
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: AppPrimitives.brandGoldBright.withValues(alpha: 0.12),
+                color: colors.secondary.withValues(alpha: 0.12),
                 blurRadius: 130,
                 spreadRadius: 20,
               ),
@@ -2626,32 +2662,133 @@ class _UniServeBackdropGlow extends StatelessWidget {
       ),
     ],
   );
+  }
 }
 
-class _CampusLogo extends StatelessWidget {
+class _CampusLogo extends StatefulWidget {
   const _CampusLogo({this.size = 48});
 
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.26),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+  State<_CampusLogo> createState() => _CampusLogoState();
+}
+
+class _CampusLogoState extends State<_CampusLogo> {
+  int _tapCount = 0;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    _resetTimer?.cancel();
+    _tapCount++;
+    _resetTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _tapCount = 0);
+    });
+    if (_tapCount >= 10) {
+      _tapCount = 0;
+      unawaited(_showRoseGoldUnlockDialog());
+    }
+  }
+
+  Future<void> _showRoseGoldUnlockDialog() async {
+    final code = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => _RoseGoldUnlockDialog(
+        onCancel: () => Navigator.of(dialogContext).pop(),
       ),
-      child: Image.asset('assets/uniserve_logo_transparent.png', fit: BoxFit.cover),
+    );
+    if (!mounted || code?.trim().toLowerCase() != 'rose') return;
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in before unlocking the beta theme.')),
+      );
+      return;
+    }
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(
+      AppTheme.accountKey(AppTheme.roseGoldUnlockKey, userId),
+      true,
+    );
+    AppTheme.roseGoldUnlocked.value = true;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Rose Gold Beta theme unlocked.')),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'UniServe logo. Tap ten times to unlock beta theme.',
+    child: GestureDetector(
+      onTap: _handleTap,
+      child: Container(
+        width: widget.size,
+        height: widget.size,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.size * 0.26),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: const AppBrandLogo(),
+      ),
+    ),
+  );
+}
+
+class _RoseGoldUnlockDialog extends StatefulWidget {
+  const _RoseGoldUnlockDialog({required this.onCancel});
+  final VoidCallback onCancel;
+
+  @override
+  State<_RoseGoldUnlockDialog> createState() => _RoseGoldUnlockDialogState();
+}
+
+class _RoseGoldUnlockDialogState extends State<_RoseGoldUnlockDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop(_controller.text);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Beta theme'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      autocorrect: false,
+      textCapitalization: TextCapitalization.none,
+      decoration: const InputDecoration(
+        labelText: 'Unlock code',
+        hintText: 'Enter code',
+      ),
+      onSubmitted: (_) => _submit(),
+    ),
+    actions: [
+      TextButton(onPressed: widget.onCancel, child: const Text('Cancel')),
+      FilledButton(onPressed: _submit, child: const Text('Unlock')),
+    ],
+  );
 }
 
 class _ThemeModeButton extends StatelessWidget {
@@ -2665,44 +2802,55 @@ class _ThemeModeButton extends StatelessWidget {
     AppAppearance.dark => Icons.dark_mode_outlined,
     AppAppearance.system => Icons.brightness_auto_outlined,
     AppAppearance.uniserve => Icons.auto_awesome_outlined,
+    AppAppearance.roseGold => Icons.palette_outlined,
   };
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return PopupMenuButton<AppAppearance>(
-      tooltip: 'Change appearance',
-      initialValue: appearance,
-      onSelected: onChanged,
-      icon: Icon(_icon, color: colors.onSurfaceVariant),
-      itemBuilder: (context) => [
-        _appearanceItem(
-          context,
-          AppAppearance.system,
-          Icons.brightness_auto_outlined,
-          'Follow system',
-        ),
-        _appearanceItem(
-          context,
-          AppAppearance.light,
-          Icons.light_mode_outlined,
-          'Light',
-        ),
-        _appearanceItem(
-          context,
-          AppAppearance.dark,
-          Icons.dark_mode_outlined,
-          'Dark',
-        ),
-        _appearanceItem(
-          context,
-          AppAppearance.uniserve,
-          Icons.auto_awesome_outlined,
-          'UniServe',
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: AppTheme.roseGoldUnlocked,
+    builder: (context, unlocked, _) {
+      final colors = Theme.of(context).colorScheme;
+      return PopupMenuButton<AppAppearance>(
+        tooltip: 'Change appearance',
+        initialValue: appearance,
+        onSelected: onChanged,
+        icon: Icon(_icon, color: colors.onSurfaceVariant),
+        itemBuilder: (context) => [
+          _appearanceItem(
+            context,
+            AppAppearance.system,
+            Icons.brightness_auto_outlined,
+            'Follow system',
+          ),
+          _appearanceItem(
+            context,
+            AppAppearance.light,
+            Icons.light_mode_outlined,
+            'Light',
+          ),
+          _appearanceItem(
+            context,
+            AppAppearance.dark,
+            Icons.dark_mode_outlined,
+            'Dark',
+          ),
+          _appearanceItem(
+            context,
+            AppAppearance.uniserve,
+            Icons.auto_awesome_outlined,
+            'UniServe',
+          ),
+          if (unlocked)
+            _appearanceItem(
+              context,
+              AppAppearance.roseGold,
+              Icons.palette_outlined,
+              'Rose Gold · Beta',
+            ),
+        ],
+      );
+    },
+  );
 
   PopupMenuItem<AppAppearance> _appearanceItem(
     BuildContext context,
@@ -2750,7 +2898,7 @@ class _GradientPanel extends StatelessWidget {
         colors: signature
             ? [
                 const Color(0xD908080A),
-                AppPrimitives.brandGold.withValues(alpha: 0.28),
+                colors.primary.withValues(alpha: 0.28),
                 const Color(0xA6111114),
               ]
             : dark

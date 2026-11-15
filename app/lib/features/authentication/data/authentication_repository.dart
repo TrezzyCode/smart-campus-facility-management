@@ -23,6 +23,8 @@ class AuthenticationRepository {
   final SupabaseClient _client;
 
   bool get hasSession => _client.auth.currentUser != null;
+  String? get currentUserId => _client.auth.currentUser?.id;
+  Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
   Future<CampusProfile> currentProfile() async {
     final user = _client.auth.currentUser;
@@ -33,10 +35,6 @@ class AuthenticationRepository {
   String? avatarUrl(String? path) => path == null || path.isEmpty
       ? null
       : _client.storage.from('avatars').getPublicUrl(path);
-
-  Stream<void> get passwordRecoveryEvents => _client.auth.onAuthStateChange
-      .where((state) => state.event == AuthChangeEvent.passwordRecovery)
-      .map((_) {});
 
   Future<CampusProfile?> restoreProfile() async {
     final preferences = await SharedPreferences.getInstance();

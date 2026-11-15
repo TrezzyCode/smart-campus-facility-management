@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'app_tokens.dart';
 
-enum AppAppearance { system, light, dark, uniserve }
+enum AppAppearance { system, light, dark, uniserve, roseGold }
 
 extension AppAppearanceTheme on AppAppearance {
   ThemeMode get themeMode => switch (this) {
@@ -10,11 +11,20 @@ extension AppAppearanceTheme on AppAppearance {
     AppAppearance.light => ThemeMode.light,
     AppAppearance.dark => ThemeMode.dark,
     AppAppearance.uniserve => ThemeMode.dark,
+    AppAppearance.roseGold => ThemeMode.dark,
   };
 }
 
 abstract final class AppTheme {
+  static const roseGoldUnlockKey = 'uniserve.rose_gold_unlocked';
+  static const appearanceKey = 'uniserve.appearance';
+  static final roseGoldUnlocked = ValueNotifier<bool>(false);
   static const Color _seed = Color(0xFF35577D);
+
+  static String accountKey(String base, String userId) => '$base.$userId';
+
+  static bool isRoseGold(BuildContext context) =>
+      Theme.of(context).colorScheme.primary == const Color(0xFFC98B7B);
 
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
@@ -233,4 +243,87 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  static ThemeData get roseGold {
+    const background = Color(0xFF0B0B0E);
+    const surface = Color(0xFF151215);
+    const rose = Color(0xFFC98B7B);
+    const roseLight = Color(0xFFE8B4A0);
+    const ivory = Color(0xFFF5EAE6);
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: rose,
+      brightness: Brightness.dark,
+      surface: surface,
+    ).copyWith(
+      primary: rose,
+      onPrimary: background,
+      primaryContainer: const Color(0xFF3A2529),
+      onPrimaryContainer: const Color(0xFFF6DDD3),
+      secondary: roseLight,
+      onSecondary: background,
+      surface: surface,
+      surfaceContainerLowest: background,
+      surfaceContainerLow: surface,
+      surfaceContainer: const Color(0xFF1A1214),
+      surfaceContainerHigh: const Color(0xFF2A1D1F),
+      surfaceContainerHighest: const Color(0xFF2A2124),
+      onSurface: ivory,
+      onSurfaceVariant: const Color(0xFFB5A5A3),
+      outline: const Color(0xFFC98B7B),
+      outlineVariant: const Color(0xFF3A2A2D),
+    );
+
+    return dark.copyWith(
+      colorScheme: colorScheme,
+      extensions: [
+        AppSemanticTokens.dark(colorScheme).copyWith(
+          hoverTint: rose.withValues(alpha: 0.14),
+          spotlight: roseLight.withValues(alpha: 0.18),
+          positive: const Color(0xFFE8B4A0),
+          glassFill: surface.withValues(alpha: 0.88),
+          glassBorder: roseLight.withValues(alpha: 0.28),
+          brandGlow: rose.withValues(alpha: 0.42),
+          signature: true,
+        ),
+      ],
+      scaffoldBackgroundColor: background,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: background,
+        foregroundColor: ivory,
+        centerTitle: false,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: TextStyle(
+          color: ivory,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: surface.withValues(alpha: 0.9),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Color(0xFF3A2A2D)),
+        ),
+      ),
+      inputDecorationTheme: dark.inputDecorationTheme.copyWith(
+        fillColor: const Color(0xFF1A1214),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFF3A2A2D)),
+        ),
+      ),
+    );
+  }
+}
+
+class AppBrandLogo extends StatelessWidget {
+  const AppBrandLogo({super.key, this.fit = BoxFit.cover});
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) => AppTheme.isRoseGold(context)
+      ? SvgPicture.asset('assets/uniserve_logo_rose_gold.svg', fit: fit)
+      : Image.asset('assets/uniserve_logo_transparent.png', fit: fit);
 }

@@ -95,12 +95,15 @@ Future<void> showCampusMessagingSheet({
                     ),
                   ),
                   Expanded(
-                    child: Padding(
+                    child: AnimatedPadding(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
                       padding: EdgeInsets.fromLTRB(
                         compactHeight ? 10 : 16,
                         0,
                         compactHeight ? 10 : 16,
-                        compactHeight ? 2 : 8,
+                        (compactHeight ? 2 : 8) +
+                            MediaQuery.viewInsetsOf(sheetContext).bottom,
                       ),
                       child: CampusMessagingWorkflow(profile: profile),
                     ),
@@ -132,6 +135,7 @@ class _CampusMessagingWorkflowState
   List<AiReviewDraft> _aiReviews = const [];
   ChatContact? _contact;
   String? _conversationId;
+  String? _conversationSubject;
   TypingSession? _typingSession;
   StreamSubscription<String?>? _typingSubscription;
   Timer? _typingStopTimer;
@@ -295,6 +299,11 @@ class _CampusMessagingWorkflowState
             ],
             SizedBox(height: compactHeight ? 4 : 10),
           ],
+          if (_section == _MessageSection.privateChat &&
+              _conversationId != null)
+            _ConversationTopicLabel(
+              subject: _conversationSubject ?? 'Campus support',
+            ),
           Expanded(
             child: _section == _MessageSection.community
                 ? _MessageList(
@@ -352,7 +361,11 @@ class _CampusMessagingWorkflowState
   Widget _contactPicker({required bool compact}) =>
       DropdownButtonFormField<ChatContact>(
         isExpanded: true,
-        initialValue: _contact,
+        initialValue: _contacts.any(
+          (contact) => contact.id == _contact?.id,
+        )
+            ? _contact
+            : null,
         decoration: InputDecoration(
           isDense: compact,
           labelText: _isStudent ? 'Select staff account' : 'Select student',
@@ -555,6 +568,7 @@ class _CampusMessagingWorkflowState
       if (!mounted) return;
       setState(() {
         _conversationId = id;
+        _conversationSubject = subject.trim();
         _error = null;
       });
       await _openTypingChannel('direct:$id');
@@ -574,6 +588,7 @@ class _CampusMessagingWorkflowState
       if (!mounted) return;
       setState(() {
         _conversationId = null;
+        _conversationSubject = null;
         _error = null;
       });
     } on MessagingFailure catch (error) {
@@ -594,12 +609,19 @@ class _CampusMessagingWorkflowState
           )
           .toList(growable: false);
       _conversationId = null;
+      _conversationSubject = null;
       _error = null;
     });
     try {
       final id = await repository.openConversation(contact.id);
+      final subject = await repository.conversationSubject(id);
       if (!mounted || _contact?.id != contact.id) return;
-      setState(() => _conversationId = id);
+      setState(() {
+        _conversationId = id;
+        _conversationSubject = subject?.trim().isNotEmpty == true
+            ? subject!.trim()
+            : 'Campus support';
+      });
       await _openTypingChannel('direct:$id');
       await _markRead('direct_message', conversationId: id);
     } on MessagingFailure catch (error) {
@@ -1449,6 +1471,39 @@ class _ChatHeading extends StatelessWidget {
   );
 }
 
+class _ConversationTopicLabel extends StatelessWidget {
+  const _ConversationTopicLabel({required this.subject});
+  final String subject;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 4, bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.topic_outlined, size: 17, color: colors.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              subject,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MessageList extends StatelessWidget {
   const _MessageList({
     required this.stream,
@@ -1494,6 +1549,7 @@ class _MessageList extends StatelessWidget {
             own: own,
             canManage: own || canModerate,
             onActions: () => onActions(message, direct),
+            repository: repository,
             attachmentUrl: message.hasAttachment
                 ? repository.attachmentUrl(message.attachmentPath)
                 : null,
@@ -1510,12 +1566,14 @@ class _MessageBubble extends StatelessWidget {
     required this.own,
     required this.canManage,
     required this.onActions,
+    required this.repository,
     this.attachmentUrl,
   });
   final ChatMessage message;
   final bool own;
   final bool canManage;
   final VoidCallback onActions;
+  final MessagingRepository repository;
   final Future<String?>? attachmentUrl;
 
   @override
@@ -1588,7 +1646,11 @@ class _MessageBubble extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     if (message.hasAttachment)
-                      _ChatAttachmentView(message: message, url: attachmentUrl)
+                      _ChatAttachmentView(
+                        message: message,
+                        repository: repository,
+                        url: attachmentUrl,
+                      )
                     else
                       Text(message.body),
                     const SizedBox(height: 4),
@@ -1611,9 +1673,62 @@ class _MessageBubble extends StatelessWidget {
 }
 
 class _ChatAttachmentView extends StatelessWidget {
-  const _ChatAttachmentView({required this.message, required this.url});
+  const _ChatAttachmentView({
+    required this.message,
+    required this.repository,
+    required this.url,
+  });
   final ChatMessage message;
+  final MessagingRepository repository;
   final Future<String?>? url;
+
+  Future<void> _download(BuildContext context) async {
+    final path = message.attachmentPath;
+    if (path == null || path.isEmpty) return;
+    try {
+      final bytes = await repository.downloadAttachment(path);
+      final savedPath = await FilePicker.saveFile(
+        fileName: message.attachmentName ?? 'attachment',
+        bytes: bytes,
+      );
+      if (!context.mounted || savedPath == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Attachment saved.')),
+      );
+    } on MessagingFailure catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    }
+  }
+
+  void _preview(BuildContext context, String imageUrl) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        child: InteractiveViewer(
+          child: Image.network(
+            imageUrl,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) =>
+                const SizedBox(
+                  width: 220,
+                  height: 180,
+                  child: Center(child: Icon(Icons.broken_image_outlined)),
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _downloadButton(BuildContext context) => IconButton(
+    tooltip: 'Download attachment',
+    onPressed: () => _download(context),
+    icon: const Icon(Icons.download_outlined),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1622,33 +1737,56 @@ class _ChatAttachmentView extends StatelessWidget {
       return FutureBuilder<String?>(
         future: url,
         builder: (context, snapshot) {
-          final value = snapshot.data;
-          if (value == null) {
+          if (snapshot.connectionState != ConnectionState.done) {
             return const SizedBox(
-              width: 180,
-              height: 120,
+              width: 220,
+              height: 160,
               child: Center(child: CircularProgressIndicator.adaptive()),
             );
           }
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.network(
-              value,
-              width: 220,
-              height: 160,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox(
-                width: 180,
-                height: 100,
-                child: Center(child: Icon(Icons.broken_image_outlined)),
+          final value = snapshot.data;
+          if (value == null) {
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.broken_image_outlined),
+                _downloadButton(context),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GestureDetector(
+                onTap: () => _preview(context, value),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.network(
+                    value,
+                    width: 220,
+                    height: 160,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox(
+                      width: 220,
+                      height: 120,
+                      child: Center(
+                        child: Icon(Icons.broken_image_outlined),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: _downloadButton(context),
+              ),
+            ],
           );
         },
       );
     }
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.52),
         borderRadius: BorderRadius.circular(14),
@@ -1667,6 +1805,7 @@ class _ChatAttachmentView extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
+          _downloadButton(context),
         ],
       ),
     );
@@ -2054,5 +2193,8 @@ class _ChatEmpty extends StatelessWidget {
 }
 
 String _messageTime(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-'
+    '${value.month.toString().padLeft(2, '0')}-'
+    '${value.day.toString().padLeft(2, '0')} '
     '${value.hour.toString().padLeft(2, '0')}:'
     '${value.minute.toString().padLeft(2, '0')}';
