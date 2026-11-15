@@ -1,0 +1,26 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:uniserve_app/features/campus/presentation/startup_screen.dart';
+
+void main() {
+  testWidgets('startup stays visible until its entrance and exit finish', (
+    tester,
+  ) async {
+    var completions = 0;
+    await tester.pumpWidget(
+      MaterialApp(home: StartupScreen(onComplete: () => completions++)),
+    );
+
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(completions, 0);
+    expect(find.byType(StartupScreen), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 3290));
+    expect(completions, 0);
+
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(completions, 1);
+  });
+}

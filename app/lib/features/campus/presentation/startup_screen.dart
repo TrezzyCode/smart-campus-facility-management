@@ -33,7 +33,7 @@ class _StartupScreenState extends State<StartupScreen>
         }
       });
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final reduceMotion = MediaQuery.disableAnimationsOf(context);
       if (reduceMotion != _reduceMotion) {
@@ -42,6 +42,9 @@ class _StartupScreenState extends State<StartupScreen>
       _controller.duration = reduceMotion
           ? _reducedMotionDuration
           : _referenceDuration;
+      // Let Android's launch splash leave before the Flutter entrance begins.
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      if (!mounted) return;
       _controller.forward();
     });
   }
@@ -233,7 +236,7 @@ class _StartupMark extends StatelessWidget {
               borderRadius: BorderRadius.circular(logoSize * 0.20),
               child: SizedBox.square(
                 dimension: logoSize,
-                child: const AppBrandLogo(fit: BoxFit.cover),
+                child: const AppBrandLogo(fit: BoxFit.contain),
               ),
             ),
           ),

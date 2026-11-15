@@ -20,9 +20,15 @@ class UniServeApp extends ConsumerStatefulWidget {
   ConsumerState<UniServeApp> createState() => _UniServeAppState();
 }
 
-class _UniServeAppState extends ConsumerState<UniServeApp> {
+class _UniServeAppState extends ConsumerState<UniServeApp>
+    with WidgetsBindingObserver {
+  static const _startupReplayAfter = Duration(seconds: 4);
+
   AppAppearance _appearance = AppAppearance.system;
   bool _showStartup = true;
+  bool _replayStartup = false;
+  int _startupGeneration = 0;
+  DateTime? _backgroundedAt;
   bool _recoveringPassword = false;
   bool _verifyingRecoveryLink = false;
   String? _recoveryLinkError;
@@ -33,6 +39,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final repository = ref.read(authenticationRepositoryProvider);
     unawaited(_restoreAppearance());
     final appLinks = AppLinks();
@@ -52,9 +59,37 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _recoveryLinkSubscription?.cancel();
     _authStateSubscription?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _backgroundedAt = DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final backgroundedAt = _backgroundedAt;
+      _backgroundedAt = null;
+      if (backgroundedAt == null ||
+          _recoveringPassword ||
+          _verifyingRecoveryLink) {
+        return;
+      }
+      // A muted ticker can otherwise jump to its end on resume.
+      if (_showStartup) {
+        setState(() => _startupGeneration++);
+        return;
+      }
+      if (DateTime.now().difference(backgroundedAt) < _startupReplayAfter) {
+        return;
+      }
+      setState(() {
+        _startupGeneration++;
+        _replayStartup = true;
+      });
+    }
   }
 
   @override
@@ -77,6 +112,18 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
       themeMode: _appearance.themeMode,
       themeAnimationDuration: const Duration(milliseconds: 220),
       themeAnimationCurve: Curves.easeOutCubic,
+      builder: (context, child) => Stack(
+        children: [
+          ?child,
+          if (_replayStartup && !_recoveringPassword && !_verifyingRecoveryLink)
+            Positioned.fill(
+              child: StartupScreen(
+                key: ValueKey(_startupGeneration),
+                onComplete: () => setState(() => _replayStartup = false),
+              ),
+            ),
+        ],
+      ),
       home: _verifyingRecoveryLink
           ? const Scaffold(
               body: Center(child: CircularProgressIndicator.adaptive()),
@@ -89,6 +136,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
             )
           : _showStartup
           ? StartupScreen(
+              key: ValueKey(_startupGeneration),
               onComplete: () => setState(() => _showStartup = false),
             )
           : CampusShell(
@@ -107,9 +155,9 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
         : AppTheme.accountKey(AppTheme.appearanceKey, userId);
     var roseGoldUnlocked = userId != null
         ? preferences.getBool(
-              AppTheme.accountKey(AppTheme.roseGoldUnlockKey, userId),
-            ) ??
-            false
+                AppTheme.accountKey(AppTheme.roseGoldUnlockKey, userId),
+              ) ??
+              false
         : false;
 
     // Migrate the old device-wide flag to the currently signed-in account once.
@@ -194,6 +242,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
     if (!mounted || _lastRecoveryLink != link) return;
     setState(() {
       _showStartup = false;
+      _replayStartup = false;
       _recoveringPassword = true;
       _verifyingRecoveryLink = false;
       _recoveryLinkError = error;
