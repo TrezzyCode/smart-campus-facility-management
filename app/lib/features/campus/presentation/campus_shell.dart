@@ -141,62 +141,13 @@ class _CampusShellState extends ConsumerState<CampusShell> {
           ),
           bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
               ? null
-              : NavigationBarTheme(
-                  data: NavigationBarThemeData(
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerLow,
-                    indicatorColor: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer,
-                    indicatorShape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    labelTextStyle: WidgetStateProperty.resolveWith((states) {
-                      final selected = states.contains(WidgetState.selected);
-                      final colors = Theme.of(context).colorScheme;
-                      return Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: selected
-                            ? colors.onSurface
-                            : colors.onSurfaceVariant,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      );
-                    }),
-                  ),
-                  child: NavigationBar(
-                    height: 72,
-                    labelBehavior:
-                        NavigationDestinationLabelBehavior.alwaysShow,
-                    selectedIndex: _tab.clamp(0, 3),
-                    onDestinationSelected: (index) => setState(() {
-                      _tab = index;
-                      if (index == 2) _hasOpenedInbox = true;
-                    }),
-                    destinations: const [
-                      NavigationDestination(
-                        icon: Icon(Icons.home_outlined),
-                        selectedIcon: Icon(Icons.home_rounded),
-                        label: 'Home',
-                      ),
-                      NavigationDestination(
-                        icon: Icon(Icons.grid_view_outlined),
-                        selectedIcon: Icon(Icons.grid_view_rounded),
-                        label: 'Services',
-                      ),
-                      NavigationDestination(
-                        icon: Icon(Icons.forum_outlined),
-                        selectedIcon: Icon(Icons.forum_rounded),
-                        label: 'Inbox',
-                      ),
-                      NavigationDestination(
-                        icon: Icon(Icons.person_outline_rounded),
-                        selectedIcon: Icon(Icons.person_rounded),
-                        label: 'Account',
-                      ),
-                    ],
-                  ),
+              : _GlassNavigationBar(
+                  selectedIndex: _tab,
+                  destinations: _signedInNavigationDestinations,
+                  onSelected: (index) => setState(() {
+                    _tab = index;
+                    if (index == 2) _hasOpenedInbox = true;
+                  }),
                 ),
         ),
       );
@@ -269,6 +220,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
       body: IndexedStack(index: _tab, children: pages),
       bottomNavigationBar: _GlassNavigationBar(
         selectedIndex: _tab,
+        destinations: _guestNavigationDestinations,
         onSelected: (index) => setState(() => _tab = index),
       ),
     );
@@ -378,13 +330,35 @@ class _SessionLoadingPage extends StatelessWidget {
       const Center(child: CircularProgressIndicator.adaptive());
 }
 
+class _GlassDestination {
+  const _GlassDestination(this.icon, this.label);
+
+  final IconData icon;
+  final String label;
+}
+
+const _guestNavigationDestinations = [
+  _GlassDestination(Icons.grid_view_rounded, 'Home'),
+  _GlassDestination(Icons.school_outlined, 'Student'),
+  _GlassDestination(Icons.badge_outlined, 'Staff'),
+];
+
+const _signedInNavigationDestinations = [
+  _GlassDestination(Icons.home_rounded, 'Home'),
+  _GlassDestination(Icons.grid_view_rounded, 'Services'),
+  _GlassDestination(Icons.forum_outlined, 'Inbox'),
+  _GlassDestination(Icons.person_outline_rounded, 'Account'),
+];
+
 class _GlassNavigationBar extends StatefulWidget {
   const _GlassNavigationBar({
     required this.selectedIndex,
+    required this.destinations,
     required this.onSelected,
   });
 
   final int selectedIndex;
+  final List<_GlassDestination> destinations;
   final ValueChanged<int> onSelected;
 
   @override
@@ -415,7 +389,9 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
   @override
   void didUpdateWidget(covariant _GlassNavigationBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.selectedIndex != oldWidget.selectedIndex && !_isDragging) {
+    if (widget.selectedIndex != oldWidget.selectedIndex &&
+        !_isDragging &&
+        _toIndex != widget.selectedIndex) {
       _animateTo(widget.selectedIndex);
     }
   }
@@ -432,16 +408,21 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
   }
 
   void _animateTo(int index) {
-    final target = index.clamp(0, 2).toDouble();
+    final target = index.clamp(0, widget.destinations.length - 1).toDouble();
     final current = _animatedIndex;
     _fromIndex = current;
     _toIndex = target;
     _indicatorController
       ..stop()
       ..value = 0;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _fromIndex = target;
+      _indicatorController.value = 1;
+      return;
+    }
     _indicatorController.animateWith(
       SpringSimulation(
-        const SpringDescription(mass: 1, stiffness: 380, damping: 28),
+        const SpringDescription(mass: 1, stiffness: 380, damping: 39),
         0,
         1,
         0,
@@ -458,30 +439,46 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
 
   void _handleDragUpdate(DragUpdateDetails details, double width) {
     if (width <= 0) return;
-    final deltaIndex = details.delta.dx / (width / 3);
+    final deltaIndex = details.delta.dx / (width / widget.destinations.length);
     setState(() {
-      _dragIndex = (_dragIndex + deltaIndex).clamp(0.0, 2.0);
+      _dragIndex = (_dragIndex + deltaIndex).clamp(
+        0.0,
+        (widget.destinations.length - 1).toDouble(),
+      );
       _dragVelocity = deltaIndex;
     });
   }
 
-  void _handleDragEnd(DragEndDetails details) {
-    final projected = _dragIndex + (_dragVelocity * 3.5).clamp(-0.42, 0.42);
-    final target = projected.round().clamp(0, 2);
+  void _handleDragEnd(DragEndDetails details, double width) {
+    if (width <= 0) return;
+    final releaseVelocity =
+        details.velocity.pixelsPerSecond.dx /
+        (width / widget.destinations.length);
+    final projected = _dragIndex + (releaseVelocity * 0.12).clamp(-0.65, 0.65);
+    final target = projected.round().clamp(0, widget.destinations.length - 1);
     setState(() => _isDragging = false);
     _fromIndex = _dragIndex;
     _toIndex = target.toDouble();
     _indicatorController
       ..stop()
       ..value = 0;
-    _indicatorController.animateWith(
-      SpringSimulation(
-        const SpringDescription(mass: 1, stiffness: 420, damping: 30),
-        0,
-        1,
-        (_dragVelocity * 3.5).clamp(-1.5, 1.5),
-      ),
-    );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _fromIndex = _toIndex;
+      _indicatorController.value = 1;
+    } else {
+      final remaining = _toIndex - _fromIndex;
+      final springVelocity = remaining.abs() < 0.01
+          ? 0.0
+          : (releaseVelocity / remaining).clamp(-2.5, 2.5);
+      _indicatorController.animateWith(
+        SpringSimulation(
+          const SpringDescription(mass: 1, stiffness: 420, damping: 42),
+          0,
+          1,
+          springVelocity,
+        ),
+      );
+    }
     if (target != widget.selectedIndex) widget.onSelected(target);
   }
 
@@ -519,12 +516,14 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
                     onHorizontalDragStart: _handleDragStart,
                     onHorizontalDragUpdate: (details) =>
                         _handleDragUpdate(details, constraints.maxWidth),
-                    onHorizontalDragEnd: _handleDragEnd,
+                    onHorizontalDragEnd: (details) =>
+                        _handleDragEnd(details, constraints.maxWidth),
                     child: AnimatedBuilder(
                       animation: _indicatorController,
                       builder: (context, child) {
                         final index = _animatedIndex;
-                        final segmentWidth = constraints.maxWidth / 3;
+                        final segmentWidth =
+                            constraints.maxWidth / widget.destinations.length;
                         final baseWidth = segmentWidth - 12;
                         final distance = (_toIndex - _fromIndex).abs();
                         final progress = _isDragging
@@ -542,7 +541,13 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
                               alignment: Alignment.center,
                               child: IgnorePointer(
                                 child: Transform.translate(
-                                  offset: Offset((index - 1) * segmentWidth, 0),
+                                  offset: Offset(
+                                    (index -
+                                            (widget.destinations.length - 1) /
+                                                2) *
+                                        segmentWidth,
+                                    0,
+                                  ),
                                   child: Transform.scale(
                                     alignment: Alignment.center,
                                     scaleX: stretch,
@@ -560,7 +565,7 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
                                               Color.lerp(
                                                 scheme.primary,
                                                 scheme.primaryContainer,
-                                                0.72,
+                                                0.25,
                                               )!,
                                             ],
                                           ),
@@ -585,33 +590,17 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
                             ),
                             Row(
                               children: [
-                                _NavItem(
-                                  icon: Icons.grid_view_rounded,
-                                  label: 'Home',
-                                  selected: widget.selectedIndex == 0,
-                                  onTap: () {
-                                    _animateTo(0);
-                                    widget.onSelected(0);
-                                  },
-                                ),
-                                _NavItem(
-                                  icon: Icons.school_outlined,
-                                  label: 'Student',
-                                  selected: widget.selectedIndex == 1,
-                                  onTap: () {
-                                    _animateTo(1);
-                                    widget.onSelected(1);
-                                  },
-                                ),
-                                _NavItem(
-                                  icon: Icons.badge_outlined,
-                                  label: 'Staff',
-                                  selected: widget.selectedIndex == 2,
-                                  onTap: () {
-                                    _animateTo(2);
-                                    widget.onSelected(2);
-                                  },
-                                ),
+                                for (
+                                  var item = 0;
+                                  item < widget.destinations.length;
+                                  item++
+                                )
+                                  _NavItem(
+                                    icon: widget.destinations[item].icon,
+                                    label: widget.destinations[item].label,
+                                    selected: widget.selectedIndex == item,
+                                    onTap: () => widget.onSelected(item),
+                                  ),
                               ],
                             ),
                           ],
