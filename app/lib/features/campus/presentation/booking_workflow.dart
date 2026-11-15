@@ -821,17 +821,19 @@ class _MyBookingsTiltCard extends StatefulWidget {
 class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
   double _x = 0;
   double _y = 0;
-  double _mouseX = 0.5;
-  double _mouseY = 0.5;
+  double _pointerX = 0.5;
+  double _pointerY = 0.5;
   bool _hovered = false;
+  bool _touching = false;
+  int? _touchPointer;
 
   void _track(Offset position, Size size) {
-    if (MediaQuery.disableAnimationsOf(context)) return;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     setState(() {
-      _x = ((position.dy / size.height) - 0.5) * -0.10;
-      _y = ((position.dx / size.width) - 0.5) * 0.10;
-      _mouseX = (position.dx / size.width).clamp(0, 1);
-      _mouseY = (position.dy / size.height).clamp(0, 1);
+      _pointerX = (position.dx / size.width).clamp(0, 1);
+      _pointerY = (position.dy / size.height).clamp(0, 1);
+      _x = reducedMotion ? 0 : (_pointerY - 0.5) * -0.10;
+      _y = reducedMotion ? 0 : (_pointerX - 0.5) * 0.10;
     });
   }
 
@@ -840,132 +842,157 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
     _y = 0;
   });
 
+  void _endTouch(PointerEvent event) {
+    if (_touchPointer != event.pointer) return;
+    _touchPointer = null;
+    setState(() {
+      _touching = false;
+      _x = 0;
+      _y = 0;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final active = _hovered || _touching;
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, 96);
-        return MouseRegion(
-          onEnter: (event) {
-            setState(() => _hovered = true);
+        return Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (event) {
+            if (_touchPointer != null) return;
+            _touchPointer = event.pointer;
+            setState(() => _touching = true);
             _track(event.localPosition, size);
           },
-          onHover: (event) => _track(event.localPosition, size),
-          onExit: (_) {
-            setState(() => _hovered = false);
-            _reset();
+          onPointerMove: (event) {
+            if (_touchPointer == event.pointer) {
+              _track(event.localPosition, size);
+            }
           },
-          child: Semantics(
-            button: true,
-            label: 'My bookings. Review your room schedule.',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (details) => _track(details.localPosition, size),
-              onTapUp: (_) => _reset(),
-              onTapCancel: _reset,
-              onTap: widget.onTap,
-              child: AnimatedContainer(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 150),
-                curve: Curves.easeOutCubic,
-                transformAlignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.0012)
-                  ..setTranslationRaw(0, _hovered ? -4 : 0, 0)
-                  ..rotateX(_x)
-                  ..rotateY(_y),
-                height: 96,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [colors.primary, colors.secondary],
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: Colors.white.withValues(
-                      alpha: _hovered ? 0.60 : 0.20,
+          onPointerUp: _endTouch,
+          onPointerCancel: _endTouch,
+          child: MouseRegion(
+            onEnter: (event) {
+              setState(() => _hovered = true);
+              _track(event.localPosition, size);
+            },
+            onHover: (event) => _track(event.localPosition, size),
+            onExit: (_) {
+              setState(() => _hovered = false);
+              if (!_touching) _reset();
+            },
+            child: Semantics(
+              button: true,
+              label: 'My bookings. Review your room schedule.',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onTap,
+                child: AnimatedContainer(
+                  duration: reducedMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 150),
+                  curve: Curves.easeOutCubic,
+                  transformAlignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0012)
+                    ..setTranslationRaw(0, active && !reducedMotion ? -4 : 0, 0)
+                    ..rotateX(_x)
+                    ..rotateY(_y),
+                  height: 96,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [colors.primary, colors.secondary],
                     ),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.22),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Colors.white.withValues(
+                        alpha: active ? 0.60 : 0.20,
+                      ),
                     ),
-                  ],
-                ),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: AnimatedOpacity(
-                          opacity: _hovered ? 1 : 0,
-                          duration: AppPrimitives.fast,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                center: Alignment(
-                                  _mouseX * 2 - 1,
-                                  _mouseY * 2 - 1,
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.primary.withValues(alpha: 0.22),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedOpacity(
+                            opacity: active ? 1 : 0,
+                            duration: AppPrimitives.fast,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: RadialGradient(
+                                  center: Alignment(
+                                    _pointerX * 2 - 1,
+                                    _pointerY * 2 - 1,
+                                  ),
+                                  radius: 0.75,
+                                  colors: [
+                                    Colors.white.withValues(alpha: 0.24),
+                                    Colors.transparent,
+                                  ],
                                 ),
-                                radius: 0.75,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.24),
-                                  Colors.transparent,
-                                ],
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(17),
+                      Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                            child: const Icon(
+                              Icons.event_note_rounded,
+                              color: Colors.white,
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.event_note_rounded,
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'My bookings',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(height: 3),
+                                Text(
+                                  'Tap to review your room schedule',
+                                  style: TextStyle(color: Colors.white70),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
                             color: Colors.white,
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        const Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'My bookings',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                'Tap to review your room schedule',
-                                style: TextStyle(color: Colors.white70),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: Colors.white,
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
