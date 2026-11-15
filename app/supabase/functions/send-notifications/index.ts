@@ -74,6 +74,16 @@ Deno.serve(async (request) => {
 
   let delivered = 0;
   for (const job of jobs) {
+    if (!["announcement", "community_message", "direct_message", "booking_reminder"]
+      .includes(job.kind)) {
+      const { error: skipError } = await supabase.rpc("complete_notification_push", {
+        target_notification_id: job.notification_id,
+      });
+      if (skipError) {
+        console.error("Push skip completion failed", skipError.message);
+      }
+      continue;
+    }
     let deliveryError: string | null = null;
     const successfulTokens: string[] = [];
     const tokens = [...new Set(job.device_tokens)];
