@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Registers only the current Supabase account's Android device token.
@@ -11,12 +12,16 @@ class PushRegistration {
   PushRegistration._();
 
   static final instance = PushRegistration._();
+  static const _foregroundChannel = MethodChannel(
+    'uniserve/foreground_notifications',
+  );
 
   FirebaseMessaging? _messaging;
   SupabaseClient? _client;
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<String>? _tokenSubscription;
   StreamSubscription<RemoteMessage>? _openedSubscription;
+  StreamSubscription<RemoteMessage>? _foregroundSubscription;
   String? _installationId;
   bool _signingOut = false;
   Future<void>? _pendingSave;
@@ -34,6 +39,7 @@ class PushRegistration {
           unawaited(registerCurrentAccount());
         } else if (state.event == AuthChangeEvent.signedOut) {
           unawaited(_messaging?.unregister());
+          unawaited(_clearSystemNotifications());
         }
       });
       _tokenSubscription = _messaging!.onRegistered.listen((installationId) {
@@ -43,6 +49,18 @@ class PushRegistration {
       _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
         _handleOpenedMessage,
       );
+      _foregroundChannel.setMethodCallHandler((call) async {
+        if (call.method == 'opened' && call.arguments is String) {
+          _handleOpenedKind(call.arguments as String);
+        }
+      });
+      final initialKind = await _foregroundChannel.invokeMethod<String>(
+        'initialKind',
+      );
+      if (initialKind != null) _handleOpenedKind(initialKind);
+      _foregroundSubscription = FirebaseMessaging.onMessage.listen((message) {
+        unawaited(_showForeground(message));
+      });
       final initialMessage = await _messaging!.getInitialMessage();
       if (initialMessage != null) _handleOpenedMessage(initialMessage);
       if (client.auth.currentUser != null) {
@@ -56,12 +74,50 @@ class PushRegistration {
   }
 
   void _handleOpenedMessage(RemoteMessage message) {
-    final kind = message.data['kind'];
+    _handleOpenedKind(message.data['kind']);
+  }
+
+  void _handleOpenedKind(String? kind) {
     if (kind == 'announcement' ||
         kind == 'booking_reminder' ||
         kind == 'community_message' ||
         kind == 'direct_message') {
       openedKind.value = kind;
+    }
+  }
+
+  Future<void> _showForeground(RemoteMessage message) async {
+    if (_client?.auth.currentUser == null) return;
+    final kind = message.data['kind'];
+    if (kind != 'direct_message' &&
+        kind != 'community_message' &&
+        kind != 'announcement' &&
+        kind != 'booking_reminder') {
+      return;
+    }
+    final title = message.notification?.title?.trim();
+    final body = message.notification?.body?.trim();
+    if (title == null || title.isEmpty || body == null || body.isEmpty) return;
+    try {
+      await _foregroundChannel.invokeMethod<void>('show', {
+        'id':
+            message.data['notification_id'] ??
+            message.messageId ??
+            DateTime.now().microsecondsSinceEpoch.toString(),
+        'kind': kind,
+        'title': title,
+        'body': body,
+      });
+    } on PlatformException catch (error) {
+      debugPrint('Foreground notification unavailable: ${error.code}');
+    }
+  }
+
+  Future<void> _clearSystemNotifications() async {
+    try {
+      await _foregroundChannel.invokeMethod<void>('clear');
+    } on PlatformException {
+      // Sign-out must still complete if Android notification services fail.
     }
   }
 
@@ -113,6 +169,7 @@ class PushRegistration {
     } on Object catch (error) {
       debugPrint('Push token could not be removed: ${error.runtimeType}');
     } finally {
+      await _clearSystemNotifications();
       try {
         await messaging.unregister();
         _installationId = null;
@@ -126,5 +183,7 @@ class PushRegistration {
     _authSubscription?.cancel();
     _tokenSubscription?.cancel();
     _openedSubscription?.cancel();
+    _foregroundSubscription?.cancel();
+    _foregroundChannel.setMethodCallHandler(null);
   }
 }

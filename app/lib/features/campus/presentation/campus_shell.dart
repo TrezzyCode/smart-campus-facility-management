@@ -1143,6 +1143,8 @@ class _NotificationHost extends StatefulWidget {
 
 class _NotificationHostState extends State<_NotificationHost> {
   StreamSubscription<List<AppNotification>>? _subscription;
+  OverlayEntry? _banner;
+  Timer? _bannerTimer;
   Set<String> _known = const {};
   _UnreadCounts _counts = const _UnreadCounts();
   bool _initialSnapshot = true;
@@ -1161,6 +1163,7 @@ class _NotificationHostState extends State<_NotificationHost> {
 
   void _listen() {
     _subscription?.cancel();
+    _dismissBanner();
     _known = const {};
     _initialSnapshot = true;
     final repository = widget.repository;
@@ -1198,71 +1201,173 @@ class _NotificationHostState extends State<_NotificationHost> {
   }
 
   void _showBanner(AppNotification notification) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentMaterialBanner()
-      ..showMaterialBanner(
-        MaterialBanner(
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-          leading: CircleAvatar(
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            child: Icon(
-              notification.kind == 'announcement'
-                  ? Icons.campaign_outlined
-                  : notification.kind == 'booking_reminder'
-                  ? Icons.event_available_outlined
-                  : Icons.chat_bubble_outline_rounded,
-              color: Theme.of(context).colorScheme.onPrimaryContainer,
-            ),
-          ),
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                notification.title,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              Text(
-                notification.body,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                messenger.hideCurrentMaterialBanner();
+    _dismissBanner();
+    final entry = OverlayEntry(
+      builder: (overlayContext) => Positioned(
+        top: MediaQuery.paddingOf(overlayContext).top + 12,
+        left: 16,
+        right: 16,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: _NotificationToast(
+              notification: notification,
+              onOpen: () {
+                _dismissBanner();
                 unawaited(
                   widget.repository?.markNotificationRead(notification.id),
                 );
                 widget.onOpen(notification);
               },
-              child: const Text('Open'),
+              onDismiss: _dismissBanner,
             ),
-            IconButton(
-              tooltip: 'Dismiss notification',
-              onPressed: () {
-                messenger.hideCurrentMaterialBanner();
-                unawaited(
-                  widget.repository?.markNotificationRead(notification.id),
-                );
-              },
-              icon: const Icon(Icons.close_rounded),
-            ),
-          ],
+          ),
         ),
-      );
+      ),
+    );
+    _banner = entry;
+    Overlay.of(context, rootOverlay: true).insert(entry);
+    _bannerTimer = Timer(const Duration(seconds: 6), _dismissBanner);
+  }
+
+  void _dismissBanner() {
+    _bannerTimer?.cancel();
+    _bannerTimer = null;
+    _banner?.remove();
+    _banner?.dispose();
+    _banner = null;
   }
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _dismissBanner();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => widget.builder(_counts);
+}
+
+class _NotificationToast extends StatelessWidget {
+  const _NotificationToast({
+    required this.notification,
+    required this.onOpen,
+    required this.onDismiss,
+  });
+
+  final AppNotification notification;
+  final VoidCallback onOpen;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final kind = notification.kind;
+    final label = kind == 'announcement'
+        ? 'Announcement'
+        : kind == 'booking_reminder'
+        ? 'Booking reminder'
+        : kind == 'community_message'
+        ? 'Community'
+        : 'Message';
+    final icon = kind == 'announcement'
+        ? Icons.campaign_outlined
+        : kind == 'booking_reminder'
+        ? Icons.event_available_outlined
+        : Icons.chat_bubble_outline_rounded;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      builder: (context, progress, child) => Opacity(
+        opacity: progress,
+        child: Transform.translate(
+          offset: Offset(0, (1 - progress) * -12),
+          child: child,
+        ),
+      ),
+      child: Material(
+        color: colors.surfaceContainerHigh,
+        elevation: 12,
+        shadowColor: colors.shadow.withValues(alpha: 0.24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icon, color: colors.onPrimaryContainer, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        notification.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        notification.body,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Dismiss notification',
+                  onPressed: onDismiss,
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _RoleLoginPage extends StatefulWidget {

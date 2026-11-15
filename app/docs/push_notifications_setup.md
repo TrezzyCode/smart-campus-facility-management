@@ -9,10 +9,16 @@ the source of in-app notifications and read state. FCM only delivers chat,
 announcement and booking-reminder system notifications to registered devices.
 The booking reminder is generated when a confirmed booking starts within 30
 minutes; the worker runs once per minute. Android permission is requested
-after sign-in. iOS is not configured.
+after sign-in. iOS is not configured. As of 16 November, chat and announcement
+system notifications use the stored sender/title and a short message preview.
+Android may show that preview on the lock screen depending on the user's
+notification privacy settings. Foreground messages also create a system
+notification via the Android bridge; the in-app top card remains immediate.
+Sign-out clears the app's system notifications so a later account cannot see
+the previous account's message previews.
 
 As of 15 November 2026, Migration 020 is confirmed applied and the
-`send-notifications` Edge Function is ACTIVE at version 6 with Verify JWT off.
+`send-notifications` Edge Function is ACTIVE at version 7 with Verify JWT off.
 The `FIREBASE_SERVICE_ACCOUNT_JSON` and `PUSH_CRON_SECRET` Edge Secrets are
 confirmed present by name, without inspecting their contents. The user
 reported saving the same cron secret in Vault and the corrected SQL returned
@@ -66,7 +72,8 @@ device ID appears in `push_device_tokens` for that profile. Send a new private
 chat message and a published announcement while the recipient app is in the
 background. For booking, create a confirmed booking 30–35 minutes ahead and
 wait for the next minute tick; check both `in_app_notifications` and the system
-notification. A foreground app uses the existing in-app banner. Sign out and
+notification. A foreground app shows the new floating in-app card immediately
+and creates a system notification when FCM arrives. Sign out and
 verify the device registration is removed. Do not print or share device IDs.
 
 ## Limits

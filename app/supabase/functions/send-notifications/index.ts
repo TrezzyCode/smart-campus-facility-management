@@ -5,6 +5,7 @@ type PushJob = {
   notification_id: string;
   kind: string;
   title: string;
+  body: string;
   entity_id: string;
   conversation_id: string | null;
   device_tokens: string[];
@@ -89,12 +90,15 @@ Deno.serve(async (request) => {
     const tokens = [...new Set(job.device_tokens)];
     for (const token of tokens) {
       try {
-        // Keep private chat text out of the system lock-screen notification.
+        const preview = job.body.trim().replace(/\s+/g, " ").slice(0, 180);
         const body = job.kind === "booking_reminder"
           ? "Your room booking begins in about 30 minutes."
-          : job.kind === "announcement"
-          ? "A campus announcement is ready to read."
-          : "You have a new message in UniServe.";
+          : preview || "Open UniServe to view this update.";
+        const title = job.kind === "booking_reminder"
+          ? "Booking starts soon"
+          : job.kind === "community_message"
+          ? "Student community"
+          : job.title.trim().slice(0, 80) || "New message";
         const response = await fetch(
           `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`,
           {
@@ -106,9 +110,7 @@ Deno.serve(async (request) => {
             body: JSON.stringify({
               message: {
                 token,
-                notification: { title: job.kind === "booking_reminder" ?
-                  "Booking starts soon" : job.kind === "announcement" ?
-                  "Campus announcement" : "New message", body },
+                notification: { title, body },
                 data: {
                   notification_id: job.notification_id,
                   kind: job.kind,
