@@ -25,6 +25,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
   static const _startupReplayAfter = Duration(seconds: 4);
 
   AppAppearance _appearance = AppAppearance.system;
+  int _appearanceRestoreGeneration = 0;
   bool _showStartup = true;
   bool _replayStartup = false;
   int _startupGeneration = 0;
@@ -52,6 +53,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
         unawaited(_clearAccountTheme());
       } else if (state.event == AuthChangeEvent.signedIn ||
           state.event == AuthChangeEvent.userUpdated) {
+        if (mounted) setState(() => _appearance = AppAppearance.system);
         unawaited(_restoreAppearance());
       }
     });
@@ -96,6 +98,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
   Widget build(BuildContext context) {
     final signatureTheme = _appearance == AppAppearance.uniserve;
     final roseGoldTheme = _appearance == AppAppearance.roseGold;
+    final cleanTheme = _appearance == AppAppearance.clean;
     return MaterialApp(
       title: 'UniServe',
       debugShowCheckedModeBanner: false,
@@ -103,11 +106,15 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
           ? AppTheme.uniserve
           : roseGoldTheme
           ? AppTheme.roseGold
+          : cleanTheme
+          ? AppTheme.clean
           : AppTheme.light,
       darkTheme: signatureTheme
           ? AppTheme.uniserve
           : roseGoldTheme
           ? AppTheme.roseGold
+          : cleanTheme
+          ? AppTheme.clean
           : AppTheme.dark,
       themeMode: _appearance.themeMode,
       themeAnimationDuration: const Duration(milliseconds: 220),
@@ -147,6 +154,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
   }
 
   Future<void> _restoreAppearance() async {
+    final generation = ++_appearanceRestoreGeneration;
     final preferences = await SharedPreferences.getInstance();
     final repository = ref.read(authenticationRepositoryProvider);
     final userId = repository?.currentUserId;
@@ -156,6 +164,12 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
     var roseGoldUnlocked = userId != null
         ? preferences.getBool(
                 AppTheme.accountKey(AppTheme.roseGoldUnlockKey, userId),
+              ) ??
+              false
+        : false;
+    final cleanUnlocked = userId != null
+        ? preferences.getBool(
+                AppTheme.accountKey(AppTheme.cleanUnlockKey, userId),
               ) ??
               false
         : false;
@@ -172,21 +186,20 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
       await preferences.remove(AppTheme.roseGoldUnlockKey);
     }
 
+    if (generation != _appearanceRestoreGeneration ||
+        userId != ref.read(authenticationRepositoryProvider)?.currentUserId) {
+      return;
+    }
     AppTheme.roseGoldUnlocked.value = roseGoldUnlocked;
+    AppTheme.cleanUnlocked.value = cleanUnlocked;
     final stored = preferences.getString(accountAppearanceKey);
-    final appearance = AppAppearance.values.where(
-      (item) =>
-          item.name == stored &&
-          (item != AppAppearance.roseGold || roseGoldUnlocked),
+    final appearance = AppTheme.resolveAppearance(
+      stored,
+      roseGoldUnlocked: roseGoldUnlocked,
+      cleanUnlocked: cleanUnlocked,
     );
     if (mounted) {
-      setState(() {
-        _appearance = appearance.isNotEmpty
-            ? appearance.first
-            : (_appearance == AppAppearance.roseGold
-                  ? AppAppearance.system
-                  : _appearance);
-      });
+      setState(() => _appearance = appearance);
     }
   }
 
@@ -195,9 +208,21 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
         !AppTheme.roseGoldUnlocked.value) {
       return;
     }
+    if (appearance == AppAppearance.clean && !AppTheme.cleanUnlocked.value) {
+      return;
+    }
+    final userId = ref.read(authenticationRepositoryProvider)?.currentUserId;
+    if (userId == null &&
+        (appearance == AppAppearance.clean ||
+            appearance == AppAppearance.roseGold)) {
+      return;
+    }
+    _appearanceRestoreGeneration++;
     setState(() => _appearance = appearance);
     final preferences = await SharedPreferences.getInstance();
-    final userId = ref.read(authenticationRepositoryProvider)?.currentUserId;
+    if (userId != ref.read(authenticationRepositoryProvider)?.currentUserId) {
+      return;
+    }
     final key = userId == null
         ? AppTheme.appearanceKey
         : AppTheme.accountKey(AppTheme.appearanceKey, userId);
@@ -205,9 +230,12 @@ class _UniServeAppState extends ConsumerState<UniServeApp>
   }
 
   Future<void> _clearAccountTheme() async {
+    _appearanceRestoreGeneration++;
     AppTheme.roseGoldUnlocked.value = false;
-    if (!mounted || _appearance != AppAppearance.roseGold) return;
+    AppTheme.cleanUnlocked.value = false;
+    if (!mounted) return;
     setState(() => _appearance = AppAppearance.system);
+    await _restoreAppearance();
   }
 
   Future<void> _handleInitialRecoveryLink(AppLinks appLinks) async {

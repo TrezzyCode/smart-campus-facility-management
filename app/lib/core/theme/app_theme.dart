@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'app_tokens.dart';
 
-enum AppAppearance { system, light, dark, uniserve, roseGold }
+enum AppAppearance { system, light, dark, uniserve, roseGold, clean }
 
 extension AppAppearanceTheme on AppAppearance {
   ThemeMode get themeMode => switch (this) {
@@ -12,19 +12,44 @@ extension AppAppearanceTheme on AppAppearance {
     AppAppearance.dark => ThemeMode.dark,
     AppAppearance.uniserve => ThemeMode.dark,
     AppAppearance.roseGold => ThemeMode.dark,
+    AppAppearance.clean => ThemeMode.light,
   };
 }
 
 abstract final class AppTheme {
   static const roseGoldUnlockKey = 'uniserve.rose_gold_unlocked';
+  static const cleanUnlockKey = 'uniserve.clean_unlocked';
   static const appearanceKey = 'uniserve.appearance';
   static final roseGoldUnlocked = ValueNotifier<bool>(false);
+  static final cleanUnlocked = ValueNotifier<bool>(false);
   static const Color _seed = Color(0xFF35577D);
 
   static String accountKey(String base, String userId) => '$base.$userId';
 
+  static AppAppearance resolveAppearance(
+    String? stored, {
+    required bool roseGoldUnlocked,
+    required bool cleanUnlocked,
+  }) {
+    for (final appearance in AppAppearance.values) {
+      if (appearance.name != stored) continue;
+      if (appearance == AppAppearance.roseGold && !roseGoldUnlocked) break;
+      if (appearance == AppAppearance.clean && !cleanUnlocked) break;
+      return appearance;
+    }
+    return AppAppearance.system;
+  }
+
   static bool isRoseGold(BuildContext context) =>
       Theme.of(context).colorScheme.primary == const Color(0xFFC98B7B);
+
+  static bool isClean(BuildContext context) => context.appTokens.neumorphic;
+
+  static Color cleanIconColor(String kind) => switch (kind) {
+    'booking' || 'announcements' => const Color(0xFF9B6B24),
+    'attendance' || 'schedule' => const Color(0xFF376D57),
+    _ => const Color(0xFF174B80),
+  };
 
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
@@ -250,28 +275,29 @@ abstract final class AppTheme {
     const rose = Color(0xFFC98B7B);
     const roseLight = Color(0xFFE8B4A0);
     const ivory = Color(0xFFF5EAE6);
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: rose,
-      brightness: Brightness.dark,
-      surface: surface,
-    ).copyWith(
-      primary: rose,
-      onPrimary: background,
-      primaryContainer: const Color(0xFF3A2529),
-      onPrimaryContainer: const Color(0xFFF6DDD3),
-      secondary: roseLight,
-      onSecondary: background,
-      surface: surface,
-      surfaceContainerLowest: background,
-      surfaceContainerLow: surface,
-      surfaceContainer: const Color(0xFF1A1214),
-      surfaceContainerHigh: const Color(0xFF2A1D1F),
-      surfaceContainerHighest: const Color(0xFF2A2124),
-      onSurface: ivory,
-      onSurfaceVariant: const Color(0xFFB5A5A3),
-      outline: const Color(0xFFC98B7B),
-      outlineVariant: const Color(0xFF3A2A2D),
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: rose,
+          brightness: Brightness.dark,
+          surface: surface,
+        ).copyWith(
+          primary: rose,
+          onPrimary: background,
+          primaryContainer: const Color(0xFF3A2529),
+          onPrimaryContainer: const Color(0xFFF6DDD3),
+          secondary: roseLight,
+          onSecondary: background,
+          surface: surface,
+          surfaceContainerLowest: background,
+          surfaceContainerLow: surface,
+          surfaceContainer: const Color(0xFF1A1214),
+          surfaceContainerHigh: const Color(0xFF2A1D1F),
+          surfaceContainerHighest: const Color(0xFF2A2124),
+          onSurface: ivory,
+          onSurfaceVariant: const Color(0xFFB5A5A3),
+          outline: const Color(0xFFC98B7B),
+          outlineVariant: const Color(0xFF3A2A2D),
+        );
 
     return dark.copyWith(
       colorScheme: colorScheme,
@@ -312,6 +338,96 @@ abstract final class AppTheme {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: Color(0xFF3A2A2D)),
+        ),
+      ),
+    );
+  }
+
+  /// Opt-in light theme with restrained functional color and tactile surfaces.
+  static ThemeData get clean {
+    const background = Color(0xFFF3F1EF);
+    const surface = Color(0xFFF8F6F4);
+    const navy = Color(0xFF174B80);
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: navy,
+          brightness: Brightness.light,
+          surface: surface,
+        ).copyWith(
+          primary: navy,
+          onPrimary: Colors.white,
+          primaryContainer: const Color(0xFFE5EBF3),
+          onPrimaryContainer: const Color(0xFF213A55),
+          secondary: const Color(0xFF376D57),
+          onSecondary: Colors.white,
+          secondaryContainer: const Color(0xFFE5EDE7),
+          onSecondaryContainer: const Color(0xFF254B3C),
+          surface: surface,
+          surfaceContainerLowest: const Color(0xFFFEFCFA),
+          surfaceContainerLow: background,
+          surfaceContainer: const Color(0xFFF1EFED),
+          surfaceContainerHigh: const Color(0xFFE9E6E3),
+          surfaceContainerHighest: const Color(0xFFE1DDDA),
+          onSurface: const Color(0xFF1E2227),
+          onSurfaceVariant: const Color(0xFF515962),
+          outline: const Color(0xFF777E85),
+          outlineVariant: const Color(0xFFD7D3CF),
+        );
+
+    return light.copyWith(
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: background,
+      extensions: [
+        AppSemanticTokens.light(colorScheme).copyWith(
+          glassFill: surface,
+          glassBorder: const Color(0x66FFFFFF),
+          spotlight: Colors.white.withValues(alpha: 0.4),
+          brandGlow: const Color(0x22000000),
+          positive: const Color(0xFF376D57),
+          neumorphic: true,
+        ),
+      ],
+      appBarTheme: const AppBarTheme(
+        backgroundColor: background,
+        foregroundColor: Color(0xFF1E2227),
+        centerTitle: false,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleTextStyle: TextStyle(
+          color: Color(0xFF1E2227),
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.3,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: surface,
+        elevation: 5,
+        shadowColor: const Color(0x33716F6C),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xCCFFFFFF)),
+        ),
+      ),
+      inputDecorationTheme: light.inputDecorationTheme.copyWith(
+        fillColor: const Color(0xFFECE9E6),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFC9C5C1)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: navy, width: 1.5),
+        ),
+      ),
+      textTheme: light.textTheme.copyWith(
+        headlineSmall: light.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.6,
+        ),
+        titleLarge: light.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.3,
         ),
       ),
     );

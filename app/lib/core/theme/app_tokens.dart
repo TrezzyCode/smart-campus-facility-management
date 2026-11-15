@@ -29,6 +29,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
     required this.glassBorder,
     required this.brandGlow,
     this.signature = false,
+    this.neumorphic = false,
   });
 
   final Color hoverTint;
@@ -38,6 +39,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
   final Color glassBorder;
   final Color brandGlow;
   final bool signature;
+  final bool neumorphic;
 
   static AppSemanticTokens light(ColorScheme colors) => AppSemanticTokens(
     hoverTint: colors.primary.withValues(alpha: 0.07),
@@ -66,6 +68,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
     Color? glassBorder,
     Color? brandGlow,
     bool? signature,
+    bool? neumorphic,
   }) => AppSemanticTokens(
     hoverTint: hoverTint ?? this.hoverTint,
     spotlight: spotlight ?? this.spotlight,
@@ -74,6 +77,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
     glassBorder: glassBorder ?? this.glassBorder,
     brandGlow: brandGlow ?? this.brandGlow,
     signature: signature ?? this.signature,
+    neumorphic: neumorphic ?? this.neumorphic,
   );
 
   @override
@@ -87,6 +91,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
       glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
       brandGlow: Color.lerp(brandGlow, other.brandGlow, t)!,
       signature: t < 0.5 ? signature : other.signature,
+      neumorphic: t < 0.5 ? neumorphic : other.neumorphic,
     );
   }
 }
@@ -96,6 +101,21 @@ abstract final class AppComponentTokens {
   static const double minimumTouchTarget = 48;
   static const Duration rowHoverDuration = AppPrimitives.fast;
   static const Duration cardHoverDuration = AppPrimitives.normal;
+}
+
+abstract final class CleanDepth {
+  static List<BoxShadow> raised({bool pressed = false}) => [
+    BoxShadow(
+      color: Colors.white.withValues(alpha: pressed ? 0.46 : 0.92),
+      blurRadius: pressed ? 8 : 14,
+      offset: const Offset(-5, -5),
+    ),
+    BoxShadow(
+      color: const Color(0xFF89847F).withValues(alpha: pressed ? 0.12 : 0.25),
+      blurRadius: pressed ? 9 : 16,
+      offset: const Offset(5, 7),
+    ),
+  ];
 }
 
 extension AppTokenContext on BuildContext {

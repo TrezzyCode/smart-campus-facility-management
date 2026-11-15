@@ -62,6 +62,8 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final clean = context.appTokens.neumorphic;
+    final highContrast = MediaQuery.highContrastOf(context);
     final active = _hovered || _touching;
     return Listener(
       behavior: HitTestBehavior.translucent,
@@ -100,14 +102,19 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
                 0,
               ),
               decoration: BoxDecoration(
-                color: widget.backgroundColor ?? colors.surface,
+                color: clean && _touching
+                    ? colors.surfaceContainerHigh
+                    : widget.backgroundColor ?? colors.surface,
                 borderRadius: widget.borderRadius,
                 border: Border.all(
                   color: active
                       ? colors.primary.withValues(alpha: 0.48)
-                      : widget.borderColor ?? colors.outlineVariant,
+                      : widget.borderColor ??
+                            (clean ? Colors.white : colors.outlineVariant),
                 ),
-                boxShadow: active && widget.lift
+                boxShadow: clean && !highContrast
+                    ? CleanDepth.raised(pressed: _touching)
+                    : active && widget.lift
                     ? [
                         BoxShadow(
                           color: colors.shadow.withValues(alpha: 0.16),
@@ -129,11 +136,11 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
                       child: widget.child,
                     ),
                   ),
-                  if (widget.spotlight)
+                  if (widget.spotlight || clean)
                     Positioned.fill(
                       child: IgnorePointer(
                         child: AnimatedOpacity(
-                          opacity: active ? 1 : 0,
+                          opacity: active ? (clean ? 0.24 : 1) : 0,
                           duration: reducedMotion
                               ? Duration.zero
                               : AppPrimitives.fast,

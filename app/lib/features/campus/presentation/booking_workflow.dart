@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_time_picker.dart';
 import '../../../core/widgets/interactive_surface.dart';
 import '../data/campus_service_repository.dart';
@@ -248,6 +249,7 @@ class _BlockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final clean = AppTheme.isClean(context);
     return InteractiveSurface(
       spotlight: Theme.of(context).brightness == Brightness.dark,
       child: Padding(
@@ -261,12 +263,17 @@ class _BlockCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: colors.secondaryContainer,
+                    color: clean
+                        ? AppTheme.cleanIconColor('booking')
+                              .withValues(alpha: 0.10)
+                        : colors.secondaryContainer,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
                     Icons.apartment_rounded,
-                    color: colors.onSecondaryContainer,
+                    color: clean
+                        ? AppTheme.cleanIconColor('booking')
+                        : colors.onSecondaryContainer,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -871,6 +878,7 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final clean = AppTheme.isClean(context);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final active = _hovered || _touching;
     return LayoutBuilder(
@@ -921,24 +929,29 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
                   constraints: const BoxConstraints(minHeight: 76),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [colors.primary, colors.secondary],
-                    ),
+                    color: clean ? colors.primary : null,
+                    gradient: clean
+                        ? null
+                        : LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [colors.primary, colors.secondary],
+                          ),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: Colors.white.withValues(
                         alpha: active ? 0.60 : 0.20,
                       ),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.primary.withValues(alpha: 0.22),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
+                    boxShadow: clean
+                        ? CleanDepth.raised(pressed: _touching)
+                        : [
+                            BoxShadow(
+                              color: colors.primary.withValues(alpha: 0.22),
+                              blurRadius: 24,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
                   ),
                   child: Stack(
                     children: [

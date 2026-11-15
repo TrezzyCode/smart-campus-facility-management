@@ -507,129 +507,160 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final clean = AppTheme.isClean(context);
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Container(
-            decoration: BoxDecoration(
-              color: scheme.surface.withValues(alpha: dark ? 0.78 : 0.82),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.55),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.35 : 0.10),
-                  blurRadius: 24,
-                  offset: Offset(0, 8),
-                ),
-              ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: clean && !MediaQuery.highContrastOf(context)
+              ? CleanDepth.raised()
+              : null,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(
+              sigmaX: clean ? 0 : 22,
+              sigmaY: clean ? 0 : 22,
             ),
-            child: SizedBox(
-              height: 64,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onHorizontalDragStart: _handleDragStart,
-                    onHorizontalDragUpdate: (details) =>
-                        _handleDragUpdate(details, constraints.maxWidth),
-                    onHorizontalDragEnd: (details) =>
-                        _handleDragEnd(details, constraints.maxWidth),
-                    child: AnimatedBuilder(
-                      animation: _indicatorController,
-                      builder: (context, child) {
-                        final index = _animatedIndex;
-                        final segmentWidth =
-                            constraints.maxWidth / widget.destinations.length;
-                        final baseWidth = segmentWidth - 12;
-                        final distance = (_toIndex - _fromIndex).abs();
-                        final progress = _isDragging
-                            ? 0.0
-                            : sin(pi * _indicatorController.value);
-                        final stretch = _isDragging
-                            ? 1 + (_dragVelocity.abs() * 0.8).clamp(0.0, 0.24)
-                            : 1 + (0.14 + distance * 0.035) * progress;
-                        final verticalSqueeze = 1 - (stretch - 1) * 0.28;
+            child: Container(
+              decoration: BoxDecoration(
+                color: clean
+                    ? scheme.surface
+                    : scheme.surface.withValues(alpha: dark ? 0.78 : 0.82),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.55),
+                ),
+                boxShadow: clean
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: dark ? 0.35 : 0.10,
+                          ),
+                          blurRadius: 24,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+              ),
+              child: SizedBox(
+                height: 64,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragStart: _handleDragStart,
+                      onHorizontalDragUpdate: (details) =>
+                          _handleDragUpdate(details, constraints.maxWidth),
+                      onHorizontalDragEnd: (details) =>
+                          _handleDragEnd(details, constraints.maxWidth),
+                      child: AnimatedBuilder(
+                        animation: _indicatorController,
+                        builder: (context, child) {
+                          final index = _animatedIndex;
+                          final segmentWidth =
+                              constraints.maxWidth / widget.destinations.length;
+                          final baseWidth = segmentWidth - 12;
+                          final distance = (_toIndex - _fromIndex).abs();
+                          final progress = _isDragging
+                              ? 0.0
+                              : sin(pi * _indicatorController.value);
+                          final stretch = _isDragging
+                              ? 1 + (_dragVelocity.abs() * 0.8).clamp(0.0, 0.24)
+                              : 1 + (0.14 + distance * 0.035) * progress;
+                          final verticalSqueeze = 1 - (stretch - 1) * 0.28;
 
-                        return Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Align(
-                              alignment: Alignment.center,
-                              child: IgnorePointer(
-                                child: Transform.translate(
-                                  offset: Offset(
-                                    (index -
-                                            (widget.destinations.length - 1) /
-                                                2) *
-                                        segmentWidth,
-                                    0,
-                                  ),
-                                  child: Transform.scale(
-                                    alignment: Alignment.center,
-                                    scaleX: stretch,
-                                    scaleY: verticalSqueeze,
-                                    child: SizedBox(
-                                      width: baseWidth,
-                                      height: 58,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: [
-                                              scheme.primary,
-                                              Color.lerp(
-                                                scheme.primary,
-                                                scheme.primaryContainer,
-                                                0.25,
-                                              )!,
-                                            ],
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            24,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: scheme.primary.withValues(
-                                                alpha: dark ? 0.28 : 0.22,
-                                              ),
-                                              blurRadius: 14,
-                                              offset: const Offset(0, 5),
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Align(
+                                alignment: Alignment.center,
+                                child: IgnorePointer(
+                                  child: Transform.translate(
+                                    offset: Offset(
+                                      (index -
+                                              (widget.destinations.length - 1) /
+                                                  2) *
+                                          segmentWidth,
+                                      0,
+                                    ),
+                                    child: Transform.scale(
+                                      alignment: Alignment.center,
+                                      scaleX: stretch,
+                                      scaleY: verticalSqueeze,
+                                      child: SizedBox(
+                                        width: baseWidth,
+                                        height: 58,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: clean
+                                                ? null
+                                                : LinearGradient(
+                                                    begin: Alignment.topLeft,
+                                                    end: Alignment.bottomRight,
+                                                    colors: [
+                                                      scheme.primary,
+                                                      Color.lerp(
+                                                        scheme.primary,
+                                                        scheme.primaryContainer,
+                                                        0.25,
+                                                      )!,
+                                                    ],
+                                                  ),
+                                            color: clean
+                                                ? scheme.primary
+                                                : null,
+                                            borderRadius: BorderRadius.circular(
+                                              24,
                                             ),
-                                          ],
+                                            boxShadow: clean
+                                                ? CleanDepth.raised()
+                                                : [
+                                                    BoxShadow(
+                                                      color: scheme.primary
+                                                          .withValues(
+                                                            alpha: dark
+                                                                ? 0.28
+                                                                : 0.22,
+                                                          ),
+                                                      blurRadius: 14,
+                                                      offset: const Offset(
+                                                        0,
+                                                        5,
+                                                      ),
+                                                    ),
+                                                  ],
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            Row(
-                              children: [
-                                for (
-                                  var item = 0;
-                                  item < widget.destinations.length;
-                                  item++
-                                )
-                                  _NavItem(
-                                    icon: widget.destinations[item].icon,
-                                    label: widget.destinations[item].label,
-                                    selected: widget.selectedIndex == item,
-                                    onTap: () => widget.onSelected(item),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  );
-                },
+                              Row(
+                                children: [
+                                  for (
+                                    var item = 0;
+                                    item < widget.destinations.length;
+                                    item++
+                                  )
+                                    _NavItem(
+                                      icon: widget.destinations[item].icon,
+                                      label: widget.destinations[item].label,
+                                      selected: widget.selectedIndex == item,
+                                      onTap: () => widget.onSelected(item),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -954,10 +985,11 @@ class _TodaySummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final clean = AppTheme.isClean(context);
     final hasMessages = messageCount > 0;
     return Card(
       clipBehavior: Clip.antiAlias,
-      color: colors.primaryContainer,
+      color: clean ? const Color(0xFF303236) : colors.primaryContainer,
       child: InkWell(
         onTap: onOpen,
         child: Padding(
@@ -968,7 +1000,7 @@ class _TodaySummaryCard extends StatelessWidget {
               Text(
                 'Today',
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: colors.onPrimaryContainer,
+                  color: clean ? Colors.white : colors.onPrimaryContainer,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -978,7 +1010,7 @@ class _TodaySummaryCard extends StatelessWidget {
                     ? '$messageCount unread ${messageCount == 1 ? 'message' : 'messages'}'
                     : 'No unread messages',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: colors.onPrimaryContainer,
+                  color: clean ? Colors.white : colors.onPrimaryContainer,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -987,8 +1019,9 @@ class _TodaySummaryCard extends StatelessWidget {
                 announcementCount > 0
                     ? '$announcementCount new ${announcementCount == 1 ? 'announcement' : 'announcements'}'
                     : 'Check your schedule and campus updates.',
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: colors.onPrimaryContainer),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: clean ? Colors.white : colors.onPrimaryContainer,
+                ),
               ),
               const SizedBox(height: 14),
               Text(
@@ -998,7 +1031,7 @@ class _TodaySummaryCard extends StatelessWidget {
                     ? 'View announcements  →'
                     : 'View schedule  →',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: colors.onPrimaryContainer,
+                  color: clean ? Colors.white : colors.onPrimaryContainer,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -1024,9 +1057,11 @@ class _QuickActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    final clean = AppTheme.isClean(context);
+    final content = Material(
+      color: Colors.transparent,
       child: InkWell(
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 96),
@@ -1039,7 +1074,12 @@ class _QuickActionCard extends StatelessWidget {
                 Badge(
                   isLabelVisible: unreadCount > 0,
                   label: Text(unreadCount > 99 ? '99+' : '$unreadCount'),
-                  child: Icon(action.icon, color: colors.primary),
+                  child: Icon(
+                    action.icon,
+                    color: clean
+                        ? AppTheme.cleanIconColor(action.kind)
+                        : colors.primary,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -1053,6 +1093,11 @@ class _QuickActionCard extends StatelessWidget {
         ),
       ),
     );
+    return clean
+        ? SpringPressable(
+            child: GlassSurface(radius: 20, interactive: true, child: content),
+          )
+        : Card(clipBehavior: Clip.antiAlias, child: content);
   }
 }
 
@@ -1709,9 +1754,14 @@ class _ServiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final clean = AppTheme.isClean(context);
+    final iconColor = clean
+        ? AppTheme.cleanIconColor(action.kind)
+        : colors.onPrimaryContainer;
     return SpringPressable(
       child: GlassSurface(
         radius: 20,
+        interactive: true,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -1728,13 +1778,12 @@ class _ServiceCard extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: colors.primaryContainer,
+                          color: clean
+                              ? iconColor.withValues(alpha: 0.10)
+                              : colors.primaryContainer,
                           borderRadius: BorderRadius.circular(15),
                         ),
-                        child: Icon(
-                          action.icon,
-                          color: colors.onPrimaryContainer,
-                        ),
+                        child: Icon(action.icon, color: iconColor),
                       ),
                       if (unreadCount > 0)
                         Positioned(
@@ -1790,7 +1839,10 @@ class _ServiceCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(Icons.chevron_right_rounded, color: colors.primary),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: clean ? colors.onSurfaceVariant : colors.primary,
+                  ),
                 ],
               ),
             ),
@@ -3009,7 +3061,9 @@ class _PageFrame extends StatelessWidget {
                                   'UniServe',
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: AppTheme.isClean(context)
+                                            ? FontWeight.w600
+                                            : FontWeight.w800,
                                         letterSpacing: -0.3,
                                       ),
                                 ),
@@ -3024,7 +3078,7 @@ class _PageFrame extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 18),
+                          SizedBox(height: AppTheme.isClean(context) ? 24 : 18),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
@@ -3034,13 +3088,24 @@ class _PageFrame extends StatelessWidget {
                                   children: [
                                     Text(
                                       title,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .headlineSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: -0.5,
-                                          ),
+                                      style:
+                                          (AppTheme.isClean(context)
+                                                  ? Theme.of(context)
+                                                        .textTheme
+                                                        .headlineMedium
+                                                  : Theme.of(context)
+                                                        .textTheme
+                                                        .headlineSmall)
+                                              ?.copyWith(
+                                                fontWeight:
+                                                    AppTheme.isClean(context)
+                                                    ? FontWeight.w600
+                                                    : FontWeight.w800,
+                                                letterSpacing:
+                                                    AppTheme.isClean(context)
+                                                    ? -0.7
+                                                    : -0.5,
+                                              ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
@@ -3198,18 +3263,21 @@ class _CampusLogoState extends State<_CampusLogo> {
     });
     if (_tapCount >= 10) {
       _tapCount = 0;
-      unawaited(_showRoseGoldUnlockDialog());
+      unawaited(_showBetaThemeUnlockDialog());
     }
   }
 
-  Future<void> _showRoseGoldUnlockDialog() async {
+  Future<void> _showBetaThemeUnlockDialog() async {
     final code = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => _RoseGoldUnlockDialog(
+      builder: (dialogContext) => _BetaThemeUnlockDialog(
         onCancel: () => Navigator.of(dialogContext).pop(),
       ),
     );
-    if (!mounted || code?.trim().toLowerCase() != 'rose') return;
+    final normalizedCode = code?.trim().toLowerCase();
+    if (!mounted || (normalizedCode != 'rose' && normalizedCode != 'clean')) {
+      return;
+    }
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -3220,14 +3288,30 @@ class _CampusLogoState extends State<_CampusLogo> {
       return;
     }
     final preferences = await SharedPreferences.getInstance();
+    final clean = normalizedCode == 'clean';
+    if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
+      return;
+    }
     await preferences.setBool(
-      AppTheme.accountKey(AppTheme.roseGoldUnlockKey, userId),
+      AppTheme.accountKey(
+        clean ? AppTheme.cleanUnlockKey : AppTheme.roseGoldUnlockKey,
+        userId,
+      ),
       true,
     );
-    AppTheme.roseGoldUnlocked.value = true;
+    if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
+      return;
+    }
+    if (clean) {
+      AppTheme.cleanUnlocked.value = true;
+    } else {
+      AppTheme.roseGoldUnlocked.value = true;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Rose Gold Beta theme unlocked.')),
+      SnackBar(
+        content: Text('${clean ? 'Clean' : 'Rose Gold'} Beta theme unlocked.'),
+      ),
     );
   }
 
@@ -3257,15 +3341,15 @@ class _CampusLogoState extends State<_CampusLogo> {
   );
 }
 
-class _RoseGoldUnlockDialog extends StatefulWidget {
-  const _RoseGoldUnlockDialog({required this.onCancel});
+class _BetaThemeUnlockDialog extends StatefulWidget {
+  const _BetaThemeUnlockDialog({required this.onCancel});
   final VoidCallback onCancel;
 
   @override
-  State<_RoseGoldUnlockDialog> createState() => _RoseGoldUnlockDialogState();
+  State<_BetaThemeUnlockDialog> createState() => _BetaThemeUnlockDialogState();
 }
 
-class _RoseGoldUnlockDialogState extends State<_RoseGoldUnlockDialog> {
+class _BetaThemeUnlockDialogState extends State<_BetaThemeUnlockDialog> {
   final _controller = TextEditingController();
 
   @override
@@ -3311,12 +3395,16 @@ class _ThemeModeButton extends StatelessWidget {
     AppAppearance.system => Icons.brightness_auto_outlined,
     AppAppearance.uniserve => Icons.auto_awesome_outlined,
     AppAppearance.roseGold => Icons.palette_outlined,
+    AppAppearance.clean => Icons.blur_on_outlined,
   };
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: AppTheme.roseGoldUnlocked,
-    builder: (context, unlocked, _) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      AppTheme.roseGoldUnlocked,
+      AppTheme.cleanUnlocked,
+    ]),
+    builder: (context, _) {
       final colors = Theme.of(context).colorScheme;
       return PopupMenuButton<AppAppearance>(
         tooltip: 'Change appearance',
@@ -3348,12 +3436,19 @@ class _ThemeModeButton extends StatelessWidget {
             Icons.auto_awesome_outlined,
             'UniServe',
           ),
-          if (unlocked)
+          if (AppTheme.roseGoldUnlocked.value)
             _appearanceItem(
               context,
               AppAppearance.roseGold,
               Icons.palette_outlined,
               'Rose Gold · Beta',
+            ),
+          if (AppTheme.cleanUnlocked.value)
+            _appearanceItem(
+              context,
+              AppAppearance.clean,
+              Icons.blur_on_outlined,
+              'Clean · Beta',
             ),
         ],
       );
