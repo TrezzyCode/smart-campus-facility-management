@@ -133,6 +133,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
                             ? CampusMessagingWorkflow(
                                 key: ValueKey(signedInProfile.id),
                                 profile: signedInProfile,
+                                active: _tab == 2,
                               )
                             : const SizedBox.shrink(),
                       ),

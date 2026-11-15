@@ -118,8 +118,13 @@ Future<void> showCampusMessagingSheet({
 );
 
 class CampusMessagingWorkflow extends ConsumerStatefulWidget {
-  const CampusMessagingWorkflow({super.key, required this.profile});
+  const CampusMessagingWorkflow({
+    super.key,
+    required this.profile,
+    this.active = true,
+  });
   final CampusProfile profile;
+  final bool active;
 
   @override
   ConsumerState<CampusMessagingWorkflow> createState() =>
@@ -127,7 +132,8 @@ class CampusMessagingWorkflow extends ConsumerStatefulWidget {
 }
 
 class _CampusMessagingWorkflowState
-    extends ConsumerState<CampusMessagingWorkflow> {
+    extends ConsumerState<CampusMessagingWorkflow>
+    with WidgetsBindingObserver {
   final _composer = TextEditingController();
   _MessageSection _section = _MessageSection.community;
   List<ChatContact> _contacts = const [];
@@ -137,6 +143,11 @@ class _CampusMessagingWorkflowState
   String? _conversationSubject;
   TypingSession? _typingSession;
   StreamSubscription<String?>? _typingSubscription;
+  StreamSubscription<List<AppNotification>>? _notificationSubscription;
+  List<AppNotification> _latestNotifications = const [];
+  final Set<String> _pendingReadIds = {};
+  String? _unreadDirectSignature;
+  bool _appActive = true;
   Timer? _typingStopTimer;
   String? _remoteTypingName;
   bool _typingSent = false;
@@ -152,8 +163,14 @@ class _CampusMessagingWorkflowState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_isStaff) _section = _MessageSection.privateChat;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _notificationSubscription = ref
+          .read(messagingRepositoryProvider)
+          ?.notifications()
+          .listen(_onNotifications);
       if (!_isAdmin) _loadContacts();
       if (_isStaff) _loadAiReviews();
       if (_section == _MessageSection.community) {
@@ -165,11 +182,78 @@ class _CampusMessagingWorkflowState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _notificationSubscription?.cancel();
     _typingStopTimer?.cancel();
     _typingSubscription?.cancel();
     _typingSession?.dispose();
     _composer.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant CampusMessagingWorkflow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) _markVisibleNotifications();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appActive = state == AppLifecycleState.resumed;
+    if (_appActive) _markVisibleNotifications();
+  }
+
+  void _onNotifications(List<AppNotification> notifications) {
+    _latestNotifications = notifications;
+    _pendingReadIds.removeWhere(
+      (id) => !notifications.any((item) => item.id == id && !item.isRead),
+    );
+    final unreadDirectIds =
+        notifications
+            .where((item) => item.kind == 'direct_message' && !item.isRead)
+            .map((item) => item.id)
+            .toList()
+          ..sort();
+    final signature = unreadDirectIds.join('|');
+    if (signature != _unreadDirectSignature) {
+      _unreadDirectSignature = signature;
+      if (!_isAdmin && !_loadingContacts) {
+        unawaited(_loadContacts(silent: true));
+      }
+    }
+    _markVisibleNotifications();
+  }
+
+  void _markVisibleNotifications() {
+    if (!mounted || !widget.active || !_appActive) return;
+    final kind = _section == _MessageSection.community
+        ? 'community_message'
+        : 'direct_message';
+    final conversationId = _section == _MessageSection.community
+        ? null
+        : _conversationId;
+    if (kind == 'direct_message' && conversationId == null) return;
+    final visible = _latestNotifications.where(
+      (item) =>
+          !item.isRead &&
+          item.kind == kind &&
+          (conversationId == null || item.conversationId == conversationId),
+    );
+    final fresh = visible.where((item) => !_pendingReadIds.contains(item.id));
+    if (fresh.isEmpty) return;
+    final ids = fresh.map((item) => item.id).toSet();
+    _pendingReadIds.addAll(ids);
+    unawaited(_markVisibleRead(kind, conversationId, ids));
+  }
+
+  Future<void> _markVisibleRead(
+    String kind,
+    String? conversationId,
+    Set<String> ids,
+  ) async {
+    if (!await _markRead(kind, conversationId: conversationId)) {
+      _pendingReadIds.removeAll(ids);
+    }
   }
 
   @override
@@ -452,27 +536,38 @@ class _CampusMessagingWorkflowState
     } else {
       await _closeTypingChannel();
     }
+    _markVisibleNotifications();
   }
 
-  Future<void> _loadContacts() async {
+  Future<void> _loadContacts({bool silent = false}) async {
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
-    setState(() {
-      _loadingContacts = true;
-      _error = null;
-    });
+    if (!silent) {
+      setState(() {
+        _loadingContacts = true;
+        _error = null;
+      });
+    }
     try {
       final contacts = await repository.contacts();
       if (!mounted) return;
       setState(() {
         _contacts = contacts;
         _loadingContacts = false;
+        if (_contact != null) {
+          for (final item in contacts) {
+            if (item.id == _contact!.id) {
+              _contact = item;
+              break;
+            }
+          }
+        }
       });
     } on MessagingFailure catch (error) {
       if (mounted) {
         setState(() {
           _loadingContacts = false;
-          _error = error.message;
+          if (!silent) _error = error.message;
         });
       }
     }
@@ -597,6 +692,7 @@ class _CampusMessagingWorkflowState
     if (repository == null) return;
     try {
       await repository.resolveConversation(id);
+      await _markRead('direct_message', conversationId: id);
       await _closeTypingChannel();
       if (!mounted) return;
       setState(() {
@@ -604,6 +700,7 @@ class _CampusMessagingWorkflowState
         _conversationSubject = null;
         _error = null;
       });
+      await _loadContacts(silent: true);
     } on MessagingFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
@@ -613,13 +710,7 @@ class _CampusMessagingWorkflowState
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
     setState(() {
-      _contact = contact.copyWith(unreadCount: 0);
-      _contacts = _contacts
-          .map(
-            (item) =>
-                item.id == contact.id ? item.copyWith(unreadCount: 0) : item,
-          )
-          .toList(growable: false);
+      _contact = contact;
       _conversationId = null;
       _conversationSubject = null;
       _error = null;
@@ -628,14 +719,38 @@ class _CampusMessagingWorkflowState
       final id = await repository.openConversation(contact.id);
       final subject = await repository.conversationSubject(id);
       if (!mounted || _contact?.id != contact.id) return;
+      var contactMarkedRead = true;
+      try {
+        await repository.markContactNotificationsRead(contact.id);
+      } on MessagingFailure {
+        contactMarkedRead = false;
+        await _markRead('direct_message', conversationId: id);
+      }
+      if (!mounted || _contact?.id != contact.id) return;
       setState(() {
+        _contact = contact.copyWith(
+          unreadCount: contactMarkedRead ? 0 : contact.unreadCount,
+        );
+        _contacts = _contacts
+            .map(
+              (item) => item.id == contact.id
+                  ? item.copyWith(
+                      unreadCount: contactMarkedRead ? 0 : item.unreadCount,
+                    )
+                  : item,
+            )
+            .toList(growable: false);
         _conversationId = id;
         _conversationSubject = subject?.trim().isNotEmpty == true
             ? subject!.trim()
             : 'Campus support';
+        if (!contactMarkedRead) {
+          _error = 'Unread status could not be fully updated. Try again later.';
+        }
       });
       await _openTypingChannel('direct:$id');
       await _markRead('direct_message', conversationId: id);
+      _markVisibleNotifications();
     } on MessagingFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
@@ -684,13 +799,18 @@ class _CampusMessagingWorkflowState
     }
   }
 
-  Future<void> _markRead(String kind, {String? conversationId}) async {
+  Future<bool> _markRead(String kind, {String? conversationId}) async {
     try {
-      await ref
-          .read(messagingRepositoryProvider)
-          ?.markNotificationsRead(kind, conversationId: conversationId);
+      final repository = ref.read(messagingRepositoryProvider);
+      if (repository == null) return false;
+      await repository.markNotificationsRead(
+        kind,
+        conversationId: conversationId,
+      );
+      return true;
     } catch (_) {
-      // Migration 10 may not be installed yet; chat remains usable.
+      // A failed read update can retry on the next notification or tab entry.
+      return false;
     }
   }
 

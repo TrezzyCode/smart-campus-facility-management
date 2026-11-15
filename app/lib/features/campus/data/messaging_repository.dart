@@ -48,8 +48,7 @@ class ChatContact {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ChatContact && other.id == id;
+      identical(this, other) || other is ChatContact && other.id == id;
 
   @override
   int get hashCode => id.hashCode;
@@ -352,6 +351,11 @@ class MessagingRepository {
   Future<void> markNotificationRead(String notificationId) => _rpc(
     'mark_notification_read',
     {'target_notification_id': notificationId},
+  );
+
+  Future<void> markContactNotificationsRead(String contactId) => _rpc(
+    'mark_contact_chat_notifications_read',
+    {'target_user_id': contactId},
   );
 
   Future<List<ChatContact>> contacts() async {
