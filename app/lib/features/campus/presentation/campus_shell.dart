@@ -107,12 +107,15 @@ class _CampusShellState extends ConsumerState<CampusShell> {
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 960),
-                      child: _hasOpenedInbox
-                          ? CampusMessagingWorkflow(
-                              key: ValueKey(signedInProfile.id),
-                              profile: signedInProfile,
-                            )
-                          : const SizedBox.shrink(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _hasOpenedInbox
+                            ? CampusMessagingWorkflow(
+                                key: ValueKey(signedInProfile.id),
+                                profile: signedInProfile,
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 ),
@@ -138,30 +141,62 @@ class _CampusShellState extends ConsumerState<CampusShell> {
           ),
           bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
               ? null
-              : NavigationBar(
-                  selectedIndex: _tab.clamp(0, 3),
-                  onDestinationSelected: (index) => setState(() {
-                    _tab = index;
-                    if (index == 2) _hasOpenedInbox = true;
-                  }),
-                  destinations: const [
-                    NavigationDestination(
-                      icon: Icon(Icons.home_outlined),
-                      label: 'Home',
+              : NavigationBarTheme(
+                  data: NavigationBarThemeData(
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerLow,
+                    indicatorColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
+                    indicatorShape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    NavigationDestination(
-                      icon: Icon(Icons.grid_view_rounded),
-                      label: 'Services',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.forum_outlined),
-                      label: 'Inbox',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.person_outline_rounded),
-                      label: 'Account',
-                    ),
-                  ],
+                    labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                      final selected = states.contains(WidgetState.selected);
+                      final colors = Theme.of(context).colorScheme;
+                      return Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: selected
+                            ? colors.onSurface
+                            : colors.onSurfaceVariant,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      );
+                    }),
+                  ),
+                  child: NavigationBar(
+                    height: 72,
+                    labelBehavior:
+                        NavigationDestinationLabelBehavior.alwaysShow,
+                    selectedIndex: _tab.clamp(0, 3),
+                    onDestinationSelected: (index) => setState(() {
+                      _tab = index;
+                      if (index == 2) _hasOpenedInbox = true;
+                    }),
+                    destinations: const [
+                      NavigationDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home_rounded),
+                        label: 'Home',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.grid_view_outlined),
+                        selectedIcon: Icon(Icons.grid_view_rounded),
+                        label: 'Services',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.forum_outlined),
+                        selectedIcon: Icon(Icons.forum_rounded),
+                        label: 'Inbox',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.person_outline_rounded),
+                        selectedIcon: Icon(Icons.person_rounded),
+                        label: 'Account',
+                      ),
+                    ],
+                  ),
                 ),
         ),
       );

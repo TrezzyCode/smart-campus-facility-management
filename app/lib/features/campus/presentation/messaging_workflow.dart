@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/glass_action_sheet.dart';
@@ -188,6 +187,22 @@ class _CampusMessagingWorkflowState
         children: [
           if (_isStudent)
             SegmentedButton<_MessageSection>(
+              style: SegmentedButton.styleFrom(
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerLow,
+                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                selectedBackgroundColor: Theme.of(context)
+                    .colorScheme
+                    .primaryContainer,
+                selectedForegroundColor: Theme.of(context)
+                    .colorScheme
+                    .onPrimaryContainer,
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                textStyle: Theme.of(context).textTheme.labelLarge,
+              ),
               segments: const [
                 ButtonSegment(
                   value: _MessageSection.community,
@@ -361,9 +376,7 @@ class _CampusMessagingWorkflowState
   Widget _contactPicker({required bool compact}) =>
       DropdownButtonFormField<ChatContact>(
         isExpanded: true,
-        initialValue: _contacts.any(
-          (contact) => contact.id == _contact?.id,
-        )
+        initialValue: _contacts.any((contact) => contact.id == _contact?.id)
             ? _contact
             : null,
         decoration: InputDecoration(
@@ -603,9 +616,8 @@ class _CampusMessagingWorkflowState
       _contact = contact.copyWith(unreadCount: 0);
       _contacts = _contacts
           .map(
-            (item) => item.id == contact.id
-                ? item.copyWith(unreadCount: 0)
-                : item,
+            (item) =>
+                item.id == contact.id ? item.copyWith(unreadCount: 0) : item,
           )
           .toList(growable: false);
       _conversationId = null;
@@ -1569,6 +1581,7 @@ class _MessageBubble extends StatelessWidget {
     required this.repository,
     this.attachmentUrl,
   });
+
   final ChatMessage message;
   final bool own;
   final bool canManage;
@@ -1579,91 +1592,98 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Align(
       alignment: own ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.76,
+          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
         ),
-        child: SpringPressable(
-          child: GestureDetector(
-            onLongPress: canManage ? onActions : null,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: own
-                    ? colors.primaryContainer
-                    : colors.surfaceContainerHigh,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(20),
-                  topRight: const Radius.circular(20),
-                  bottomLeft: Radius.circular(own ? 20 : 6),
-                  bottomRight: Radius.circular(own ? 6 : 20),
-                ),
-                border: Border.all(
-                  color: colors.outlineVariant.withValues(alpha: 0.55),
-                ),
+        child: GestureDetector(
+          onLongPress: canManage ? onActions : null,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: own
+                  ? colors.primaryContainer
+                  : colors.surfaceContainerHigh,
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(18),
+                topRight: const Radius.circular(18),
+                bottomLeft: Radius.circular(own ? 18 : 6),
+                bottomRight: Radius.circular(own ? 6 : 18),
               ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 12, 9),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            message.senderName,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(right: canManage ? 48 : 0),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                message.senderName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
-                          ),
+                            if (message.senderRole == 'admin') ...[
+                              const SizedBox(width: 4),
+                              const Tooltip(
+                                message: 'Admin',
+                                child: Icon(
+                                  Icons.verified_rounded,
+                                  size: 16,
+                                  color: Color(0xFF1877F2),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                        if (message.senderRole == 'admin') ...[
-                          const SizedBox(width: 4),
-                          const Tooltip(
-                            message: 'Admin',
-                            child: Icon(
-                              Icons.verified_rounded,
-                              size: 15,
-                              color: Color(0xFF1877F2),
-                            ),
-                          ),
-                        ],
-                        if (canManage) ...[
-                          const SizedBox(width: 6),
-                          InkWell(
-                            onTap: onActions,
-                            borderRadius: BorderRadius.circular(20),
-                            child: const Padding(
-                              padding: EdgeInsets.all(5),
-                              child: Icon(Icons.more_horiz_rounded, size: 18),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    if (message.hasAttachment)
-                      _ChatAttachmentView(
-                        message: message,
-                        repository: repository,
-                        url: attachmentUrl,
-                      )
-                    else
-                      Text(message.body),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${_messageTime(message.createdAt)}${message.wasEdited ? ' · edited' : ''}',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 10,
                       ),
-                    ),
-                  ],
+                      SizedBox(height: canManage ? 22 : 4),
+                      if (message.hasAttachment)
+                        _ChatAttachmentView(
+                          message: message,
+                          repository: repository,
+                          url: attachmentUrl,
+                        )
+                      else
+                        Text(message.body, style: textTheme.bodyMedium),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${_messageTime(message.createdAt)}${message.wasEdited ? ' · edited' : ''}',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                if (canManage)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: IconButton(
+                      tooltip: 'Message actions',
+                      onPressed: onActions,
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -1692,14 +1712,12 @@ class _ChatAttachmentView extends StatelessWidget {
         bytes: bytes,
       );
       if (!context.mounted || savedPath == null) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Attachment saved.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Attachment saved.')));
     } on MessagingFailure catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
   }
@@ -1712,12 +1730,11 @@ class _ChatAttachmentView extends StatelessWidget {
           child: Image.network(
             imageUrl,
             fit: BoxFit.contain,
-            errorBuilder: (_, _, _) =>
-                const SizedBox(
-                  width: 220,
-                  height: 180,
-                  child: Center(child: Icon(Icons.broken_image_outlined)),
-                ),
+            errorBuilder: (_, _, _) => const SizedBox(
+              width: 220,
+              height: 180,
+              child: Center(child: Icon(Icons.broken_image_outlined)),
+            ),
           ),
         ),
       ),
@@ -1754,33 +1771,40 @@ class _ChatAttachmentView extends StatelessWidget {
               ],
             );
           }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                onTap: () => _preview(context, value),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.network(
-                    value,
-                    width: 220,
-                    height: 160,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox(
-                      width: 220,
-                      height: 120,
-                      child: Center(
-                        child: Icon(Icons.broken_image_outlined),
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: 220,
+              height: 160,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Semantics(
+                    label: 'Preview image attachment',
+                    button: true,
+                    child: GestureDetector(
+                      onTap: () => _preview(context, value),
+                      child: Image.network(
+                        value,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Center(
+                          child: Icon(Icons.broken_image_outlined),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  Positioned(
+                    right: 4,
+                    bottom: 4,
+                    child: Material(
+                      color: colors.surface.withValues(alpha: 0.92),
+                      shape: const CircleBorder(),
+                      child: _downloadButton(context),
+                    ),
+                  ),
+                ],
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: _downloadButton(context),
-              ),
-            ],
+            ),
           );
         },
       );
@@ -1812,7 +1836,7 @@ class _ChatAttachmentView extends StatelessWidget {
   }
 }
 
-class LiquidChatComposer extends StatefulWidget {
+class LiquidChatComposer extends StatelessWidget {
   const LiquidChatComposer({
     super.key,
     required this.controller,
@@ -1822,6 +1846,7 @@ class LiquidChatComposer extends StatefulWidget {
     required this.onSend,
     required this.onAddAttachment,
   });
+
   final TextEditingController controller;
   final bool sending;
   final String hint;
@@ -1830,194 +1855,76 @@ class LiquidChatComposer extends StatefulWidget {
   final VoidCallback onAddAttachment;
 
   @override
-  State<LiquidChatComposer> createState() => _LiquidChatComposerState();
-}
-
-class _LiquidChatComposerState extends State<LiquidChatComposer>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  final FocusNode _focusNode = FocusNode();
-  late final AnimationController _morph = AnimationController.unbounded(
-    vsync: this,
-    value: 0,
-  );
-  bool _expanded = false;
-  double _lastInset = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _focusNode.addListener(_handleFocusChanged);
-  }
-
-  @override
-  void didChangeMetrics() {
-    final views = WidgetsBinding.instance.platformDispatcher.views;
-    if (views.isEmpty) return;
-    final inset = views.first.viewInsets.bottom / views.first.devicePixelRatio;
-    if (_lastInset > 0 && inset == 0 && mounted) {
-      _collapse();
-    }
-    _lastInset = inset;
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _focusNode.removeListener(_handleFocusChanged);
-    _morph.dispose();
-    _focusNode.dispose();
-    super.dispose();
-  }
-
-  void _expand() {
-    setState(() => _expanded = true);
-    _animateMorph(1);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusNode.requestFocus();
-    });
-  }
-
-  void _handleFocusChanged() {
-    if (!_focusNode.hasFocus && _expanded) _collapse();
-  }
-
-  void _collapse() {
-    if (!_expanded) return;
-    setState(() => _expanded = false);
-    _animateMorph(0);
-  }
-
-  void _animateMorph(double target) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _morph.value = target;
-      return;
-    }
-    _morph
-      ..stop()
-      ..animateWith(
-        SpringSimulation(
-          const SpringDescription(mass: 1, stiffness: 420, damping: 32),
-          _morph.value,
-          target,
-          0,
-        ),
-      );
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
-    return AnimatedBuilder(
-      animation: _morph,
-      builder: (context, child) {
-        final progress = reducedMotion
-            ? (_expanded ? 1.0 : 0.0)
-            : _morph.value.clamp(0.0, 1.0);
-        final sideInset = lerpDouble(72, 0, progress)!;
-        return Container(
-          height: lerpDouble(54, 64, progress),
-          margin: EdgeInsets.fromLTRB(sideInset, 8, sideInset, 0),
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerHighest.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(lerpDouble(999, 22, progress)!),
-            border: Border.all(color: colors.outlineVariant),
-            boxShadow: [
-              BoxShadow(
-                color: colors.shadow.withValues(alpha: 0.16),
-                blurRadius: 24,
-                offset: const Offset(0, 9),
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      child: Material(
+        color: colors.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Add attachment',
+                onPressed: sending ? null : onAddAttachment,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                icon: const Icon(Icons.add_rounded),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  onChanged: onChanged,
+                  textCapitalization: TextCapitalization.sentences,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    counterText: '',
+                    isDense: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
+                  ),
+                ),
+              ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller,
+                builder: (context, value, _) {
+                  final canSend = !sending && value.text.trim().isNotEmpty;
+                  return IconButton.filled(
+                    tooltip: 'Send message',
+                    onPressed: canSend ? onSend : null,
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    icon: sending
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.arrow_upward_rounded),
+                  );
+                },
               ),
             ],
           ),
-          child: AnimatedSwitcher(
-            duration: reducedMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 220),
-            child: _expanded
-                ? Row(
-                    key: const ValueKey('expanded-composer'),
-                    children: [
-                      SpringPressable(
-                        child: IconButton(
-                          tooltip: 'Close keyboard',
-                          onPressed: widget.onAddAttachment,
-                          icon: const Icon(Icons.add_rounded),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          focusNode: _focusNode,
-                          controller: widget.controller,
-                          onChanged: widget.onChanged,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) {
-                            if (!widget.sending &&
-                                widget.controller.text.trim().isNotEmpty) {
-                              widget.onSend();
-                            }
-                          },
-                          minLines: 1,
-                          maxLines: 3,
-                          maxLength: 2000,
-                          decoration: InputDecoration(
-                            hintText: widget.hint,
-                            counterText: '',
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SpringPressable(
-                        enabled: !widget.sending,
-                        child: IconButton.filled(
-                          tooltip: 'Send message',
-                          onPressed: widget.sending ? null : widget.onSend,
-                          icon: widget.sending
-                              ? const SizedBox.square(
-                                  dimension: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.arrow_upward_rounded),
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    key: const ValueKey('collapsed-composer'),
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      SpringPressable(
-                        child: IconButton(
-                          tooltip: 'Expand chat tools',
-                          onPressed: widget.onAddAttachment,
-                          icon: const Icon(Icons.add_rounded),
-                        ),
-                      ),
-                      SpringPressable(
-                        child: IconButton(
-                          tooltip: 'Open keyboard',
-                          onPressed: _expand,
-                          icon: Icon(
-                            Icons.keyboard_alt_outlined,
-                            color: colors.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
