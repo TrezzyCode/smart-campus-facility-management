@@ -9,6 +9,7 @@ import '../../../core/widgets/glass_action_sheet.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/domain/campus_profile.dart';
 import '../data/messaging_repository.dart';
+import 'chat_contact_picker.dart';
 
 enum _MessageSection { community, privateChat }
 
@@ -467,68 +468,19 @@ class _CampusMessagingWorkflowState
     );
   }
 
-  Widget _contactPicker({required bool compact}) =>
-      DropdownButtonFormField<ChatContact>(
-        isExpanded: true,
-        initialValue: _contacts.any((contact) => contact.id == _contact?.id)
-            ? _contact
-            : null,
-        decoration: InputDecoration(
-          isDense: compact,
-          labelText: _isStudent ? 'Select staff account' : 'Select student',
-          prefixIcon: compact ? null : const Icon(Icons.person_search_outlined),
-          contentPadding: compact
-              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
-              : null,
-        ),
-        items: _contacts
-            .map(
-              (contact) => DropdownMenuItem(
-                value: contact,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        compact
-                            ? contact.fullName
-                            : '${contact.fullName} · ${contact.email}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (contact.unreadCount > 0) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        constraints: const BoxConstraints(minWidth: 22),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.error,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          contact.unreadCount > 99
-                              ? '99+'
-                              : '${contact.unreadCount}',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onError,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            )
-            .toList(),
-        onChanged: (contact) {
-          if (contact != null) _openContact(contact);
-        },
-      );
+  Widget _contactPicker({required bool compact}) {
+    final repository = ref.read(messagingRepositoryProvider);
+    return ChatContactPicker(
+      contacts: _contacts,
+      selected: _contacts.any((contact) => contact.id == _contact?.id)
+          ? _contact
+          : null,
+      label: _isStudent ? 'Select staff account' : 'Select student',
+      avatarUrl: (path) => repository?.avatarUrl(path),
+      onSelected: _openContact,
+      compact: compact,
+    );
+  }
 
   Future<void> _changeSection(_MessageSection section) async {
     setState(() {
