@@ -410,10 +410,11 @@ class _CampusMessagingWorkflowState
           Expanded(
             child: _section == _MessageSection.community
                 ? _MessageList(
+                    key: ValueKey('community-$_avatarRefreshEpoch'),
                     stream: repository.communityMessages(),
                     repository: repository,
                     currentUserId: repository.currentUserId,
-                    avatarRefreshEpoch: _avatarRefreshEpoch,
+                    active: widget.active,
                     canModerate: _isAdmin,
                     onActions: _messageActions,
                     direct: false,
@@ -423,10 +424,13 @@ class _CampusMessagingWorkflowState
                     'Choose an account to open the private chat.',
                   )
                 : _MessageList(
+                    key: ValueKey(
+                      'direct-$_conversationId-$_avatarRefreshEpoch',
+                    ),
                     stream: repository.directMessages(_conversationId!),
                     repository: repository,
                     currentUserId: repository.currentUserId,
-                    avatarRefreshEpoch: _avatarRefreshEpoch,
+                    active: widget.active,
                     canModerate: false,
                     onActions: _messageActions,
                     direct: true,
@@ -1644,10 +1648,11 @@ class _ConversationTopicLabel extends StatelessWidget {
 
 class _MessageList extends StatefulWidget {
   const _MessageList({
+    super.key,
     required this.stream,
     required this.repository,
     required this.currentUserId,
-    required this.avatarRefreshEpoch,
+    required this.active,
     required this.canModerate,
     required this.onActions,
     required this.direct,
@@ -1655,7 +1660,7 @@ class _MessageList extends StatefulWidget {
   final Stream<List<ChatMessage>> stream;
   final MessagingRepository repository;
   final String? currentUserId;
-  final int avatarRefreshEpoch;
+  final bool active;
   final bool canModerate;
   final void Function(ChatMessage, bool) onActions;
   final bool direct;
@@ -1665,35 +1670,51 @@ class _MessageList extends StatefulWidget {
 }
 
 class _MessageListState extends State<_MessageList> {
-  final Map<String, String?> _avatarPaths = {};
+  final Map<String, ChatSenderProfile> _senderProfiles = {};
   final Set<String> _requestedSenderIds = {};
-  int _avatarCacheVersion = DateTime.now().millisecondsSinceEpoch;
+  List<ChatMessage> _latestMessages = const [];
+  Timer? _profileRefreshTimer;
+  bool _loadingProfiles = false;
+  final int _avatarCacheVersion = DateTime.now().millisecondsSinceEpoch;
 
   @override
-  void didUpdateWidget(covariant _MessageList oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.avatarRefreshEpoch != widget.avatarRefreshEpoch) {
-      _avatarPaths.clear();
-      _requestedSenderIds.clear();
-      _avatarCacheVersion = DateTime.now().millisecondsSinceEpoch;
-    }
+  void initState() {
+    super.initState();
+    _profileRefreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (widget.active && _latestMessages.isNotEmpty) {
+        unawaited(_loadSenderProfiles(_latestMessages, refresh: true));
+      }
+    });
   }
 
-  Future<void> _loadAvatars(List<ChatMessage> messages) async {
-    final missing = messages
-        .map((message) => message.senderId)
-        .toSet()
-        .difference(_requestedSenderIds);
+  @override
+  void dispose() {
+    _profileRefreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadSenderProfiles(
+    List<ChatMessage> messages, {
+    bool refresh = false,
+  }) async {
+    if (_loadingProfiles) return;
+    final senderIds = messages.map((message) => message.senderId).toSet();
+    final missing = refresh
+        ? senderIds
+        : senderIds.difference(_requestedSenderIds);
     if (missing.isEmpty) return;
+    _loadingProfiles = true;
     _requestedSenderIds.addAll(missing);
     try {
-      final paths = await widget.repository.visibleChatAvatars(
+      final profiles = await widget.repository.visibleChatSenders(
         missing.toList(),
       );
-      if (mounted) setState(() => _avatarPaths.addAll(paths));
+      if (mounted) setState(() => _senderProfiles.addAll(profiles));
     } on MessagingFailure {
       _requestedSenderIds.removeAll(missing);
       // Messages remain readable if the avatar RPC is temporarily unavailable.
+    } finally {
+      _loadingProfiles = false;
     }
   }
 
@@ -1710,10 +1731,11 @@ class _MessageListState extends State<_MessageList> {
         return const Center(child: CircularProgressIndicator.adaptive());
       }
       final messages = snapshot.data!;
+      _latestMessages = messages;
       if (messages.isEmpty) {
         return const _ChatEmpty('No messages yet. Start the conversation.');
       }
-      unawaited(_loadAvatars(messages));
+      unawaited(_loadSenderProfiles(messages));
       return ListView.separated(
         reverse: true,
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1722,11 +1744,13 @@ class _MessageListState extends State<_MessageList> {
         itemBuilder: (context, reverseIndex) {
           final message = messages[messages.length - 1 - reverseIndex];
           final own = message.senderId == widget.currentUserId;
+          final senderName = message.displaySenderName(_senderProfiles);
           final avatarUrl = widget.repository.avatarUrl(
-            _avatarPaths[message.senderId],
+            _senderProfiles[message.senderId]?.avatarPath,
           );
           return _MessageBubble(
             message: message,
+            senderName: senderName,
             own: own,
             avatarUrl: avatarUrl == null
                 ? null
@@ -1785,6 +1809,7 @@ class _SenderAvatar extends StatelessWidget {
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.message,
+    required this.senderName,
     required this.own,
     required this.avatarUrl,
     required this.canManage,
@@ -1794,6 +1819,7 @@ class _MessageBubble extends StatelessWidget {
   });
 
   final ChatMessage message;
+  final String senderName;
   final bool own;
   final String? avatarUrl;
   final bool canManage;
@@ -1839,13 +1865,13 @@ class _MessageBubble extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             _SenderAvatar(
-                              name: message.senderName,
+                              name: senderName,
                               imageUrl: avatarUrl,
                             ),
                             const SizedBox(width: 7),
                             Flexible(
                               child: Text(
-                                message.senderName,
+                                senderName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: textTheme.labelMedium?.copyWith(

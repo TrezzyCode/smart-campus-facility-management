@@ -95,9 +95,29 @@ class ChatMessage {
   final String? attachmentType;
   final int? attachmentSize;
 
+  String displaySenderName(Map<String, ChatSenderProfile> profiles) {
+    final currentName = profiles[senderId]?.fullName.trim();
+    return currentName == null || currentName.isEmpty
+        ? senderName
+        : currentName;
+  }
+
   bool get wasEdited => updatedAt.difference(createdAt).inSeconds.abs() > 1;
   bool get hasAttachment => attachmentPath != null;
   bool get isImage => attachmentType == 'image';
+}
+
+class ChatSenderProfile {
+  const ChatSenderProfile({required this.fullName, this.avatarPath});
+
+  factory ChatSenderProfile.fromJson(Map<String, dynamic> json) =>
+      ChatSenderProfile(
+        fullName: json['full_name'] as String,
+        avatarPath: json['avatar_path'] as String?,
+      );
+
+  final String fullName;
+  final String? avatarPath;
 }
 
 class ChatAttachment {
@@ -317,6 +337,35 @@ class MessagingRepository {
               row['avatar_path'] as String?,
       };
     } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<Map<String, ChatSenderProfile>> visibleChatSenders(
+    List<String> senderIds,
+  ) async {
+    if (senderIds.isEmpty) return const {};
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'list_visible_chat_sender_profiles',
+        params: {'target_sender_ids': senderIds},
+      );
+      return {
+        for (final row in rows)
+          (row as Map<String, dynamic>)['sender_id'] as String:
+              ChatSenderProfile.fromJson(row),
+      };
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST202' || error.code == '42883') {
+        final avatars = await visibleChatAvatars(senderIds);
+        return {
+          for (final entry in avatars.entries)
+            entry.key: ChatSenderProfile(
+              fullName: '',
+              avatarPath: entry.value,
+            ),
+        };
+      }
       throw MessagingFailure(_friendly(error));
     }
   }
