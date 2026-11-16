@@ -162,7 +162,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
           ),
           bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
               ? null
-              : _GlassNavigationBar(
+              : CampusDockNavigationBar(
                   selectedIndex: _tab,
                   destinations: _signedInNavigationDestinations,
                   onSelected: (index) => setState(() {
@@ -239,7 +239,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
     return Scaffold(
       extendBody: true,
       body: IndexedStack(index: _tab, children: pages),
-      bottomNavigationBar: _GlassNavigationBar(
+      bottomNavigationBar: CampusDockNavigationBar(
         selectedIndex: _tab,
         destinations: _guestNavigationDestinations,
         onSelected: (index) => setState(() => _tab = index),
@@ -352,42 +352,44 @@ class _SessionLoadingPage extends StatelessWidget {
       const Center(child: CircularProgressIndicator.adaptive());
 }
 
-class _GlassDestination {
-  const _GlassDestination(this.icon, this.label);
+class CampusDockDestination {
+  const CampusDockDestination(this.icon, this.label);
 
   final IconData icon;
   final String label;
 }
 
 const _guestNavigationDestinations = [
-  _GlassDestination(Icons.grid_view_rounded, 'Home'),
-  _GlassDestination(Icons.school_outlined, 'Student'),
-  _GlassDestination(Icons.badge_outlined, 'Staff'),
+  CampusDockDestination(Icons.grid_view_rounded, 'Home'),
+  CampusDockDestination(Icons.school_outlined, 'Student'),
+  CampusDockDestination(Icons.badge_outlined, 'Staff'),
 ];
 
 const _signedInNavigationDestinations = [
-  _GlassDestination(Icons.home_rounded, 'Home'),
-  _GlassDestination(Icons.grid_view_rounded, 'Services'),
-  _GlassDestination(Icons.forum_outlined, 'Inbox'),
-  _GlassDestination(Icons.person_outline_rounded, 'Account'),
+  CampusDockDestination(Icons.home_rounded, 'Home'),
+  CampusDockDestination(Icons.grid_view_rounded, 'Services'),
+  CampusDockDestination(Icons.forum_outlined, 'Inbox'),
+  CampusDockDestination(Icons.person_outline_rounded, 'Account'),
 ];
 
-class _GlassNavigationBar extends StatefulWidget {
-  const _GlassNavigationBar({
+class CampusDockNavigationBar extends StatefulWidget {
+  const CampusDockNavigationBar({
+    super.key,
     required this.selectedIndex,
     required this.destinations,
     required this.onSelected,
   });
 
   final int selectedIndex;
-  final List<_GlassDestination> destinations;
+  final List<CampusDockDestination> destinations;
   final ValueChanged<int> onSelected;
 
   @override
-  State<_GlassNavigationBar> createState() => _GlassNavigationBarState();
+  State<CampusDockNavigationBar> createState() =>
+      _CampusDockNavigationBarState();
 }
 
-class _GlassNavigationBarState extends State<_GlassNavigationBar>
+class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _indicatorController;
   double _fromIndex = 0;
@@ -395,6 +397,8 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
   double _dragIndex = 0;
   bool _isDragging = false;
   double _dragVelocity = 0;
+  double? _magnifyX;
+  int? _touchPointer;
 
   @override
   void initState() {
@@ -409,7 +413,7 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
   }
 
   @override
-  void didUpdateWidget(covariant _GlassNavigationBar oldWidget) {
+  void didUpdateWidget(covariant CampusDockNavigationBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.selectedIndex != oldWidget.selectedIndex &&
         !_isDragging &&
@@ -452,22 +456,26 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
     );
   }
 
-  void _handleDragStart(DragStartDetails details) {
+  void _handleDragStart(DragStartDetails details, double width) {
     _indicatorController.stop();
-    _dragIndex = _animatedIndex;
+    _dragIndex = width > 0
+        ? (details.localPosition.dx / (width / widget.destinations.length) -
+                  0.5)
+              .clamp(0.0, (widget.destinations.length - 1).toDouble())
+        : _animatedIndex;
     _dragVelocity = 0;
     setState(() => _isDragging = true);
   }
 
   void _handleDragUpdate(DragUpdateDetails details, double width) {
     if (width <= 0) return;
-    final deltaIndex = details.delta.dx / (width / widget.destinations.length);
+    final segmentWidth = width / widget.destinations.length;
     setState(() {
-      _dragIndex = (_dragIndex + deltaIndex).clamp(
+      _dragIndex = (details.localPosition.dx / segmentWidth - 0.5).clamp(
         0.0,
         (widget.destinations.length - 1).toDouble(),
       );
-      _dragVelocity = deltaIndex;
+      _dragVelocity = details.delta.dx / segmentWidth;
     });
   }
 
@@ -476,7 +484,7 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
     final releaseVelocity =
         details.velocity.pixelsPerSecond.dx /
         (width / widget.destinations.length);
-    final projected = _dragIndex + (releaseVelocity * 0.12).clamp(-0.65, 0.65);
+    final projected = _dragIndex + (releaseVelocity * 0.08).clamp(-0.35, 0.35);
     final target = projected.round().clamp(0, widget.destinations.length - 1);
     setState(() => _isDragging = false);
     _fromIndex = _dragIndex;
@@ -502,6 +510,50 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
       );
     }
     if (target != widget.selectedIndex) widget.onSelected(target);
+  }
+
+  void _handleDragCancel() {
+    setState(() => _isDragging = false);
+    _animateTo(widget.selectedIndex);
+  }
+
+  void _setMagnifyX(double? value) {
+    if (_magnifyX == value) return;
+    setState(() => _magnifyX = value);
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (event.kind == PointerDeviceKind.mouse) return;
+    _touchPointer = event.pointer;
+    _setMagnifyX(event.localPosition.dx);
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (event.pointer == _touchPointer) {
+      _setMagnifyX(event.localPosition.dx);
+    }
+  }
+
+  void _handlePointerEnd(int pointer) {
+    if (pointer != _touchPointer) return;
+    _touchPointer = null;
+    _setMagnifyX(null);
+  }
+
+  double _magnification(int index, double segmentWidth) {
+    final x = _magnifyX;
+    if (x == null ||
+        segmentWidth <= 0 ||
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.highContrastOf(context)) {
+      return 0;
+    }
+    final centre = (index + 0.5) * segmentWidth;
+    final distance = ((x - centre).abs() / (segmentWidth * 1.6)).clamp(
+      0.0,
+      1.0,
+    );
+    return (1 + cos(pi * distance)) / 2;
   }
 
   @override
@@ -550,114 +602,145 @@ class _GlassNavigationBarState extends State<_GlassNavigationBar>
                 height: 64,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    return GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onHorizontalDragStart: _handleDragStart,
-                      onHorizontalDragUpdate: (details) =>
-                          _handleDragUpdate(details, constraints.maxWidth),
-                      onHorizontalDragEnd: (details) =>
-                          _handleDragEnd(details, constraints.maxWidth),
-                      child: AnimatedBuilder(
-                        animation: _indicatorController,
-                        builder: (context, child) {
-                          final index = _animatedIndex;
-                          final segmentWidth =
-                              constraints.maxWidth / widget.destinations.length;
-                          final baseWidth = segmentWidth - 12;
-                          final distance = (_toIndex - _fromIndex).abs();
-                          final progress = _isDragging
-                              ? 0.0
-                              : sin(pi * _indicatorController.value);
-                          final stretch = _isDragging
-                              ? 1 + (_dragVelocity.abs() * 0.8).clamp(0.0, 0.24)
-                              : 1 + (0.14 + distance * 0.035) * progress;
-                          final verticalSqueeze = 1 - (stretch - 1) * 0.28;
+                    return MouseRegion(
+                      onHover: (event) => _setMagnifyX(event.localPosition.dx),
+                      onExit: (_) {
+                        if (_touchPointer == null) _setMagnifyX(null);
+                      },
+                      child: Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerDown: _handlePointerDown,
+                        onPointerMove: _handlePointerMove,
+                        onPointerUp: (event) =>
+                            _handlePointerEnd(event.pointer),
+                        onPointerCancel: (event) =>
+                            _handlePointerEnd(event.pointer),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onHorizontalDragStart: (details) =>
+                              _handleDragStart(details, constraints.maxWidth),
+                          onHorizontalDragUpdate: (details) =>
+                              _handleDragUpdate(details, constraints.maxWidth),
+                          onHorizontalDragEnd: (details) =>
+                              _handleDragEnd(details, constraints.maxWidth),
+                          onHorizontalDragCancel: _handleDragCancel,
+                          child: AnimatedBuilder(
+                            animation: _indicatorController,
+                            builder: (context, child) {
+                              final index = _animatedIndex;
+                              final segmentWidth =
+                                  constraints.maxWidth /
+                                  widget.destinations.length;
+                              final baseWidth = segmentWidth - 12;
+                              final distance = (_toIndex - _fromIndex).abs();
+                              final progress = _isDragging
+                                  ? 0.0
+                                  : sin(pi * _indicatorController.value);
+                              final stretch = _isDragging
+                                  ? 1 +
+                                        (_dragVelocity.abs() * 0.8).clamp(
+                                          0.0,
+                                          0.24,
+                                        )
+                                  : 1 + (0.14 + distance * 0.035) * progress;
+                              final verticalSqueeze = 1 - (stretch - 1) * 0.28;
 
-                          return Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Align(
+                              return Stack(
                                 alignment: Alignment.center,
-                                child: IgnorePointer(
-                                  child: Transform.translate(
-                                    offset: Offset(
-                                      (index -
-                                              (widget.destinations.length - 1) /
-                                                  2) *
-                                          segmentWidth,
-                                      0,
-                                    ),
-                                    child: Transform.scale(
-                                      alignment: Alignment.center,
-                                      scaleX: stretch,
-                                      scaleY: verticalSqueeze,
-                                      child: SizedBox(
-                                        width: baseWidth,
-                                        height: 58,
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            gradient: clean
-                                                ? null
-                                                : LinearGradient(
-                                                    begin: Alignment.topLeft,
-                                                    end: Alignment.bottomRight,
-                                                    colors: [
-                                                      scheme.primary,
-                                                      Color.lerp(
-                                                        scheme.primary,
-                                                        scheme.primaryContainer,
-                                                        0.25,
-                                                      )!,
-                                                    ],
-                                                  ),
-                                            color: clean
-                                                ? scheme.primary
-                                                : null,
-                                            borderRadius: BorderRadius.circular(
-                                              24,
-                                            ),
-                                            boxShadow: clean
-                                                ? CleanDepth.raised()
-                                                : [
-                                                    BoxShadow(
-                                                      color: scheme.primary
-                                                          .withValues(
-                                                            alpha: dark
-                                                                ? 0.28
-                                                                : 0.22,
-                                                          ),
-                                                      blurRadius: 14,
-                                                      offset: const Offset(
-                                                        0,
-                                                        5,
+                                children: [
+                                  Align(
+                                    alignment: Alignment.center,
+                                    child: IgnorePointer(
+                                      child: Transform.translate(
+                                        offset: Offset(
+                                          (index -
+                                                  (widget.destinations.length -
+                                                          1) /
+                                                      2) *
+                                              segmentWidth,
+                                          0,
+                                        ),
+                                        child: Transform.scale(
+                                          alignment: Alignment.center,
+                                          scaleX: stretch,
+                                          scaleY: verticalSqueeze,
+                                          child: SizedBox(
+                                            width: baseWidth,
+                                            height: 58,
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                gradient: clean
+                                                    ? null
+                                                    : LinearGradient(
+                                                        begin:
+                                                            Alignment.topLeft,
+                                                        end: Alignment
+                                                            .bottomRight,
+                                                        colors: [
+                                                          scheme.primary,
+                                                          Color.lerp(
+                                                            scheme.primary,
+                                                            scheme
+                                                                .primaryContainer,
+                                                            0.25,
+                                                          )!,
+                                                        ],
                                                       ),
-                                                    ),
-                                                  ],
+                                                color: clean
+                                                    ? scheme.primary
+                                                    : null,
+                                                borderRadius:
+                                                    BorderRadius.circular(24),
+                                                boxShadow: clean
+                                                    ? CleanDepth.raised()
+                                                    : [
+                                                        BoxShadow(
+                                                          color: scheme.primary
+                                                              .withValues(
+                                                                alpha: dark
+                                                                    ? 0.28
+                                                                    : 0.22,
+                                                              ),
+                                                          blurRadius: 14,
+                                                          offset: const Offset(
+                                                            0,
+                                                            5,
+                                                          ),
+                                                        ),
+                                                      ],
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              Row(
-                                children: [
-                                  for (
-                                    var item = 0;
-                                    item < widget.destinations.length;
-                                    item++
-                                  )
-                                    _NavItem(
-                                      icon: widget.destinations[item].icon,
-                                      label: widget.destinations[item].label,
-                                      selected: widget.selectedIndex == item,
-                                      onTap: () => widget.onSelected(item),
-                                    ),
+                                  Row(
+                                    children: [
+                                      for (
+                                        var item = 0;
+                                        item < widget.destinations.length;
+                                        item++
+                                      )
+                                        _NavItem(
+                                          icon: widget.destinations[item].icon,
+                                          label:
+                                              widget.destinations[item].label,
+                                          selected:
+                                              widget.selectedIndex == item,
+                                          magnification: _magnification(
+                                            item,
+                                            segmentWidth,
+                                          ),
+                                          onTap: () => widget.onSelected(item),
+                                        ),
+                                    ],
+                                  ),
                                 ],
-                              ),
-                            ],
-                          );
-                        },
+                              );
+                            },
+                          ),
+                        ),
                       ),
                     );
                   },
@@ -676,12 +759,14 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.selected,
+    required this.magnification,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
+  final double magnification;
   final VoidCallback onTap;
 
   @override
@@ -696,16 +781,24 @@ class _NavItem extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: selected
-                        ? scheme.onPrimary
-                        : scheme.onSurfaceVariant,
+                  Transform.translate(
+                    offset: Offset(0, -4 * magnification),
+                    child: Transform.scale(
+                      alignment: Alignment.bottomCenter,
+                      scale: 1 + 0.16 * magnification,
+                      child: Icon(
+                        icon,
+                        key: Key('dock-icon-$label'),
+                        size: 20,
+                        color: selected
+                            ? scheme.onPrimary
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
