@@ -1257,7 +1257,7 @@ class _NotificationHostState extends State<_NotificationHost> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
-            child: _NotificationToast(
+            child: NotificationToast(
               notification: notification,
               onOpen: () {
                 _dismissBanner();
@@ -1296,8 +1296,10 @@ class _NotificationHostState extends State<_NotificationHost> {
   Widget build(BuildContext context) => widget.builder(_counts);
 }
 
-class _NotificationToast extends StatelessWidget {
-  const _NotificationToast({
+@visibleForTesting
+class NotificationToast extends StatefulWidget {
+  const NotificationToast({
+    super.key,
     required this.notification,
     required this.onOpen,
     required this.onDismiss,
@@ -1308,12 +1310,28 @@ class _NotificationToast extends StatelessWidget {
   final VoidCallback onDismiss;
 
   @override
+  State<NotificationToast> createState() => _NotificationToastState();
+}
+
+class _NotificationToastState extends State<NotificationToast> {
+  double _dragOffset = 0;
+  bool _dragging = false;
+
+  void _resetDrag() {
+    if (!mounted) return;
+    setState(() {
+      _dragging = false;
+      _dragOffset = 0;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
     final glass = !MediaQuery.highContrastOf(context);
-    final kind = notification.kind;
+    final kind = widget.notification.kind;
     final label = kind == 'announcement'
         ? 'Announcement'
         : kind == 'booking_reminder'
@@ -1340,130 +1358,140 @@ class _NotificationToast extends StatelessWidget {
           child: child,
         ),
       ),
-      child: Dismissible(
-        key: ValueKey(notification.id),
-        direction: DismissDirection.horizontal,
-        movementDuration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 200),
-        resizeDuration: Duration.zero,
-        dismissThresholds: const {
-          DismissDirection.startToEnd: 0.35,
-          DismissDirection.endToStart: 0.35,
+      child: GestureDetector(
+        onHorizontalDragStart: (_) => setState(() => _dragging = true),
+        onHorizontalDragUpdate: (details) => setState(() {
+          _dragOffset = (_dragOffset + details.delta.dx).clamp(-120.0, 120.0);
+        }),
+        onHorizontalDragEnd: (details) {
+          if (_dragOffset.abs() >= 64 ||
+              (details.primaryVelocity ?? 0).abs() >= 600) {
+            widget.onDismiss();
+          } else {
+            _resetDrag();
+          }
         },
-        onDismissed: (_) => onDismiss(),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: colors.shadow.withValues(alpha: dark ? 0.34 : 0.17),
-                blurRadius: 28,
-                offset: const Offset(0, 12),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: glass ? 14 : 0,
-                sigmaY: glass ? 14 : 0,
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: glass ? null : colors.surfaceContainerHigh,
-                  gradient: glass
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            colors.surfaceContainerHigh.withValues(
-                              alpha: dark ? 0.88 : 0.94,
+        onHorizontalDragCancel: _resetDrag,
+        child: AnimatedContainer(
+          duration: _dragging || reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          transform: Matrix4.translationValues(_dragOffset, 0, 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.shadow.withValues(alpha: dark ? 0.34 : 0.17),
+                  blurRadius: 28,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: glass ? 14 : 0,
+                  sigmaY: glass ? 14 : 0,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: glass ? null : colors.surfaceContainerHigh,
+                    gradient: glass
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              colors.surfaceContainerHigh.withValues(
+                                alpha: dark ? 0.88 : 0.94,
+                              ),
+                              colors.surfaceContainerHigh.withValues(
+                                alpha: dark ? 0.78 : 0.87,
+                              ),
+                              colors.primaryContainer.withValues(
+                                alpha: dark ? 0.76 : 0.82,
+                              ),
+                            ],
+                          )
+                        : null,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: glass
+                          ? Colors.white.withValues(alpha: dark ? 0.25 : 0.82)
+                          : colors.outlineVariant,
+                    ),
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: widget.onOpen,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: colors.primaryContainer,
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: Icon(
+                                icon,
+                                color: colors.onPrimaryContainer,
+                                size: 22,
+                              ),
                             ),
-                            colors.surfaceContainerHigh.withValues(
-                              alpha: dark ? 0.78 : 0.87,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    label,
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: colors.primary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    widget.notification.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      color: colors.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    widget.notification.body,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            colors.primaryContainer.withValues(
-                              alpha: dark ? 0.76 : 0.82,
+                            IconButton(
+                              tooltip: 'Dismiss notification',
+                              onPressed: widget.onDismiss,
+                              icon: const Icon(Icons.close_rounded, size: 20),
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
                             ),
                           ],
-                        )
-                      : null,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: glass
-                        ? Colors.white.withValues(alpha: dark ? 0.25 : 0.82)
-                        : colors.outlineVariant,
-                  ),
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: onOpen,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Icon(
-                              icon,
-                              color: colors.onPrimaryContainer,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  label,
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: colors.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  notification.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    color: colors.onSurface,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  notification.body,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Dismiss notification',
-                            onPressed: onDismiss,
-                            icon: const Icon(Icons.close_rounded, size: 20),
-                            constraints: const BoxConstraints(
-                              minWidth: 48,
-                              minHeight: 48,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
