@@ -452,8 +452,41 @@ class AppBrandLogo extends StatelessWidget {
   const AppBrandLogo({super.key, this.fit = BoxFit.cover});
   final BoxFit fit;
 
+  // Recolor the original pixels so Clean keeps every detail and exact lettering.
+  static const _cleanLogoColors = ColorFilter.matrix([
+    0.1,
+    0,
+    0.55,
+    0,
+    120,
+    -0.18,
+    0.2,
+    0.75,
+    0,
+    60,
+    -0.18,
+    0.12,
+    0.6,
+    0,
+    70,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ]);
+
   @override
-  Widget build(BuildContext context) => AppTheme.isRoseGold(context)
-      ? SvgPicture.asset('assets/uniserve_logo_rose_gold.svg', fit: fit)
-      : Image.asset('assets/uniserve_logo_transparent.png', fit: fit);
+  Widget build(BuildContext context) {
+    if (AppTheme.isRoseGold(context)) {
+      return SvgPicture.asset('assets/uniserve_logo_rose_gold.svg', fit: fit);
+    }
+    final original = Image.asset(
+      'assets/uniserve_logo_transparent.png',
+      fit: fit,
+    );
+    return AppTheme.isClean(context)
+        ? ColorFiltered(colorFilter: _cleanLogoColors, child: original)
+        : original;
+  }
 }

@@ -75,6 +75,27 @@ void main() {
     expect(AppAppearance.clean.themeMode, ThemeMode.light);
   });
 
+  testWidgets('Clean logo recolors the original image without replacing it', (
+    tester,
+  ) async {
+    Widget branded(ThemeData theme) => MaterialApp(
+      theme: theme,
+      home: const Scaffold(body: Center(child: AppBrandLogo())),
+    );
+
+    await tester.pumpWidget(branded(AppTheme.clean));
+    expect(find.byType(ColorFiltered), findsOneWidget);
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(
+      (image.image as AssetImage).assetName,
+      'assets/uniserve_logo_transparent.png',
+    );
+
+    await tester.pumpWidget(branded(AppTheme.light));
+    await tester.pumpAndSettle();
+    expect(find.byType(ColorFiltered), findsNothing);
+  });
+
   testWidgets('Clean service surface depresses on touch and recovers', (
     tester,
   ) async {

@@ -70,9 +70,22 @@ class _StartupScreenState extends State<StartupScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final background = dark ? const Color(0xFF050607) : const Color(0xFFF2F0EA);
-    final foreground = dark ? const Color(0xFFF4F0E6) : const Color(0xFF171717);
-    final muted = dark ? const Color(0xFF9E9A91) : const Color(0xFF6E6A62);
+    final clean = AppTheme.isClean(context);
+    final background = clean
+        ? theme.scaffoldBackgroundColor
+        : dark
+        ? const Color(0xFF050607)
+        : const Color(0xFFF2F0EA);
+    final foreground = clean
+        ? theme.colorScheme.onSurface
+        : dark
+        ? const Color(0xFFF4F0E6)
+        : const Color(0xFF171717);
+    final muted = clean
+        ? theme.colorScheme.onSurfaceVariant
+        : dark
+        ? const Color(0xFF9E9A91)
+        : const Color(0xFF6E6A62);
 
     return Scaffold(
       backgroundColor: background,

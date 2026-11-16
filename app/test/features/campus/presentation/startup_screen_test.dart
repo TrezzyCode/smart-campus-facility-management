@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uniserve_app/app.dart';
+import 'package:uniserve_app/core/theme/app_theme.dart';
 import 'package:uniserve_app/features/campus/presentation/campus_shell.dart';
 import 'package:uniserve_app/features/campus/presentation/startup_screen.dart';
 
@@ -12,7 +13,10 @@ void main() {
   ) async {
     var completions = 0;
     await tester.pumpWidget(
-      MaterialApp(home: StartupScreen(onComplete: () => completions++)),
+      MaterialApp(
+        theme: AppTheme.light,
+        home: StartupScreen(onComplete: () => completions++),
+      ),
     );
 
     await tester.pump(const Duration(milliseconds: 200));
