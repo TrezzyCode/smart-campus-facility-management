@@ -16,6 +16,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/notifications/push_registration.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/edge_refresh.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/application/authentication_providers.dart';
 import '../../authentication/data/authentication_repository.dart';
@@ -47,6 +48,7 @@ class CampusShell extends ConsumerStatefulWidget {
 
 class _CampusShellState extends ConsumerState<CampusShell> {
   int _tab = 0;
+  int _overviewRefreshEpoch = 0;
   bool _hasOpenedInbox = false;
   CampusProfile? _profile;
   bool _restoringSession = true;
@@ -68,6 +70,23 @@ class _CampusShellState extends ConsumerState<CampusShell> {
       _tab = pending == 'announcement' || pending == 'booking_reminder' ? 1 : 2;
       if (_tab == 2) _hasOpenedInbox = true;
     });
+  }
+
+  Future<void> _refreshOverview() async {
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository != null) {
+      await repository.notifications().first.timeout(
+        const Duration(seconds: 12),
+      );
+    }
+    if (mounted) setState(() => _overviewRefreshEpoch++);
+  }
+
+  Future<void> _refreshAccount() async {
+    final profile = await ref
+        .read(authenticationRepositoryProvider)
+        ?.restoreProfile();
+    if (mounted && profile != null) setState(() => _profile = profile);
   }
 
   @override
@@ -101,10 +120,14 @@ class _CampusShellState extends ConsumerState<CampusShell> {
           if (!didPop && _tab != 0) setState(() => _tab = 0);
         },
         child: Scaffold(
+          extendBody: true,
           body: IndexedStack(
             index: _tab.clamp(0, 3),
             children: [
               _RoleHome(
+                key: ValueKey(
+                  'home-${signedInProfile.id}-$_overviewRefreshEpoch',
+                ),
                 role: role,
                 profile: signedInProfile,
                 appearance: widget.appearance,
@@ -112,14 +135,19 @@ class _CampusShellState extends ConsumerState<CampusShell> {
                 onOpenMessages: openMessages,
                 onOpenAccount: () => setState(() => _tab = 3),
                 onProfileChanged: onProfileChanged,
+                onRefresh: _refreshOverview,
               ),
               _RoleServicesPage(
+                key: ValueKey(
+                  'services-${signedInProfile.id}-$_overviewRefreshEpoch',
+                ),
                 role: role,
                 profile: signedInProfile,
                 appearance: widget.appearance,
                 onAppearanceChanged: widget.onAppearanceChanged,
                 onOpenMessages: openMessages,
                 onProfileChanged: onProfileChanged,
+                onRefresh: _refreshOverview,
               ),
               Scaffold(
                 appBar: AppBar(title: const Text('Messages')),
@@ -146,6 +174,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
                 subtitle: 'Profile, password and appearance',
                 appearance: widget.appearance,
                 onAppearanceChanged: widget.onAppearanceChanged,
+                onRefresh: _refreshAccount,
                 children: [
                   AccountWorkflow(
                     profile: signedInProfile,
@@ -561,30 +590,64 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final clean = AppTheme.isClean(context);
+    final highContrast = MediaQuery.highContrastOf(context);
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(18, 0, 18, 10),
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          boxShadow: clean && !MediaQuery.highContrastOf(context)
-              ? CleanDepth.raised()
-              : null,
+          boxShadow: clean && !highContrast ? CleanDepth.raised() : null,
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(28),
           child: BackdropFilter(
             filter: ImageFilter.blur(
-              sigmaX: clean ? 0 : 22,
-              sigmaY: clean ? 0 : 22,
+              sigmaX: highContrast
+                  ? 0
+                  : clean
+                  ? 18
+                  : 22,
+              sigmaY: highContrast
+                  ? 0
+                  : clean
+                  ? 18
+                  : 22,
             ),
             child: Container(
               decoration: BoxDecoration(
-                color: clean
-                    ? scheme.surface
-                    : scheme.surface.withValues(alpha: dark ? 0.78 : 0.82),
+                color: highContrast ? scheme.surface : null,
+                gradient: highContrast
+                    ? null
+                    : LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          scheme.surface.withValues(
+                            alpha: clean
+                                ? 0.83
+                                : dark
+                                ? 0.68
+                                : 0.72,
+                          ),
+                          Color.lerp(
+                            scheme.surface,
+                            Colors.white,
+                            clean ? 0.22 : 0.10,
+                          )!.withValues(alpha: clean ? 0.68 : 0.55),
+                          scheme.surface.withValues(
+                            alpha: clean
+                                ? 0.75
+                                : dark
+                                ? 0.70
+                                : 0.76,
+                          ),
+                        ],
+                      ),
                 borderRadius: BorderRadius.circular(28),
                 border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.55),
+                  color: scheme.outlineVariant.withValues(
+                    alpha: highContrast ? 0.90 : 0.42,
+                  ),
                 ),
                 boxShadow: clean
                     ? null
@@ -648,6 +711,19 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
                               return Stack(
                                 alignment: Alignment.center,
                                 children: [
+                                  if (!highContrast)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: CustomPaint(
+                                          painter: _DockLiquidRimPainter(
+                                            light: clean,
+                                            highlightX:
+                                                _magnifyX ??
+                                                (index + 0.5) * segmentWidth,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   Align(
                                     alignment: Alignment.center,
                                     child: IgnorePointer(
@@ -752,6 +828,59 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
       ),
     );
   }
+}
+
+class _DockLiquidRimPainter extends CustomPainter {
+  const _DockLiquidRimPainter({required this.light, required this.highlightX});
+
+  final bool light;
+  final double highlightX;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final radius = min(28.0, size.height / 2);
+    final rim = RRect.fromRectAndRadius(
+      bounds.deflate(1),
+      Radius.circular(radius),
+    );
+    final focus = (highlightX / size.width).clamp(0.0, 1.0);
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: light ? 0.85 : 0.52),
+          Colors.white.withValues(alpha: 0.08),
+          Colors.white.withValues(alpha: light ? 0.42 : 0.28),
+        ],
+        stops: [0, focus.clamp(0.15, 0.85), 1],
+      ).createShader(bounds);
+    canvas.drawRRect(rim, rimPaint);
+
+    final sheen = Rect.fromLTWH(
+      (highlightX - 52).clamp(0.0, size.width - 104),
+      2,
+      104,
+      17,
+    );
+    canvas.drawOval(
+      sheen,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(alpha: light ? 0.25 : 0.12),
+            Colors.transparent,
+          ],
+        ).createShader(sheen),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _DockLiquidRimPainter oldDelegate) =>
+      oldDelegate.light != light || oldDelegate.highlightX != highlightX;
 }
 
 class _NavItem extends StatelessWidget {
@@ -883,6 +1012,7 @@ class _HomePage extends StatelessWidget {
 
 class _RoleHome extends ConsumerWidget {
   const _RoleHome({
+    super.key,
     required this.role,
     required this.profile,
     required this.appearance,
@@ -890,6 +1020,7 @@ class _RoleHome extends ConsumerWidget {
     required this.onOpenMessages,
     required this.onOpenAccount,
     required this.onProfileChanged,
+    this.onRefresh,
   });
   final CampusRole role;
   final CampusProfile profile;
@@ -898,6 +1029,7 @@ class _RoleHome extends ConsumerWidget {
   final VoidCallback onOpenMessages;
   final VoidCallback onOpenAccount;
   final ValueChanged<CampusProfile> onProfileChanged;
+  final Future<void> Function()? onRefresh;
 
   bool get isStudent => role == CampusRole.student;
 
@@ -955,6 +1087,7 @@ class _RoleHome extends ConsumerWidget {
         ),
         appearance: appearance,
         onAppearanceChanged: onAppearanceChanged,
+        onRefresh: onRefresh,
         children: [
           _TodaySummaryCard(
             messageCount: counts.messages,
@@ -1197,12 +1330,14 @@ class _QuickActionCard extends StatelessWidget {
 
 class _RoleServicesPage extends ConsumerWidget {
   const _RoleServicesPage({
+    super.key,
     required this.role,
     required this.profile,
     required this.appearance,
     required this.onAppearanceChanged,
     required this.onOpenMessages,
     required this.onProfileChanged,
+    this.onRefresh,
   });
 
   final CampusRole role;
@@ -1211,6 +1346,7 @@ class _RoleServicesPage extends ConsumerWidget {
   final ValueChanged<AppAppearance> onAppearanceChanged;
   final VoidCallback onOpenMessages;
   final ValueChanged<CampusProfile> onProfileChanged;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1233,6 +1369,7 @@ class _RoleServicesPage extends ConsumerWidget {
               : 'Manage campus requests and schedules.',
           appearance: appearance,
           onAppearanceChanged: onAppearanceChanged,
+          onRefresh: onRefresh,
           children: actions
               .where((action) => action.kind != 'account')
               .map(
@@ -3199,6 +3336,7 @@ class _PageFrame extends StatelessWidget {
     required this.appearance,
     required this.onAppearanceChanged,
     this.trailing,
+    this.onRefresh,
   });
   final String title;
   final String subtitle;
@@ -3206,6 +3344,7 @@ class _PageFrame extends StatelessWidget {
   final AppAppearance appearance;
   final ValueChanged<AppAppearance> onAppearanceChanged;
   final Widget? trailing;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -3222,113 +3361,122 @@ class _PageFrame extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1120),
-              child: CustomScrollView(
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      pagePadding,
-                      12,
-                      pagePadding,
-                      8,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              _CampusLogo(size: 34),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'UniServe',
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        fontWeight: AppTheme.isClean(context)
-                                            ? FontWeight.w600
-                                            : FontWeight.w800,
-                                        letterSpacing: -0.3,
-                                      ),
+              child: CampusEdgeRefresh(
+                onRefresh: onRefresh,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        pagePadding,
+                        12,
+                        pagePadding,
+                        8,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                _CampusLogo(size: 34),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'UniServe',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          fontWeight: AppTheme.isClean(context)
+                                              ? FontWeight.w600
+                                              : FontWeight.w800,
+                                          letterSpacing: -0.3,
+                                        ),
+                                  ),
                                 ),
-                              ),
-                              if (trailing != null) ...[
-                                trailing!,
-                                const SizedBox(width: 4),
+                                if (trailing != null) ...[
+                                  trailing!,
+                                  const SizedBox(width: 4),
+                                ],
+                                _ThemeModeButton(
+                                  appearance: appearance,
+                                  onChanged: onAppearanceChanged,
+                                ),
                               ],
-                              _ThemeModeButton(
-                                appearance: appearance,
-                                onChanged: onAppearanceChanged,
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: AppTheme.isClean(context) ? 24 : 18),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      title,
-                                      style:
-                                          (AppTheme.isClean(context)
-                                                  ? Theme.of(context)
-                                                        .textTheme
-                                                        .headlineMedium
-                                                  : Theme.of(context)
-                                                        .textTheme
-                                                        .headlineSmall)
-                                              ?.copyWith(
-                                                fontWeight:
-                                                    AppTheme.isClean(context)
-                                                    ? FontWeight.w600
-                                                    : FontWeight.w800,
-                                                letterSpacing:
-                                                    AppTheme.isClean(context)
-                                                    ? -0.7
-                                                    : -0.5,
-                                              ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      subtitle,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
+                            ),
+                            SizedBox(
+                              height: AppTheme.isClean(context) ? 24 : 18,
+                            ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        style:
+                                            (AppTheme.isClean(context)
+                                                    ? Theme.of(context)
+                                                          .textTheme
+                                                          .headlineMedium
+                                                    : Theme.of(context)
+                                                          .textTheme
+                                                          .headlineSmall)
+                                                ?.copyWith(
+                                                  fontWeight:
+                                                      AppTheme.isClean(context)
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w800,
+                                                  letterSpacing:
+                                                      AppTheme.isClean(context)
+                                                      ? -0.7
+                                                      : -0.5,
+                                                ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        subtitle,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      pagePadding,
-                      12,
-                      pagePadding,
-                      118,
-                    ),
-                    sliver: SliverList(
-                      delegate: SliverChildListDelegate(
-                        children
-                            .expand(
-                              (child) => [child, const SizedBox(height: 14)],
-                            )
-                            .toList(),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        pagePadding,
+                        12,
+                        pagePadding,
+                        118,
+                      ),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate(
+                          children
+                              .expand(
+                                (child) => [child, const SizedBox(height: 14)],
+                              )
+                              .toList(),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/glass_action_sheet.dart';
+import '../../../core/widgets/edge_refresh.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/domain/campus_profile.dart';
 import '../data/messaging_repository.dart';
@@ -251,6 +252,24 @@ class _CampusMessagingWorkflowState
     unawaited(_markVisibleRead(kind, conversationId, ids));
   }
 
+  Future<void> _refreshMessages() async {
+    final repository = ref.read(messagingRepositoryProvider);
+    if (repository == null) return;
+    await _loadContacts(silent: true);
+    if (_isStaff) await _loadAiReviews();
+    if (_section == _MessageSection.community) {
+      await repository.communityMessages().first.timeout(
+        const Duration(seconds: 12),
+      );
+    } else if (_conversationId != null) {
+      await repository
+          .directMessages(_conversationId!)
+          .first
+          .timeout(const Duration(seconds: 12));
+    }
+    if (mounted) setState(() => _avatarRefreshEpoch++);
+  }
+
   Future<void> _markVisibleRead(
     String kind,
     String? conversationId,
@@ -409,33 +428,36 @@ class _CampusMessagingWorkflowState
               subject: _conversationSubject ?? 'Campus support',
             ),
           Expanded(
-            child: _section == _MessageSection.community
-                ? _MessageList(
-                    key: ValueKey('community-$_avatarRefreshEpoch'),
-                    stream: repository.communityMessages(),
-                    repository: repository,
-                    currentUserId: repository.currentUserId,
-                    active: widget.active,
-                    canModerate: _isAdmin,
-                    onActions: _messageActions,
-                    direct: false,
-                  )
-                : _conversationId == null
-                ? const _ChatEmpty(
-                    'Choose an account to open the private chat.',
-                  )
-                : _MessageList(
-                    key: ValueKey(
-                      'direct-$_conversationId-$_avatarRefreshEpoch',
+            child: CampusEdgeRefresh(
+              onRefresh: _refreshMessages,
+              child: _section == _MessageSection.community
+                  ? _MessageList(
+                      key: ValueKey('community-$_avatarRefreshEpoch'),
+                      stream: repository.communityMessages(),
+                      repository: repository,
+                      currentUserId: repository.currentUserId,
+                      active: widget.active,
+                      canModerate: _isAdmin,
+                      onActions: _messageActions,
+                      direct: false,
+                    )
+                  : _conversationId == null
+                  ? const _ScrollableChatEmpty(
+                      'Choose an account to open the private chat.',
+                    )
+                  : _MessageList(
+                      key: ValueKey(
+                        'direct-$_conversationId-$_avatarRefreshEpoch',
+                      ),
+                      stream: repository.directMessages(_conversationId!),
+                      repository: repository,
+                      currentUserId: repository.currentUserId,
+                      active: widget.active,
+                      canModerate: false,
+                      onActions: _messageActions,
+                      direct: true,
                     ),
-                    stream: repository.directMessages(_conversationId!),
-                    repository: repository,
-                    currentUserId: repository.currentUserId,
-                    active: widget.active,
-                    canModerate: false,
-                    onActions: _messageActions,
-                    direct: true,
-                  ),
+            ),
           ),
           TypingIndicator(name: _remoteTypingName),
           if ((_section == _MessageSection.community &&
@@ -1675,7 +1697,7 @@ class _MessageListState extends State<_MessageList> {
     stream: widget.stream,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return const _ChatEmpty(
+        return const _ScrollableChatEmpty(
           'Messages are unavailable. Confirm Migration 9 is installed.',
         );
       }
@@ -1685,11 +1707,14 @@ class _MessageListState extends State<_MessageList> {
       final messages = snapshot.data!;
       _latestMessages = messages;
       if (messages.isEmpty) {
-        return const _ChatEmpty('No messages yet. Start the conversation.');
+        return const _ScrollableChatEmpty(
+          'No messages yet. Start the conversation.',
+        );
       }
       unawaited(_loadSenderProfiles(messages));
       return ListView.separated(
         reverse: true,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: messages.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -2274,6 +2299,22 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
         child: const Text('Save'),
       ),
     ],
+  );
+}
+
+class _ScrollableChatEmpty extends StatelessWidget {
+  const _ScrollableChatEmpty(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: constraints.maxHeight, child: _ChatEmpty(message)),
+      ],
+    ),
   );
 }
 
