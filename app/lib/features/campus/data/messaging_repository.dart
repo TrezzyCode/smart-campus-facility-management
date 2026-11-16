@@ -298,6 +298,29 @@ class MessagingRepository {
 
   String? get currentUserId => _client.auth.currentUser?.id;
 
+  String? avatarUrl(String? path) => path == null || path.isEmpty
+      ? null
+      : _client.storage.from('avatars').getPublicUrl(path);
+
+  Future<Map<String, String?>> visibleChatAvatars(
+    List<String> senderIds,
+  ) async {
+    if (senderIds.isEmpty) return const {};
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'list_visible_chat_avatars',
+        params: {'target_sender_ids': senderIds},
+      );
+      return {
+        for (final row in rows)
+          (row as Map<String, dynamic>)['sender_id'] as String:
+              row['avatar_path'] as String?,
+      };
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
   Stream<List<ChatMessage>> communityMessages() => _client
       .from('community_messages')
       .stream(primaryKey: ['id'])

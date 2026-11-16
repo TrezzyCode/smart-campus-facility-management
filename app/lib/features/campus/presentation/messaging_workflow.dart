@@ -147,6 +147,7 @@ class _CampusMessagingWorkflowState
   List<AppNotification> _latestNotifications = const [];
   final Set<String> _pendingReadIds = {};
   String? _unreadDirectSignature;
+  int _avatarRefreshEpoch = 0;
   bool _appActive = true;
   Timer? _typingStopTimer;
   String? _remoteTypingName;
@@ -194,7 +195,10 @@ class _CampusMessagingWorkflowState
   @override
   void didUpdateWidget(covariant CampusMessagingWorkflow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!oldWidget.active && widget.active) _markVisibleNotifications();
+    if (!oldWidget.active && widget.active) {
+      _avatarRefreshEpoch++;
+      _markVisibleNotifications();
+    }
   }
 
   @override
@@ -409,6 +413,7 @@ class _CampusMessagingWorkflowState
                     stream: repository.communityMessages(),
                     repository: repository,
                     currentUserId: repository.currentUserId,
+                    avatarRefreshEpoch: _avatarRefreshEpoch,
                     canModerate: _isAdmin,
                     onActions: _messageActions,
                     direct: false,
@@ -421,6 +426,7 @@ class _CampusMessagingWorkflowState
                     stream: repository.directMessages(_conversationId!),
                     repository: repository,
                     currentUserId: repository.currentUserId,
+                    avatarRefreshEpoch: _avatarRefreshEpoch,
                     canModerate: false,
                     onActions: _messageActions,
                     direct: true,
@@ -1636,11 +1642,12 @@ class _ConversationTopicLabel extends StatelessWidget {
   }
 }
 
-class _MessageList extends StatelessWidget {
+class _MessageList extends StatefulWidget {
   const _MessageList({
     required this.stream,
     required this.repository,
     required this.currentUserId,
+    required this.avatarRefreshEpoch,
     required this.canModerate,
     required this.onActions,
     required this.direct,
@@ -1648,13 +1655,51 @@ class _MessageList extends StatelessWidget {
   final Stream<List<ChatMessage>> stream;
   final MessagingRepository repository;
   final String? currentUserId;
+  final int avatarRefreshEpoch;
   final bool canModerate;
   final void Function(ChatMessage, bool) onActions;
   final bool direct;
 
   @override
+  State<_MessageList> createState() => _MessageListState();
+}
+
+class _MessageListState extends State<_MessageList> {
+  final Map<String, String?> _avatarPaths = {};
+  final Set<String> _requestedSenderIds = {};
+  int _avatarCacheVersion = DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  void didUpdateWidget(covariant _MessageList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.avatarRefreshEpoch != widget.avatarRefreshEpoch) {
+      _avatarPaths.clear();
+      _requestedSenderIds.clear();
+      _avatarCacheVersion = DateTime.now().millisecondsSinceEpoch;
+    }
+  }
+
+  Future<void> _loadAvatars(List<ChatMessage> messages) async {
+    final missing = messages
+        .map((message) => message.senderId)
+        .toSet()
+        .difference(_requestedSenderIds);
+    if (missing.isEmpty) return;
+    _requestedSenderIds.addAll(missing);
+    try {
+      final paths = await widget.repository.visibleChatAvatars(
+        missing.toList(),
+      );
+      if (mounted) setState(() => _avatarPaths.addAll(paths));
+    } on MessagingFailure {
+      _requestedSenderIds.removeAll(missing);
+      // Messages remain readable if the avatar RPC is temporarily unavailable.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => StreamBuilder<List<ChatMessage>>(
-    stream: stream,
+    stream: widget.stream,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         return const _ChatEmpty(
@@ -1668,6 +1713,7 @@ class _MessageList extends StatelessWidget {
       if (messages.isEmpty) {
         return const _ChatEmpty('No messages yet. Start the conversation.');
       }
+      unawaited(_loadAvatars(messages));
       return ListView.separated(
         reverse: true,
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1675,15 +1721,21 @@ class _MessageList extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (context, reverseIndex) {
           final message = messages[messages.length - 1 - reverseIndex];
-          final own = message.senderId == currentUserId;
+          final own = message.senderId == widget.currentUserId;
+          final avatarUrl = widget.repository.avatarUrl(
+            _avatarPaths[message.senderId],
+          );
           return _MessageBubble(
             message: message,
             own: own,
-            canManage: own || canModerate,
-            onActions: () => onActions(message, direct),
-            repository: repository,
+            avatarUrl: avatarUrl == null
+                ? null
+                : '$avatarUrl?v=$_avatarCacheVersion',
+            canManage: own || widget.canModerate,
+            onActions: () => widget.onActions(message, widget.direct),
+            repository: widget.repository,
             attachmentUrl: message.hasAttachment
-                ? repository.attachmentUrl(message.attachmentPath)
+                ? widget.repository.attachmentUrl(message.attachmentPath)
                 : null,
           );
         },
@@ -1692,10 +1744,49 @@ class _MessageList extends StatelessWidget {
   );
 }
 
+class _SenderAvatar extends StatelessWidget {
+  const _SenderAvatar({required this.name, required this.imageUrl});
+
+  final String name;
+  final String? imageUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final trimmedName = name.trim();
+    final initial = trimmedName.isEmpty
+        ? '?'
+        : String.fromCharCode(trimmedName.runes.first).toUpperCase();
+    final fallback = CircleAvatar(
+      radius: 11,
+      backgroundColor: colors.primary.withValues(alpha: 0.16),
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: colors.primary,
+        ),
+      ),
+    );
+    if (imageUrl == null) return fallback;
+    return ClipOval(
+      child: Image.network(
+        imageUrl!,
+        width: 22,
+        height: 22,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      ),
+    );
+  }
+}
+
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.message,
     required this.own,
+    required this.avatarUrl,
     required this.canManage,
     required this.onActions,
     required this.repository,
@@ -1704,6 +1795,7 @@ class _MessageBubble extends StatelessWidget {
 
   final ChatMessage message;
   final bool own;
+  final String? avatarUrl;
   final bool canManage;
   final VoidCallback onActions;
   final MessagingRepository repository;
@@ -1746,6 +1838,11 @@ class _MessageBubble extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            _SenderAvatar(
+                              name: message.senderName,
+                              imageUrl: avatarUrl,
+                            ),
+                            const SizedBox(width: 7),
                             Flexible(
                               child: Text(
                                 message.senderName,
