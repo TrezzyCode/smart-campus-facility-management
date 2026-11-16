@@ -24,6 +24,7 @@ import '../../authentication/domain/campus_profile.dart';
 import '../data/campus_service_repository.dart';
 import '../data/messaging_repository.dart';
 import 'account_workflow.dart';
+import 'attendance_scanner_preview.dart';
 import 'announcement_workflow.dart';
 import 'booking_workflow.dart';
 import 'maintenance_workflow.dart';
@@ -2375,107 +2376,83 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
               label: const Text('Attendance today'),
             ),
             const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: SizedBox(
-                height: 230,
-                child: _scannerActive
-                    ? Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          MobileScanner(onDetect: _handleScannedCode),
-                          IgnorePointer(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.45),
-                                    Colors.transparent,
-                                    Colors.black.withValues(alpha: 0.55),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            top: 16,
-                            left: 16,
-                            child: Text(
-                              'SCAN SESSION QR',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    color: Colors.white,
-                                    letterSpacing: 1.4,
-                                  ),
-                            ),
-                          ),
-                          Center(
-                            child: Container(
-                              width: 172,
-                              height: 142,
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2,
-                                ),
-                                borderRadius: BorderRadius.circular(22),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 14,
-                            left: 12,
-                            right: 12,
-                            child: Text(
-                              'Align the session QR inside the frame',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: Colors.white),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF111D30), Color(0xFF344A67)],
-                          ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: AppTheme.isClean(context)
+                    ? CleanDepth.raised()
+                    : [
+                        BoxShadow(
+                          color: colors.primary.withValues(alpha: 0.12),
+                          blurRadius: 20,
+                          offset: const Offset(0, 6),
                         ),
-                        child: Stack(
-                          alignment: Alignment.center,
+                      ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: SizedBox(
+                  height: 230,
+                  child: _scannerActive
+                      ? Stack(
+                          fit: StackFit.expand,
                           children: [
-                            const Icon(
-                              Icons.qr_code_scanner_rounded,
-                              color: Colors.white,
-                              size: 76,
+                            MobileScanner(onDetect: _handleScannedCode),
+                            IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.black.withValues(alpha: 0.45),
+                                      Colors.transparent,
+                                      Colors.black.withValues(alpha: 0.55),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                             Positioned(
-                              top: 18,
-                              left: 18,
+                              top: 16,
+                              left: 16,
                               child: Text(
-                                'CAMERA SCANNER',
+                                'SCAN SESSION QR',
                                 style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(
-                                      color: Colors.white70,
-                                      letterSpacing: 1.5,
+                                      color: Colors.white,
+                                      letterSpacing: 1.4,
                                     ),
                               ),
                             ),
+                            Center(
+                              child: Container(
+                                width: 172,
+                                height: 142,
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: colors.primary,
+                                    width: 2,
+                                  ),
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                              ),
+                            ),
                             Positioned(
-                              bottom: 18,
+                              bottom: 14,
+                              left: 12,
+                              right: 12,
                               child: Text(
-                                'Scan the code displayed by campus staff',
+                                'Align the session QR inside the frame',
+                                textAlign: TextAlign.center,
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(color: Colors.white),
                               ),
                             ),
                           ],
-                        ),
-                      ),
+                        )
+                      : const AttendanceScannerPreview(),
+                ),
               ),
             ),
             const SizedBox(height: 12),
