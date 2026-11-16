@@ -1,38 +1,33 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import 'time_scrubber.dart';
 
 Future<TimeOfDay?> showAdaptiveCampusTimePicker({
   required BuildContext context,
   required TimeOfDay initialTime,
   String helpText = 'Select time',
+  TimeOfDay minTime = const TimeOfDay(hour: 0, minute: 0),
+  TimeOfDay maxTime = const TimeOfDay(hour: 23, minute: 55),
+  int minuteStep = 5,
 }) {
-  if (kIsWeb) {
-    return showDialog<TimeOfDay>(
-      context: context,
-      builder: (_) =>
-          _SegmentedTimeDialog(initialTime: initialTime, title: helpText),
-    );
-  }
-  if (defaultTargetPlatform == TargetPlatform.iOS) {
-    return _showCupertinoTimePicker(
-      context: context,
+  assert(minuteStep > 0 && 60 % minuteStep == 0);
+  assert(_minutes(minTime) <= _minutes(maxTime));
+  return showDialog<TimeOfDay>(
+    context: context,
+    builder: (context) => _TimeScrubberDialog(
       initialTime: initialTime,
       title: helpText,
-    );
-  }
-  return showTimePicker(
-    context: context,
-    initialTime: initialTime,
-    initialEntryMode: TimePickerEntryMode.dial,
-    helpText: helpText,
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
-      child: child!,
+      minTime: minTime,
+      maxTime: maxTime,
+      minuteStep: minuteStep,
     ),
   );
 }
+
+int _minutes(TimeOfDay time) => time.hour * 60 + time.minute;
+
+TimeOfDay _fromMinutes(int value) =>
+    TimeOfDay(hour: value ~/ 60, minute: value % 60);
 
 String formatTime24h(TimeOfDay value) =>
     '${value.hour.toString().padLeft(2, '0')}:'
@@ -44,271 +39,85 @@ String formatTime12h(TimeOfDay value) {
   return '$hour:${value.minute.toString().padLeft(2, '0')} $period';
 }
 
-Future<TimeOfDay?> _showCupertinoTimePicker({
-  required BuildContext context,
-  required TimeOfDay initialTime,
-  required String title,
-}) {
-  var selected = initialTime;
-  return showCupertinoModalPopup<TimeOfDay>(
-    context: context,
-    builder: (context) => Material(
-      color: Colors.transparent,
-      child: SafeArea(
-        top: false,
-        child: Container(
-          height: 350,
-          decoration: BoxDecoration(
-            color: CupertinoDynamicColor.resolve(
-              CupertinoColors.systemBackground,
-              context,
-            ),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            children: [
-              SizedBox(
-                height: 58,
-                child: Row(
-                  children: [
-                    CupertinoButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
-                    ),
-                    Expanded(
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    CupertinoButton(
-                      onPressed: () => Navigator.of(context).pop(selected),
-                      child: const Text('Done'),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: CupertinoDatePicker(
-                  mode: CupertinoDatePickerMode.time,
-                  use24hFormat: false,
-                  initialDateTime: DateTime(
-                    2020,
-                    1,
-                    1,
-                    initialTime.hour,
-                    initialTime.minute,
-                  ),
-                  minuteInterval: 5,
-                  onDateTimeChanged: (value) =>
-                      selected = TimeOfDay.fromDateTime(value),
-                  selectionOverlayBuilder:
-                      (
-                        context, {
-                        required columnCount,
-                        required selectedIndex,
-                      }) => CupertinoPickerDefaultSelectionOverlay(
-                        background: CupertinoColors.systemGrey5.withValues(
-                          alpha: 0.78,
-                        ),
-                        capStartEdge: selectedIndex == 0,
-                        capEndEdge: selectedIndex == columnCount - 1,
-                      ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _SegmentedTimeDialog extends StatefulWidget {
-  const _SegmentedTimeDialog({required this.initialTime, required this.title});
+class _TimeScrubberDialog extends StatefulWidget {
+  const _TimeScrubberDialog({
+    required this.initialTime,
+    required this.title,
+    required this.minTime,
+    required this.maxTime,
+    required this.minuteStep,
+  });
 
   final TimeOfDay initialTime;
   final String title;
+  final TimeOfDay minTime;
+  final TimeOfDay maxTime;
+  final int minuteStep;
 
   @override
-  State<_SegmentedTimeDialog> createState() => _SegmentedTimeDialogState();
+  State<_TimeScrubberDialog> createState() => _TimeScrubberDialogState();
 }
 
-class _SegmentedTimeDialogState extends State<_SegmentedTimeDialog> {
-  late int _hour = widget.initialTime.hourOfPeriod == 0
-      ? 12
-      : widget.initialTime.hourOfPeriod;
-  late int _minute = widget.initialTime.minute;
-  late DayPeriod _period = widget.initialTime.period;
-
-  TimeOfDay get _value {
-    final normalizedHour = _hour == 12 ? 0 : _hour;
-    return TimeOfDay(
-      hour: normalizedHour + (_period == DayPeriod.pm ? 12 : 0),
-      minute: _minute,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 360),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            formatTime12h(_value),
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 18),
-          FocusTraversalGroup(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: _TimeSegment(
-                    label: 'Hour',
-                    value: _hour.toString().padLeft(2, '0'),
-                    onIncrease: () =>
-                        setState(() => _hour = _hour == 12 ? 1 : _hour + 1),
-                    onDecrease: () =>
-                        setState(() => _hour = _hour == 1 ? 12 : _hour - 1),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    ':',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                ),
-                Expanded(
-                  child: _TimeSegment(
-                    label: 'Minute',
-                    value: _minute.toString().padLeft(2, '0'),
-                    onIncrease: () =>
-                        setState(() => _minute = (_minute + 5) % 60),
-                    onDecrease: () =>
-                        setState(() => _minute = (_minute + 55) % 60),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _TimeSegment(
-                    label: 'Period',
-                    value: _period == DayPeriod.am ? 'AM' : 'PM',
-                    onIncrease: _togglePeriod,
-                    onDecrease: _togglePeriod,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Use ↑ and ↓ to change a segment. Use Tab or ← → to move.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.of(context).pop(_value),
-        child: const Text('Done'),
-      ),
-    ],
+class _TimeScrubberDialogState extends State<_TimeScrubberDialog> {
+  late TimeOfDay _selected = _fromMinutes(
+    ((_minutes(widget.initialTime) / widget.minuteStep).round() *
+            widget.minuteStep)
+        .clamp(_minutes(widget.minTime), _minutes(widget.maxTime)),
   );
-
-  void _togglePeriod() => setState(
-    () => _period = _period == DayPeriod.am ? DayPeriod.pm : DayPeriod.am,
-  );
-}
-
-class _TimeSegment extends StatefulWidget {
-  const _TimeSegment({
-    required this.label,
-    required this.value,
-    required this.onIncrease,
-    required this.onDecrease,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onIncrease;
-  final VoidCallback onDecrease;
-
-  @override
-  State<_TimeSegment> createState() => _TimeSegmentState();
-}
-
-class _TimeSegmentState extends State<_TimeSegment> {
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Focus(
-      onFocusChange: (value) => setState(() => _focused = value),
-      onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent) return KeyEventResult.ignored;
-        if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-          widget.onIncrease();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-          widget.onDecrease();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-          node.nextFocus();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-          node.previousFocus();
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: _focused
-              ? colors.primaryContainer
-              : colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: _focused ? colors.primary : colors.outlineVariant,
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      backgroundColor: colors.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 390),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  widget.title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 20),
+                TimeScrubber(
+                  initialTime: _selected,
+                  minTime: widget.minTime,
+                  maxTime: widget.maxTime,
+                  minuteStep: widget.minuteStep,
+                  onChanged: (value) => _selected = value,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Drag the ruler or use the arrows to adjust time',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () => Navigator.of(context).pop(_selected),
+                      child: const Text('Done'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        child: Column(
-          children: [
-            IconButton(
-              tooltip: 'Increase ${widget.label.toLowerCase()}',
-              onPressed: widget.onIncrease,
-              icon: const Icon(Icons.keyboard_arrow_up_rounded),
-            ),
-            Text(
-              widget.value,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            IconButton(
-              tooltip: 'Decrease ${widget.label.toLowerCase()}',
-              onPressed: widget.onDecrease,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded),
-            ),
-            Text(widget.label, style: Theme.of(context).textTheme.labelSmall),
-          ],
         ),
       ),
     );

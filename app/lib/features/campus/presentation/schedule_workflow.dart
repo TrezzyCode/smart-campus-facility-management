@@ -632,7 +632,9 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
       initialTime: start ? _start : _end,
       helpText: start ? 'Select class start time' : 'Select class end time',
     );
-    if (value != null) setState(() => start ? _start = value : _end = value);
+    if (mounted && value != null) {
+      setState(() => start ? _start = value : _end = value);
+    }
   }
 
   Future<void> _save() async {

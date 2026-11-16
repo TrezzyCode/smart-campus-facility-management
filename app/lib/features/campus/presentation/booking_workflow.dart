@@ -602,12 +602,15 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
   }
 
   Future<void> _pickTime() async {
+    final latestStart = TimeOfDay(hour: 20 - _duration, minute: 0);
     final value = await showAdaptiveCampusTimePicker(
       context: context,
       initialTime: _time,
-      helpText: 'Select a time between 8:00 AM and 8:00 PM',
+      helpText: 'Select booking start time',
+      minTime: const TimeOfDay(hour: 8, minute: 0),
+      maxTime: latestStart,
     );
-    if (value != null) {
+    if (mounted && value != null) {
       setState(() => _time = value);
       await _refresh();
     }
@@ -809,12 +812,15 @@ class _BookingSheetState extends State<_BookingSheet> {
   }
 
   Future<void> _pickTime() async {
+    final latestStart = TimeOfDay(hour: 20 - _durationHours, minute: 0);
     final selected = await showAdaptiveCampusTimePicker(
       context: context,
       initialTime: _time,
-      helpText: 'Select a time between 8:00 AM and 8:00 PM',
+      helpText: 'Select booking start time',
+      minTime: const TimeOfDay(hour: 8, minute: 0),
+      maxTime: latestStart,
     );
-    if (selected != null) setState(() => _time = selected);
+    if (mounted && selected != null) setState(() => _time = selected);
   }
 
   Future<void> _submit() async {
