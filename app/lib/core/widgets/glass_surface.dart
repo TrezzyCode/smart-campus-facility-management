@@ -67,7 +67,7 @@ class _GlassSurfaceState extends State<GlassSurface> {
                   ? (_pressed
                         ? Theme.of(context).colorScheme.surfaceContainerHigh
                         : fill)
-                  : const Color(0xFF303236),
+                  : const Color(0xFF3A332D),
               borderRadius: BorderRadius.circular(widget.radius),
               border: Border.all(color: tokens.glassBorder),
             ),

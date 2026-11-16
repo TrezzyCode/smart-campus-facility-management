@@ -106,12 +106,16 @@ abstract final class AppComponentTokens {
 abstract final class CleanDepth {
   static List<BoxShadow> raised({bool pressed = false}) => [
     BoxShadow(
-      color: Colors.white.withValues(alpha: pressed ? 0.46 : 0.92),
+      color: const Color(0xFFF8F2E9).withValues(
+        alpha: pressed ? 0.26 : 0.54,
+      ),
       blurRadius: pressed ? 8 : 14,
       offset: const Offset(-5, -5),
     ),
     BoxShadow(
-      color: const Color(0xFF89847F).withValues(alpha: pressed ? 0.12 : 0.25),
+      color: const Color(0xFF76695D).withValues(
+        alpha: pressed ? 0.10 : 0.18,
+      ),
       blurRadius: pressed ? 9 : 16,
       offset: const Offset(5, 7),
     ),

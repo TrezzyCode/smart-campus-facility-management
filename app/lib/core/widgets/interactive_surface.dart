@@ -108,9 +108,9 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
                 borderRadius: widget.borderRadius,
                 border: Border.all(
                   color: active
-                      ? colors.primary.withValues(alpha: 0.48)
+                      ? colors.primary.withValues(alpha: clean ? 0.32 : 0.48)
                       : widget.borderColor ??
-                            (clean ? Colors.white : colors.outlineVariant),
+                            colors.outlineVariant,
                 ),
                 boxShadow: clean && !highContrast
                     ? CleanDepth.raised(pressed: _touching)
@@ -140,7 +140,7 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
                     Positioned.fill(
                       child: IgnorePointer(
                         child: AnimatedOpacity(
-                          opacity: active ? (clean ? 0.24 : 1) : 0,
+                          opacity: active ? (clean ? 0.16 : 1) : 0,
                           duration: reducedMotion
                               ? Duration.zero
                               : AppPrimitives.fast,

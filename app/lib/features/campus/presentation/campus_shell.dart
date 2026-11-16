@@ -990,7 +990,7 @@ class _TodaySummaryCard extends StatelessWidget {
     final hasMessages = messageCount > 0;
     return Card(
       clipBehavior: Clip.antiAlias,
-      color: clean ? const Color(0xFF303236) : colors.primaryContainer,
+      color: clean ? const Color(0xFF3A332D) : colors.primaryContainer,
       child: InkWell(
         onTap: onOpen,
         child: Padding(

@@ -46,9 +46,9 @@ abstract final class AppTheme {
   static bool isClean(BuildContext context) => context.appTokens.neumorphic;
 
   static Color cleanIconColor(String kind) => switch (kind) {
-    'booking' || 'announcements' => const Color(0xFF9B6B24),
-    'attendance' || 'schedule' => const Color(0xFF376D57),
-    _ => const Color(0xFF174B80),
+    'booking' || 'announcements' => const Color(0xFF745439),
+    'attendance' || 'schedule' => const Color(0xFF5B654C),
+    _ => const Color(0xFF8D4C3D),
   };
 
   static ThemeData get light {
@@ -343,35 +343,36 @@ abstract final class AppTheme {
     );
   }
 
-  /// Opt-in light theme with restrained functional color and tactile surfaces.
+  /// Opt-in warm paper theme with restrained color and tactile surfaces.
   static ThemeData get clean {
-    const background = Color(0xFFF3F1EF);
-    const surface = Color(0xFFF8F6F4);
-    const navy = Color(0xFF174B80);
+    const background = Color(0xFFEAE5DC);
+    const surface = Color(0xFFF1ECE4);
+    const terracotta = Color(0xFF8D4C3D);
+    const ink = Color(0xFF2D2925);
     final colorScheme =
         ColorScheme.fromSeed(
-          seedColor: navy,
+          seedColor: terracotta,
           brightness: Brightness.light,
           surface: surface,
         ).copyWith(
-          primary: navy,
-          onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFE5EBF3),
-          onPrimaryContainer: const Color(0xFF213A55),
-          secondary: const Color(0xFF376D57),
+          primary: terracotta,
+          onPrimary: const Color(0xFFFFF9F3),
+          primaryContainer: const Color(0xFFE5D4CB),
+          onPrimaryContainer: const Color(0xFF59382B),
+          secondary: const Color(0xFF5B654C),
           onSecondary: Colors.white,
-          secondaryContainer: const Color(0xFFE5EDE7),
-          onSecondaryContainer: const Color(0xFF254B3C),
+          secondaryContainer: const Color(0xFFDFE1D6),
+          onSecondaryContainer: const Color(0xFF384331),
           surface: surface,
-          surfaceContainerLowest: const Color(0xFFFEFCFA),
+          surfaceContainerLowest: const Color(0xFFF6F1EA),
           surfaceContainerLow: background,
-          surfaceContainer: const Color(0xFFF1EFED),
-          surfaceContainerHigh: const Color(0xFFE9E6E3),
-          surfaceContainerHighest: const Color(0xFFE1DDDA),
-          onSurface: const Color(0xFF1E2227),
-          onSurfaceVariant: const Color(0xFF515962),
-          outline: const Color(0xFF777E85),
-          outlineVariant: const Color(0xFFD7D3CF),
+          surfaceContainer: const Color(0xFFE6E0D7),
+          surfaceContainerHigh: const Color(0xFFDFD8CD),
+          surfaceContainerHighest: const Color(0xFFD4CCBF),
+          onSurface: ink,
+          onSurfaceVariant: const Color(0xFF5E574F),
+          outline: const Color(0xFF766B61),
+          outlineVariant: const Color(0xFFC8BFB3),
         );
 
     return light.copyWith(
@@ -380,21 +381,21 @@ abstract final class AppTheme {
       extensions: [
         AppSemanticTokens.light(colorScheme).copyWith(
           glassFill: surface,
-          glassBorder: const Color(0x66FFFFFF),
-          spotlight: Colors.white.withValues(alpha: 0.4),
-          brandGlow: const Color(0x22000000),
-          positive: const Color(0xFF376D57),
+          glassBorder: const Color(0xFFC8BFB3),
+          spotlight: const Color(0xFFF8F2E9).withValues(alpha: 0.24),
+          brandGlow: const Color(0x1A2D2925),
+          positive: const Color(0xFF4F654F),
           neumorphic: true,
         ),
       ],
       appBarTheme: const AppBarTheme(
         backgroundColor: background,
-        foregroundColor: Color(0xFF1E2227),
+        foregroundColor: ink,
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
         titleTextStyle: TextStyle(
-          color: Color(0xFF1E2227),
+          color: ink,
           fontSize: 20,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
@@ -402,22 +403,35 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: surface,
-        elevation: 5,
-        shadowColor: const Color(0x33716F6C),
+        elevation: 3,
+        shadowColor: const Color(0x2676695D),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xCCFFFFFF)),
+          side: const BorderSide(color: Color(0xFFC8BFB3)),
         ),
       ),
       inputDecorationTheme: light.inputDecorationTheme.copyWith(
-        fillColor: const Color(0xFFECE9E6),
+        fillColor: const Color(0xFFE5DED3),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFC4B9AC)),
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFC9C5C1)),
+          borderSide: const BorderSide(color: Color(0xFFC4B9AC)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: navy, width: 1.5),
+          borderSide: const BorderSide(color: terracotta, width: 1.5),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+          animationDuration: AppPrimitives.fast,
+          overlayColor: WidgetStatePropertyAll(
+            terracotta.withValues(alpha: 0.07),
+          ),
         ),
       ),
       textTheme: light.textTheme.copyWith(

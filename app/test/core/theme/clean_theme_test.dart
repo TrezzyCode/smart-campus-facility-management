@@ -55,12 +55,23 @@ void main() {
     );
   });
 
-  test('Clean theme has a light tactile surface and readable accent', () {
+  test('Clean theme uses a quieter warm surface and readable accent', () {
     final theme = AppTheme.clean;
+    final colors = theme.colorScheme;
+    double contrast(Color a, Color b) {
+      final lighter = a.computeLuminance() > b.computeLuminance() ? a : b;
+      final darker = a.computeLuminance() > b.computeLuminance() ? b : a;
+      return (lighter.computeLuminance() + 0.05) /
+          (darker.computeLuminance() + 0.05);
+    }
+
     expect(theme.brightness, Brightness.light);
     expect(theme.extension<AppSemanticTokens>()?.neumorphic, isTrue);
-    expect(theme.colorScheme.primaryContainer, const Color(0xFFE5EBF3));
-    expect(theme.colorScheme.onPrimaryContainer, const Color(0xFF213A55));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFFEAE5DC));
+    expect(theme.scaffoldBackgroundColor.computeLuminance(), lessThan(0.8));
+    expect(colors.primaryContainer, const Color(0xFFE5D4CB));
+    expect(contrast(colors.primary, colors.onPrimary), greaterThan(4.5));
+    expect(contrast(colors.onSurfaceVariant, colors.surface), greaterThan(4.5));
     expect(AppAppearance.clean.themeMode, ThemeMode.light);
   });
 
