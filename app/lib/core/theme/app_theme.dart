@@ -452,6 +452,31 @@ class AppBrandLogo extends StatelessWidget {
   const AppBrandLogo({super.key, this.fit = BoxFit.cover});
   final BoxFit fit;
 
+  // Keep the original illustration while translating blue into charcoal and
+  // preserving the gold orbit and warm white lettering in the UniServe theme.
+  static const _uniserveLogoColors = ColorFilter.matrix([
+    0.60,
+    0.60,
+    -0.08,
+    0,
+    10,
+    0.40,
+    0.65,
+    -0.04,
+    0,
+    8,
+    0.45,
+    0.10,
+    0.65,
+    0,
+    -70,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ]);
+
   // Recolor the original pixels so Clean keeps every detail and exact lettering.
   static const _cleanLogoColors = ColorFilter.matrix([
     0.3,
@@ -485,8 +510,11 @@ class AppBrandLogo extends StatelessWidget {
       'assets/uniserve_logo_transparent.png',
       fit: fit,
     );
-    return AppTheme.isClean(context)
-        ? ColorFiltered(colorFilter: _cleanLogoColors, child: original)
+    if (AppTheme.isClean(context)) {
+      return ColorFiltered(colorFilter: _cleanLogoColors, child: original);
+    }
+    return context.appTokens.signature
+        ? ColorFiltered(colorFilter: _uniserveLogoColors, child: original)
         : original;
   }
 }
