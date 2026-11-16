@@ -360,10 +360,7 @@ class MessagingRepository {
         final avatars = await visibleChatAvatars(senderIds);
         return {
           for (final entry in avatars.entries)
-            entry.key: ChatSenderProfile(
-              fullName: '',
-              avatarPath: entry.value,
-            ),
+            entry.key: ChatSenderProfile(fullName: '', avatarPath: entry.value),
         };
       }
       throw MessagingFailure(_friendly(error));
@@ -640,6 +637,19 @@ class MessagingRepository {
           .eq('id', conversationId)
           .maybeSingle();
       return row?['subject'] as String?;
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    }
+  }
+
+  Future<bool> isConversationOpen(String conversationId) async {
+    try {
+      final row = await _client
+          .from('direct_conversations')
+          .select('status')
+          .eq('id', conversationId)
+          .maybeSingle();
+      return row?['status'] == 'open';
     } on PostgrestException catch (error) {
       throw MessagingFailure(_friendly(error));
     }

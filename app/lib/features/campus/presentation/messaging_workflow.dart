@@ -157,6 +157,7 @@ class _CampusMessagingWorkflowState
   bool _loadingContacts = false;
   bool _loadingAiReviews = false;
   bool _sending = false;
+  bool _refreshingMessages = false;
   String? _error;
 
   bool get _isStudent => widget.profile.role == CampusAccountRole.student;
@@ -253,21 +254,60 @@ class _CampusMessagingWorkflowState
   }
 
   Future<void> _refreshMessages() async {
+    if (_refreshingMessages) return;
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
-    await _loadContacts(silent: true);
-    if (_isStaff) await _loadAiReviews();
-    if (_section == _MessageSection.community) {
-      await repository.communityMessages().first.timeout(
-        const Duration(seconds: 12),
-      );
-    } else if (_conversationId != null) {
-      await repository
-          .directMessages(_conversationId!)
-          .first
-          .timeout(const Duration(seconds: 12));
+    _refreshingMessages = true;
+    try {
+      await _loadContacts(silent: true);
+      if (_isStaff) await _loadAiReviews();
+      if (_section == _MessageSection.community) {
+        await repository.communityMessages().first.timeout(
+          const Duration(seconds: 12),
+        );
+      } else if (_conversationId != null) {
+        final conversationId = _conversationId!;
+        final open = await repository.isConversationOpen(conversationId);
+        if (!mounted || _conversationId != conversationId) return;
+        if (!open) {
+          await _closeTypingChannel();
+          if (!mounted || _conversationId != conversationId) return;
+          setState(() {
+            _conversationId = null;
+            _conversationSubject = null;
+            _remoteTypingName = null;
+            _composer.clear();
+          });
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(
+              content: Text(
+                'This topic was resolved. Start a new topic to continue.',
+              ),
+            ),
+          );
+          return;
+        }
+        await repository
+            .directMessages(conversationId)
+            .first
+            .timeout(const Duration(seconds: 12));
+      }
+      if (mounted) setState(() => _avatarRefreshEpoch++);
+    } finally {
+      _refreshingMessages = false;
     }
-    if (mounted) setState(() => _avatarRefreshEpoch++);
+  }
+
+  Future<void> _refreshMessagesFromButton() async {
+    try {
+      await _refreshMessages();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('Could not refresh. Try again.')),
+        );
+      }
+    }
   }
 
   Future<void> _markVisibleRead(
@@ -426,6 +466,7 @@ class _CampusMessagingWorkflowState
               _conversationId != null)
             _ConversationTopicLabel(
               subject: _conversationSubject ?? 'Campus support',
+              onRefresh: () => unawaited(_refreshMessagesFromButton()),
             ),
           Expanded(
             child: CampusEdgeRefresh(
@@ -442,8 +483,10 @@ class _CampusMessagingWorkflowState
                       direct: false,
                     )
                   : _conversationId == null
-                  ? const _ScrollableChatEmpty(
-                      'Choose an account to open the private chat.',
+                  ? _ScrollableChatEmpty(
+                      _contact == null
+                          ? 'Choose an account to open the private chat.'
+                          : 'Start a new topic to continue this chat.',
                     )
                   : _MessageList(
                       key: ValueKey(
@@ -1588,8 +1631,12 @@ class _ChatHeading extends StatelessWidget {
 }
 
 class _ConversationTopicLabel extends StatelessWidget {
-  const _ConversationTopicLabel({required this.subject});
+  const _ConversationTopicLabel({
+    required this.subject,
+    required this.onRefresh,
+  });
   final String subject;
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -1613,6 +1660,12 @@ class _ConversationTopicLabel extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
+          ),
+          IconButton(
+            tooltip: 'Refresh conversation',
+            onPressed: onRefresh,
+            icon: const Icon(Icons.refresh_rounded),
+            visualDensity: VisualDensity.compact,
           ),
         ],
       ),
