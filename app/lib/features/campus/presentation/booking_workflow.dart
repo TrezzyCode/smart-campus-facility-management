@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_time_picker.dart';
 import '../../../core/widgets/inline_date_calendar.dart';
 import '../../../core/widgets/interactive_surface.dart';
+import '../../../core/widgets/pearl_action_button.dart';
 import '../data/campus_service_repository.dart';
 
 class CampusBookingWorkflow extends ConsumerStatefulWidget {
@@ -299,10 +300,10 @@ class _BlockCard extends StatelessWidget {
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+              child: PearlActionButton(
                 onPressed: rooms.isEmpty ? null : onStatus,
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: const Text('Browse rooms'),
+                icon: Icons.arrow_forward_rounded,
+                label: 'Browse rooms',
               ),
             ),
           ],
@@ -380,7 +381,7 @@ class _RoomStatusTile extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelMedium
                     ?.copyWith(color: color, fontWeight: FontWeight.w800),
               ),
-              TextButton(onPressed: onBook, child: const Text('Book')),
+              PearlActionButton(onPressed: onBook, label: 'Book'),
             ],
           ),
         ],
