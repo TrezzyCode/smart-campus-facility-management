@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_time_picker.dart';
+import '../../../core/widgets/inline_date_calendar.dart';
 import '../../../core/widgets/interactive_surface.dart';
 import '../data/campus_service_repository.dart';
 
@@ -408,6 +409,7 @@ class _RoomStatusSheet extends StatefulWidget {
 
 class _RoomStatusSheetState extends State<_RoomStatusSheet> {
   late DateTime _date;
+  bool _calendarOpen = false;
   TimeOfDay _time = const TimeOfDay(hour: 9, minute: 0);
   int _duration = 1;
   bool _loading = true;
@@ -466,70 +468,94 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _pickDate,
-                    icon: const Icon(Icons.calendar_today_outlined),
-                    label: Text(_formatDate(_date)),
+            Expanded(
+              child: ListView(
+                children: [
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Tooltip(
+                          message: _calendarOpen
+                              ? 'Hide calendar'
+                              : 'Choose date',
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                setState(() => _calendarOpen = !_calendarOpen),
+                            icon: const Icon(Icons.calendar_today_outlined),
+                            label: Text(_formatDate(_date)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _pickTime,
+                          icon: const Icon(Icons.schedule_outlined),
+                          label: Text(formatTime12h(_time)),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _pickTime,
-                    icon: const Icon(Icons.schedule_outlined),
-                    label: Text(formatTime12h(_time)),
+                  if (_calendarOpen) ...[
+                    const SizedBox(height: 12),
+                    InlineDateCalendar(
+                      value: _date,
+                      firstDate: DateUtils.dateOnly(DateTime.now()),
+                      lastDate: DateUtils.dateOnly(DateTime.now())
+                          .add(const Duration(days: 30)),
+                      onChanged: (value) {
+                        if (DateUtils.isSameDay(value, _date)) return;
+                        setState(() => _date = value);
+                        _refresh();
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(value: 1, label: Text('1 hour')),
+                      ButtonSegment(value: 2, label: Text('2 hours')),
+                    ],
+                    selected: {_duration},
+                    onSelectionChanged: (value) {
+                      setState(() => _duration = value.first);
+                      _refresh();
+                    },
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 1, label: Text('1 hour')),
-                ButtonSegment(value: 2, label: Text('2 hours')),
-              ],
-              selected: {_duration},
-              onSelectionChanged: (value) {
-                setState(() => _duration = value.first);
-                _refresh();
-              },
-            ),
-            const SizedBox(height: 14),
-            if (_loading)
-              const Expanded(
-                child: Center(child: CircularProgressIndicator.adaptive()),
-              )
-            else if (_error != null)
-              Expanded(
-                child: Center(
-                  child: Text(_error!, textAlign: TextAlign.center),
-                ),
-              )
-            else
-              Expanded(
-                child: ListView.builder(
-                  itemCount: widget.rooms.length,
-                  itemBuilder: (_, index) => _RoomStatusTile(
-                    room: widget.rooms[index],
-                    booked: _booked.contains(widget.rooms[index].id),
-                    onBook: _booked.contains(widget.rooms[index].id)
-                        ? null
-                        : () => _bookRoom(widget.rooms[index]),
-                    selectedWindow:
-                        '${formatTime12h(TimeOfDay.fromDateTime(_start))}–'
-                        '${formatTime12h(TimeOfDay.fromDateTime(_start.add(Duration(hours: _duration))))}',
-                    dayWindows: _dayWindows
-                        .where(
-                          (window) => window.roomId == widget.rooms[index].id,
-                        )
-                        .toList(),
-                  ),
-                ),
+                  const SizedBox(height: 14),
+                  if (_loading)
+                    const SizedBox(
+                      height: 180,
+                      child: Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
+                    )
+                  else if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: Text(_error!, textAlign: TextAlign.center),
+                      ),
+                    )
+                  else
+                    for (final room in widget.rooms)
+                      _RoomStatusTile(
+                        room: room,
+                        booked: _booked.contains(room.id),
+                        onBook: _booked.contains(room.id)
+                            ? null
+                            : () => _bookRoom(room),
+                        selectedWindow:
+                            '${formatTime12h(TimeOfDay.fromDateTime(_start))}–'
+                            '${formatTime12h(TimeOfDay.fromDateTime(_start.add(Duration(hours: _duration))))}',
+                        dayWindows: _dayWindows
+                            .where((window) => window.roomId == room.id)
+                            .toList(),
+                      ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -572,20 +598,6 @@ class _RoomStatusSheetState extends State<_RoomStatusSheet> {
           _error = error.message;
         });
       }
-    }
-  }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final value = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 30)),
-    );
-    if (value != null) {
-      setState(() => _date = value);
-      await _refresh();
     }
   }
 
@@ -646,6 +658,7 @@ class _BookingSheet extends StatefulWidget {
 class _BookingSheetState extends State<_BookingSheet> {
   late CampusRoom _room = widget.initialRoom ?? widget.rooms.first;
   late DateTime _date;
+  bool _calendarOpen = false;
   TimeOfDay _time = const TimeOfDay(hour: 9, minute: 0);
   int _durationHours = 1;
   bool _submitting = false;
@@ -723,10 +736,16 @@ class _BookingSheetState extends State<_BookingSheet> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _submitting ? null : _pickDate,
-                    icon: const Icon(Icons.calendar_today_outlined),
-                    label: Text(_formatDate(_date)),
+                  child: Tooltip(
+                    message: _calendarOpen ? 'Hide calendar' : 'Choose date',
+                    child: OutlinedButton.icon(
+                      onPressed: _submitting
+                          ? null
+                          : () =>
+                                setState(() => _calendarOpen = !_calendarOpen),
+                      icon: const Icon(Icons.calendar_today_outlined),
+                      label: Text(_formatDate(_date)),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -739,6 +758,22 @@ class _BookingSheetState extends State<_BookingSheet> {
                 ),
               ],
             ),
+            if (_calendarOpen) ...[
+              const SizedBox(height: 12),
+              InlineDateCalendar(
+                value: _date,
+                firstDate: DateUtils.dateOnly(DateTime.now()),
+                lastDate: DateUtils.dateOnly(DateTime.now())
+                    .add(const Duration(days: 30)),
+                onChanged: (value) {
+                  if (_submitting) return;
+                  setState(() {
+                    _date = value;
+                    _error = null;
+                  });
+                },
+              ),
+            ],
             const SizedBox(height: 12),
             SegmentedButton<int>(
               segments: const [
@@ -771,19 +806,6 @@ class _BookingSheetState extends State<_BookingSheet> {
         ),
       ),
     );
-  }
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final selected = await showDatePicker(
-      context: context,
-      initialDate: _date.isBefore(DateTime(now.year, now.month, now.day))
-          ? now
-          : _date,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 30)),
-    );
-    if (selected != null) setState(() => _date = selected);
   }
 
   Future<void> _pickTime() async {
