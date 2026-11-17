@@ -107,6 +107,28 @@ class ChatMessage {
   bool get isImage => attachmentType == 'image';
 }
 
+class ChatReaction {
+  const ChatReaction({
+    required this.messageId,
+    required this.userId,
+    required this.emoji,
+  });
+
+  factory ChatReaction.fromJson(
+    Map<String, dynamic> json, {
+    required bool direct,
+  }) => ChatReaction(
+    messageId:
+        json[direct ? 'direct_message_id' : 'community_message_id'] as String,
+    userId: json['user_id'] as String,
+    emoji: json['emoji'] as String,
+  );
+
+  final String messageId;
+  final String userId;
+  final String emoji;
+}
+
 class ChatSenderProfile {
   const ChatSenderProfile({required this.fullName, this.avatarPath});
 
@@ -387,6 +409,29 @@ class MessagingRepository {
             .map((row) => ChatMessage.fromJson(row))
             .toList(growable: false),
       );
+
+  Stream<List<ChatReaction>> reactions({String? conversationId}) {
+    final direct = conversationId != null;
+    final query = _client.from('chat_reactions').stream(primaryKey: ['id']);
+    final filtered = direct
+        ? query.eq('conversation_id', conversationId)
+        : query.eq('scope', 'community');
+    return filtered.map(
+      (rows) => rows
+          .map((row) => ChatReaction.fromJson(row, direct: direct))
+          .toList(growable: false),
+    );
+  }
+
+  Future<void> toggleReaction(
+    String messageId,
+    String emoji, {
+    required bool direct,
+  }) => _rpc('toggle_chat_reaction', {
+    'target_message_id': messageId,
+    'target_direct': direct,
+    'reaction_emoji': emoji,
+  });
 
   Stream<List<AppNotification>> notifications() {
     final userId = currentUserId;

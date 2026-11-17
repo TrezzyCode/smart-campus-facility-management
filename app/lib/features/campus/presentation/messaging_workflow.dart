@@ -481,6 +481,7 @@ class _CampusMessagingWorkflowState
                       canModerate: _isAdmin,
                       onActions: _messageActions,
                       direct: false,
+                      reactions: repository.reactions(),
                     )
                   : _conversationId == null
                   ? _ScrollableChatEmpty(
@@ -499,6 +500,9 @@ class _CampusMessagingWorkflowState
                       canModerate: false,
                       onActions: _messageActions,
                       direct: true,
+                      reactions: repository.reactions(
+                        conversationId: _conversationId!,
+                      ),
                     ),
             ),
           ),
@@ -1683,6 +1687,7 @@ class _MessageList extends StatefulWidget {
     required this.canModerate,
     required this.onActions,
     required this.direct,
+    required this.reactions,
   });
   final Stream<List<ChatMessage>> stream;
   final MessagingRepository repository;
@@ -1691,6 +1696,7 @@ class _MessageList extends StatefulWidget {
   final bool canModerate;
   final void Function(ChatMessage, bool) onActions;
   final bool direct;
+  final Stream<List<ChatReaction>> reactions;
 
   @override
   State<_MessageList> createState() => _MessageListState();
@@ -1765,32 +1771,47 @@ class _MessageListState extends State<_MessageList> {
         );
       }
       unawaited(_loadSenderProfiles(messages));
-      return ListView.separated(
-        reverse: true,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: messages.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, reverseIndex) {
-          final message = messages[messages.length - 1 - reverseIndex];
-          final own = message.senderId == widget.currentUserId;
-          final senderName = message.displaySenderName(_senderProfiles);
-          final avatarUrl = widget.repository.avatarUrl(
-            _senderProfiles[message.senderId]?.avatarPath,
-          );
-          return _MessageBubble(
-            message: message,
-            senderName: senderName,
-            own: own,
-            avatarUrl: avatarUrl == null
-                ? null
-                : '$avatarUrl?v=$_avatarCacheVersion',
-            canManage: own || widget.canModerate,
-            onActions: () => widget.onActions(message, widget.direct),
-            repository: widget.repository,
-            attachmentUrl: message.hasAttachment
-                ? widget.repository.attachmentUrl(message.attachmentPath)
-                : null,
+      return StreamBuilder<List<ChatReaction>>(
+        stream: widget.reactions,
+        builder: (context, reactionsSnapshot) {
+          final reactionsByMessage = <String, List<ChatReaction>>{};
+          for (final reaction
+              in reactionsSnapshot.data ?? const <ChatReaction>[]) {
+            reactionsByMessage
+                .putIfAbsent(reaction.messageId, () => <ChatReaction>[])
+                .add(reaction);
+          }
+          return ListView.separated(
+            reverse: true,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: messages.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (context, reverseIndex) {
+              final message = messages[messages.length - 1 - reverseIndex];
+              final own = message.senderId == widget.currentUserId;
+              final senderName = message.displaySenderName(_senderProfiles);
+              final avatarUrl = widget.repository.avatarUrl(
+                _senderProfiles[message.senderId]?.avatarPath,
+              );
+              return _MessageBubble(
+                message: message,
+                senderName: senderName,
+                own: own,
+                avatarUrl: avatarUrl == null
+                    ? null
+                    : '$avatarUrl?v=$_avatarCacheVersion',
+                canManage: own || widget.canModerate,
+                onActions: () => widget.onActions(message, widget.direct),
+                repository: widget.repository,
+                direct: widget.direct,
+                reactions: reactionsByMessage[message.id] ?? const [],
+                currentUserId: widget.currentUserId,
+                attachmentUrl: message.hasAttachment
+                    ? widget.repository.attachmentUrl(message.attachmentPath)
+                    : null,
+              );
+            },
           );
         },
       );
@@ -1845,6 +1866,9 @@ class _MessageBubble extends StatelessWidget {
     required this.canManage,
     required this.onActions,
     required this.repository,
+    required this.direct,
+    required this.reactions,
+    required this.currentUserId,
     this.attachmentUrl,
   });
 
@@ -1855,6 +1879,9 @@ class _MessageBubble extends StatelessWidget {
   final bool canManage;
   final VoidCallback onActions;
   final MessagingRepository repository;
+  final bool direct;
+  final List<ChatReaction> reactions;
+  final String? currentUserId;
   final Future<String?>? attachmentUrl;
 
   @override
@@ -1939,6 +1966,14 @@ class _MessageBubble extends StatelessWidget {
                           color: colors.onSurfaceVariant,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      _ReactionTray(
+                        messageId: message.id,
+                        direct: direct,
+                        repository: repository,
+                        reactions: reactions,
+                        currentUserId: currentUserId,
+                      ),
                     ],
                   ),
                 ),
@@ -1961,6 +1996,201 @@ class _MessageBubble extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+const _reactionEmoji = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+class _ReactionTray extends StatefulWidget {
+  const _ReactionTray({
+    required this.messageId,
+    required this.direct,
+    required this.repository,
+    required this.reactions,
+    required this.currentUserId,
+  });
+
+  final String messageId;
+  final bool direct;
+  final MessagingRepository repository;
+  final List<ChatReaction> reactions;
+  final String? currentUserId;
+
+  @override
+  State<_ReactionTray> createState() => _ReactionTrayState();
+}
+
+class _ReactionTrayState extends State<_ReactionTray> {
+  final GlobalKey _pickerKey = GlobalKey();
+  bool _open = false;
+  bool _submitting = false;
+  int _highlighted = -1;
+
+  void _highlight(Offset globalPosition) {
+    final box = _pickerKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final x = box.globalToLocal(globalPosition).dx;
+    final index = x < 0 || x >= box.size.width
+        ? -1
+        : (x / (box.size.width / _reactionEmoji.length)).floor();
+    if (index != _highlighted) setState(() => _highlighted = index);
+  }
+
+  Future<void> _choose(String emoji) async {
+    if (_submitting) return;
+    setState(() {
+      _submitting = true;
+      _open = false;
+      _highlighted = -1;
+    });
+    try {
+      await widget.repository.toggleReaction(
+        widget.messageId,
+        emoji,
+        direct: widget.direct,
+      );
+    } on MessagingFailure catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+    final counts = <String, int>{};
+    for (final reaction in widget.reactions) {
+      counts.update(reaction.emoji, (value) => value + 1, ifAbsent: () => 1);
+    }
+    final mine = widget.reactions
+        .where((reaction) => reaction.userId == widget.currentUserId)
+        .map((reaction) => reaction.emoji)
+        .firstOrNull;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedSize(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          child: _open
+              ? GestureDetector(
+                  onLongPressMoveUpdate: (details) =>
+                      _highlight(details.globalPosition),
+                  onLongPressEnd: (_) {
+                    if (_highlighted >= 0) {
+                      _choose(_reactionEmoji[_highlighted]);
+                    } else {
+                      setState(() => _open = false);
+                    }
+                  },
+                  child: Container(
+                    key: _pickerKey,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: colors.outlineVariant),
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final cellWidth =
+                            (constraints.maxWidth - 4) / _reactionEmoji.length;
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < _reactionEmoji.length; i++)
+                              Tooltip(
+                                message: 'React with ${_reactionEmoji[i]}',
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(22),
+                                  onTap: () => _choose(_reactionEmoji[i]),
+                                  child: AnimatedScale(
+                                    scale: _highlighted == i ? 1.2 : 1,
+                                    duration: duration,
+                                    child: SizedBox(
+                                      width: cellWidth.clamp(30.0, 38.0),
+                                      height: 42,
+                                      child: Center(
+                                        child: Text(
+                                          _reactionEmoji[i],
+                                          style: const TextStyle(fontSize: 24),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                )
+              : Wrap(
+                  spacing: 5,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final emoji in _reactionEmoji)
+                      if (counts.containsKey(emoji))
+                        ActionChip(
+                          tooltip: mine == emoji
+                              ? 'Remove $emoji reaction'
+                              : 'React with $emoji',
+                          onPressed: _submitting ? null : () => _choose(emoji),
+                          backgroundColor: mine == emoji
+                              ? colors.primaryContainer
+                              : colors.surfaceContainer,
+                          side: BorderSide(
+                            color: mine == emoji
+                                ? colors.primary
+                                : colors.outlineVariant,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(emoji),
+                              const SizedBox(width: 4),
+                              AnimatedSwitcher(
+                                duration: duration,
+                                child: Text(
+                                  '${counts[emoji]}',
+                                  key: ValueKey(counts[emoji]),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    IconButton(
+                      tooltip: 'Add reaction',
+                      onPressed: _submitting
+                          ? null
+                          : () => setState(() => _open = true),
+                      icon: const Icon(Icons.add_reaction_outlined, size: 19),
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }
