@@ -46,6 +46,9 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
         unawaited(_clearAccountTheme());
       } else if (state.event == AuthChangeEvent.signedIn ||
           state.event == AuthChangeEvent.userUpdated) {
+        if (state.event == AuthChangeEvent.signedIn) {
+          AppTheme.showcaseLayoutEnabled.value = false;
+        }
         if (mounted) setState(() => _appearance = AppAppearance.system);
         unawaited(_restoreAppearance());
       }
@@ -125,6 +128,12 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
               ) ??
               false
         : false;
+    final showcaseLayoutEnabled = userId != null
+        ? preferences.getBool(
+                AppTheme.accountKey(AppTheme.showcaseLayoutKey, userId),
+              ) ??
+              false
+        : false;
 
     // Migrate the old device-wide flag to the currently signed-in account once.
     if (userId != null &&
@@ -144,6 +153,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
     }
     AppTheme.roseGoldUnlocked.value = roseGoldUnlocked;
     AppTheme.cleanUnlocked.value = cleanUnlocked;
+    AppTheme.showcaseLayoutEnabled.value = showcaseLayoutEnabled;
     final stored = preferences.getString(accountAppearanceKey);
     final appearance = AppTheme.resolveAppearance(
       stored,
@@ -185,6 +195,7 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
     _appearanceRestoreGeneration++;
     AppTheme.roseGoldUnlocked.value = false;
     AppTheme.cleanUnlocked.value = false;
+    AppTheme.showcaseLayoutEnabled.value = false;
     if (!mounted) return;
     setState(() => _appearance = AppAppearance.system);
     await _restoreAppearance();

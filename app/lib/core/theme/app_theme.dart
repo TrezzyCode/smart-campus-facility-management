@@ -19,9 +19,11 @@ extension AppAppearanceTheme on AppAppearance {
 abstract final class AppTheme {
   static const roseGoldUnlockKey = 'uniserve.rose_gold_unlocked';
   static const cleanUnlockKey = 'uniserve.clean_unlocked';
+  static const showcaseLayoutKey = 'uniserve.showcase_layout_enabled';
   static const appearanceKey = 'uniserve.appearance';
   static final roseGoldUnlocked = ValueNotifier<bool>(false);
   static final cleanUnlocked = ValueNotifier<bool>(false);
+  static final showcaseLayoutEnabled = ValueNotifier<bool>(false);
   static const Color _seed = Color(0xFF35577D);
 
   static String accountKey(String base, String userId) => '$base.$userId';

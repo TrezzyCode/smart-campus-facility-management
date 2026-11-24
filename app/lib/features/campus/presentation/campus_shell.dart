@@ -30,6 +30,7 @@ import 'booking_workflow.dart';
 import 'maintenance_workflow.dart';
 import 'messaging_workflow.dart';
 import 'schedule_workflow.dart';
+import 'showcase_home.dart';
 
 enum CampusRole { student, staff }
 
@@ -134,6 +135,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
                 appearance: widget.appearance,
                 onAppearanceChanged: widget.onAppearanceChanged,
                 onOpenMessages: openMessages,
+                onOpenServices: () => setState(() => _tab = 1),
                 onOpenAccount: () => setState(() => _tab = 3),
                 onProfileChanged: onProfileChanged,
                 onRefresh: _refreshOverview,
@@ -223,6 +225,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
               appearance: widget.appearance,
               onAppearanceChanged: widget.onAppearanceChanged,
               onOpenMessages: () => setState(() => _tab = 2),
+              onOpenServices: () => setState(() => _tab = 1),
               onOpenAccount: () => setState(() => _tab = 3),
               onProfileChanged: (profile) => setState(() => _profile = profile),
             )
@@ -248,6 +251,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
               appearance: widget.appearance,
               onAppearanceChanged: widget.onAppearanceChanged,
               onOpenMessages: () => setState(() => _tab = 2),
+              onOpenServices: () => setState(() => _tab = 1),
               onOpenAccount: () => setState(() => _tab = 3),
               onProfileChanged: (profile) => setState(() => _profile = profile),
             )
@@ -1019,6 +1023,7 @@ class _RoleHome extends ConsumerWidget {
     required this.appearance,
     required this.onAppearanceChanged,
     required this.onOpenMessages,
+    required this.onOpenServices,
     required this.onOpenAccount,
     required this.onProfileChanged,
     this.onRefresh,
@@ -1028,6 +1033,7 @@ class _RoleHome extends ConsumerWidget {
   final AppAppearance appearance;
   final ValueChanged<AppAppearance> onAppearanceChanged;
   final VoidCallback onOpenMessages;
+  final VoidCallback onOpenServices;
   final VoidCallback onOpenAccount;
   final ValueChanged<CampusProfile> onProfileChanged;
   final Future<void> Function()? onRefresh;
@@ -1067,133 +1073,183 @@ class _RoleHome extends ConsumerWidget {
           onOpenMessages();
         }
       },
-      builder: (counts) => _PageFrame(
-        title: 'Hi, ${profile.fullName.split(' ').first}',
-        subtitle: profile.role == CampusAccountRole.admin
-            ? 'Campus administration'
-            : isStudent
-            ? 'Your campus day'
-            : 'Your campus workday',
-        trailing: IconButton(
-          tooltip: 'Open account',
-          onPressed: onOpenAccount,
-          icon: _AvatarBadge(
-            label: profile.role == CampusAccountRole.admin
-                ? 'AD'
-                : isStudent
-                ? 'ST'
-                : 'SF',
-            imageUrl: avatarUrl,
-          ),
-        ),
-        appearance: appearance,
-        onAppearanceChanged: onAppearanceChanged,
-        onRefresh: onRefresh,
-        children: [
-          _TodaySummaryCard(
-            messageCount: counts.messages,
-            announcementCount: counts.announcements,
-            onOpen: () {
-              if (counts.messages > 0) {
-                onOpenMessages();
-                return;
-              }
-              final action = actions.firstWhere(
-                (item) =>
-                    item.kind ==
-                    (counts.announcements > 0 ? 'announcements' : 'schedule'),
-              );
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => _ServicePage(
-                    action: action,
-                    role: role,
-                    profile: profile,
-                    onProfileChanged: onProfileChanged,
-                  ),
-                ),
-              );
-            },
-          ),
-          const _SectionHeading('Quick actions', trailing: ''),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final quickKinds = isStudent
-                  ? const ['booking', 'attendance', 'maintenance', 'messages']
-                  : const [
-                      'maintenance',
-                      'schedule',
-                      'announcements',
-                      'messages',
-                    ];
-              final width = (constraints.maxWidth - 12) / 2;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: quickKinds.map((kind) {
-                  final action = actions.firstWhere(
-                    (item) => item.kind == kind,
-                  );
-                  return SizedBox(
-                    width: width,
-                    child: _QuickActionCard(
+      builder: (counts) => ValueListenableBuilder<bool>(
+        valueListenable: AppTheme.showcaseLayoutEnabled,
+        builder: (context, showcase, _) {
+          if (showcase) {
+            return ShowcaseHome(
+              name: profile.fullName.split(' ').first,
+              isStudent: isStudent,
+              messageCount: counts.messages,
+              announcementCount: counts.announcements,
+              avatar: _AvatarBadge(
+                label: profile.role == CampusAccountRole.admin
+                    ? 'AD'
+                    : isStudent
+                    ? 'ST'
+                    : 'SF',
+                imageUrl: avatarUrl,
+              ),
+              logo: const _CampusLogo(size: 44),
+              onOpenAccount: onOpenAccount,
+              onOpenServices: onOpenServices,
+              onOpenMessages: onOpenMessages,
+              onRefresh: onRefresh,
+              onAction: (kind) {
+                if (kind == 'messages') {
+                  onOpenMessages();
+                  return;
+                }
+                final action = actions.firstWhere((item) => item.kind == kind);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => _ServicePage(
                       action: action,
-                      unreadCount: kind == 'messages' ? counts.messages : 0,
-                      onTap: () {
-                        if (kind == 'messages') {
-                          onOpenMessages();
-                          return;
-                        }
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => _ServicePage(
-                              action: action,
-                              role: role,
-                              profile: profile,
-                              onProfileChanged: onProfileChanged,
-                            ),
-                          ),
-                        );
-                      },
+                      role: role,
+                      profile: profile,
+                      onProfileChanged: onProfileChanged,
+                    ),
+                  ),
+                );
+              },
+            );
+          }
+          return _PageFrame(
+            title: 'Hi, ${profile.fullName.split(' ').first}',
+            subtitle: profile.role == CampusAccountRole.admin
+                ? 'Campus administration'
+                : isStudent
+                ? 'Your campus day'
+                : 'Your campus workday',
+            trailing: IconButton(
+              tooltip: 'Open account',
+              onPressed: onOpenAccount,
+              icon: _AvatarBadge(
+                label: profile.role == CampusAccountRole.admin
+                    ? 'AD'
+                    : isStudent
+                    ? 'ST'
+                    : 'SF',
+                imageUrl: avatarUrl,
+              ),
+            ),
+            appearance: appearance,
+            onAppearanceChanged: onAppearanceChanged,
+            onRefresh: onRefresh,
+            children: [
+              _TodaySummaryCard(
+                messageCount: counts.messages,
+                announcementCount: counts.announcements,
+                onOpen: () {
+                  if (counts.messages > 0) {
+                    onOpenMessages();
+                    return;
+                  }
+                  final action = actions.firstWhere(
+                    (item) =>
+                        item.kind ==
+                        (counts.announcements > 0
+                            ? 'announcements'
+                            : 'schedule'),
+                  );
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _ServicePage(
+                        action: action,
+                        role: role,
+                        profile: profile,
+                        onProfileChanged: onProfileChanged,
+                      ),
                     ),
                   );
-                }).toList(),
-              );
-            },
-          ),
-          const _SectionHeading('More services', trailing: ''),
-          ...actions
-              .where(
-                (action) =>
-                    !(isStudent
-                            ? const [
-                                'booking',
-                                'attendance',
-                                'maintenance',
-                                'messages',
-                              ]
-                            : const [
-                                'maintenance',
-                                'schedule',
-                                'announcements',
-                                'messages',
-                              ])
-                        .contains(action.kind),
-              )
-              .map(
-                (action) => _ServiceCard(
-                  action: action,
-                  role: role,
-                  profile: profile,
-                  onProfileChanged: onProfileChanged,
-                  onOpenMessages: onOpenMessages,
-                  onOpenAccount: onOpenAccount,
-                  unreadCount: action.kind == 'announcements'
-                      ? counts.announcements
-                      : 0,
-                ),
+                },
               ),
-        ],
+              const _SectionHeading('Quick actions', trailing: ''),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final quickKinds = isStudent
+                      ? const [
+                          'booking',
+                          'attendance',
+                          'maintenance',
+                          'messages',
+                        ]
+                      : const [
+                          'maintenance',
+                          'schedule',
+                          'announcements',
+                          'messages',
+                        ];
+                  final width = (constraints.maxWidth - 12) / 2;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: quickKinds.map((kind) {
+                      final action = actions.firstWhere(
+                        (item) => item.kind == kind,
+                      );
+                      return SizedBox(
+                        width: width,
+                        child: _QuickActionCard(
+                          action: action,
+                          unreadCount: kind == 'messages' ? counts.messages : 0,
+                          onTap: () {
+                            if (kind == 'messages') {
+                              onOpenMessages();
+                              return;
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => _ServicePage(
+                                  action: action,
+                                  role: role,
+                                  profile: profile,
+                                  onProfileChanged: onProfileChanged,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+              const _SectionHeading('More services', trailing: ''),
+              ...actions
+                  .where(
+                    (action) =>
+                        !(isStudent
+                                ? const [
+                                    'booking',
+                                    'attendance',
+                                    'maintenance',
+                                    'messages',
+                                  ]
+                                : const [
+                                    'maintenance',
+                                    'schedule',
+                                    'announcements',
+                                    'messages',
+                                  ])
+                            .contains(action.kind),
+                  )
+                  .map(
+                    (action) => _ServiceCard(
+                      action: action,
+                      role: role,
+                      profile: profile,
+                      onProfileChanged: onProfileChanged,
+                      onOpenMessages: onOpenMessages,
+                      onOpenAccount: onOpenAccount,
+                      unreadCount: action.kind == 'announcements'
+                          ? counts.announcements
+                          : 0,
+                    ),
+                  ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -3584,7 +3640,10 @@ class _CampusLogoState extends State<_CampusLogo> {
       ),
     );
     final normalizedCode = code?.trim().toLowerCase();
-    if (!mounted || (normalizedCode != 'rose' && normalizedCode != 'clean')) {
+    if (!mounted ||
+        (normalizedCode != 'rose' &&
+            normalizedCode != 'clean' &&
+            normalizedCode != 'vista')) {
       return;
     }
     final userId = Supabase.instance.client.auth.currentUser?.id;
@@ -3597,6 +3656,26 @@ class _CampusLogoState extends State<_CampusLogo> {
       return;
     }
     final preferences = await SharedPreferences.getInstance();
+    if (normalizedCode == 'vista') {
+      if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
+        return;
+      }
+      final enabled = !AppTheme.showcaseLayoutEnabled.value;
+      await preferences.setBool(
+        AppTheme.accountKey(AppTheme.showcaseLayoutKey, userId),
+        enabled,
+      );
+      if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
+        return;
+      }
+      AppTheme.showcaseLayoutEnabled.value = enabled;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Showcase Beta ${enabled ? 'enabled' : 'disabled'}.'),
+        ),
+      );
+      return;
+    }
     final clean = normalizedCode == 'clean';
     if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
       return;
@@ -3627,7 +3706,7 @@ class _CampusLogoState extends State<_CampusLogo> {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'UniServe logo. Tap ten times to unlock beta theme.',
+    label: 'UniServe logo. Tap ten times for beta options.',
     child: GestureDetector(
       onTap: _handleTap,
       child: Container(
@@ -3673,7 +3752,7 @@ class _BetaThemeUnlockDialogState extends State<_BetaThemeUnlockDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Beta theme'),
+    title: const Text('Beta access'),
     content: TextField(
       controller: _controller,
       autofocus: true,
