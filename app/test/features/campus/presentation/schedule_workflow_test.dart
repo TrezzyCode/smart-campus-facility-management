@@ -33,18 +33,14 @@ void main() {
         await tester.pump();
 
         expect(find.byType(SingleChildScrollView), findsNothing);
-        final segmentRows = find.byType(SegmentedButton<int>);
-        expect(segmentRows, width == 320 ? findsNWidgets(2) : findsOneWidget);
-        for (final row in tester.widgetList<SegmentedButton<int>>(
-          segmentRows,
-        )) {
-          expect(
-            tester.getSize(find.byWidget(row)).height,
-            greaterThanOrEqualTo(48),
-          );
-        }
         for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
           expect(find.text(day), findsOneWidget);
+        }
+        for (var day = 1; day <= 7; day++) {
+          expect(
+            tester.getSize(find.byKey(Key('schedule_day_$day'))).height,
+            greaterThanOrEqualTo(48),
+          );
         }
         final mondayY = tester.getTopLeft(find.text('Mon')).dy;
         final sundayY = tester.getTopLeft(find.text('Sun')).dy;
@@ -56,7 +52,12 @@ void main() {
 
         await tester.tap(find.text('Sun'));
         await tester.pump();
-        expect(find.text('Sunday'), findsOneWidget);
+        expect(find.byKey(const Key('schedule_day_7')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('schedule_next_week')));
+        await tester.pump();
+        expect(find.text('Mon'), findsOneWidget);
+        expect(find.text('Sun'), findsOneWidget);
 
         await tester.tap(find.byType(FilterChip));
         await tester.pump();
@@ -98,6 +99,48 @@ void main() {
     expect(find.text('Math'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'week navigation changes the selected date without losing class access',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            campusServiceRepositoryProvider.overrideWithValue(
+              _ScheduleRepository(),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(body: CampusScheduleWorkflow(isStaff: false)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final today = DateUtils.dateOnly(DateTime.now());
+      final nextWeek = DateTime(today.year, today.month, today.day + 7);
+      final localizations = MaterialLocalizations.of(
+        tester.element(find.byType(CampusScheduleWorkflow)),
+      );
+      await tester.tap(find.byKey(const Key('schedule_next_week')));
+      await tester.pump();
+      expect(
+        find.text(localizations.formatMediumDate(nextWeek)),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byType(FilterChip));
+      await tester.pump();
+      expect(find.text('Math'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('schedule_month_picker')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 class _ScheduleRepository extends CampusServiceRepository {

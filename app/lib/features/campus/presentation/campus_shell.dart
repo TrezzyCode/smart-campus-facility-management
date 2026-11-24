@@ -2264,7 +2264,8 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
             child: ListView(
               padding: EdgeInsets.all(constraints.maxWidth > 700 ? 28 : 18),
               children: [
-                if (widget.action.kind != 'booking') ...[
+                if (widget.action.kind != 'booking' &&
+                    widget.action.kind != 'schedule') ...[
                   _GradientPanel(
                     eyebrow: isStudent ? 'STUDENT SERVICE' : 'STAFF WORKSPACE',
                     title: _pageTitle,
@@ -2318,8 +2319,8 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
           : 'Assign issues to the right team and keep students informed.',
     'schedule' =>
       isStudent
-          ? 'Classes, bookings, and campus notices in one timeline.'
-          : 'Create schedules and send an update to the campus community.',
+          ? 'Your weekly classes and their campus locations.'
+          : 'Create and manage weekly classes.',
     'announcements' =>
       isStudent
           ? 'Read important messages published by campus staff.'

@@ -30,7 +30,8 @@ class _CampusScheduleWorkflowState
     'Sunday',
   ];
 
-  int? _weekday = DateTime.now().weekday;
+  late DateTime _selectedDate;
+  int? _weekday;
   bool _loading = true;
   String? _error;
   List<CampusSchedule> _schedules = const [];
@@ -40,11 +41,20 @@ class _CampusScheduleWorkflowState
   @override
   void initState() {
     super.initState();
+    _selectedDate = DateUtils.dateOnly(DateTime.now());
+    _weekday = _selectedDate.weekday;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final localizations = MaterialLocalizations.of(context);
+    final weekStart = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day - _selectedDate.weekday + DateTime.monday,
+    );
     final selected = _weekday == null
         ? _schedules
         : _schedules.where((item) => item.weekday == _weekday).toList();
@@ -54,66 +64,96 @@ class _CampusScheduleWorkflowState
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Weekly schedule',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.isStaff
+                        ? 'Weekly classes'
+                        : 'Your week, at a glance',
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: AppPrimitives.space1),
+                  Text(
+                    'Classes repeat each week',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
               ),
             ),
             if (widget.isStaff)
-              FilledButton.icon(
+              IconButton.filledTonal(
+                tooltip: 'Add class',
                 onPressed: _loading ? null : _addClass,
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Add class'),
               ),
           ],
-        ),
-        const SizedBox(height: AppPrimitives.space3),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-            final fittingDays = (constraints.maxWidth / (48 * textScale))
-                .floor()
-                .clamp(1, 7);
-            final daysPerRow = fittingDays == 7
-                ? 7
-                : fittingDays >= 4
-                ? 4
-                : fittingDays;
-            if (daysPerRow == 7) return _daySegments([1, 2, 3, 4, 5, 6, 7]);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var start = 1; start <= 7; start += daysPerRow) ...[
-                  if (start > 1) const SizedBox(height: AppPrimitives.space2),
-                  _daySegments([
-                    for (
-                      var day = start;
-                      day <= 7 && day < start + daysPerRow;
-                      day++
-                    )
-                      day,
-                  ]),
-                ],
-              ],
-            );
-          },
         ),
         const SizedBox(height: AppPrimitives.space5),
         Row(
           children: [
             Expanded(
-              child: Text(
-                _weekday == null ? 'All days' : _days[_weekday! - 1],
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
+              child: TextButton.icon(
+                key: const Key('schedule_month_picker'),
+                onPressed: _pickDate,
+                style: TextButton.styleFrom(
+                  alignment: Alignment.centerLeft,
+                  padding: EdgeInsets.zero,
+                ),
+                icon: const Icon(Icons.calendar_month_outlined, size: 20),
+                label: Text(
+                  localizations.formatMonthYear(_selectedDate),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            IconButton(
+              key: const Key('schedule_previous_week'),
+              tooltip: 'Previous week',
+              onPressed: () => _changeWeek(-1),
+              icon: const Icon(Icons.chevron_left_rounded),
+            ),
+            IconButton(
+              key: const Key('schedule_next_week'),
+              tooltip: 'Next week',
+              onPressed: () => _changeWeek(1),
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppPrimitives.space2),
+        _weekStrip(weekStart),
+        const SizedBox(height: AppPrimitives.space5),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _weekday == null
+                        ? 'All days'
+                        : localizations.formatMediumDate(_selectedDate),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  if (_weekday == null)
+                    Text(
+                      'Weekly classes by day',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                ],
               ),
             ),
             FilterChip(
               label: const Text('All days'),
               selected: _weekday == null,
               onSelected: (selected) => setState(
-                () => _weekday = selected ? null : DateTime.now().weekday,
+                () => _weekday = selected ? null : _selectedDate.weekday,
               ),
             ),
           ],
@@ -135,7 +175,7 @@ class _CampusScheduleWorkflowState
             icon: Icons.wb_sunny_outlined,
             message: _weekday == null
                 ? 'No classes scheduled this week.'
-                : 'No Class!! Enjoy your day',
+                : 'No classes on this day.',
           )
         else if (_weekday != null)
           ..._scheduleCards(selected)
@@ -160,38 +200,141 @@ class _CampusScheduleWorkflowState
     );
   }
 
-  Widget _daySegments(List<int> days) => SegmentedButton<int>(
-    showSelectedIcon: false,
-    emptySelectionAllowed: true,
-    style: const ButtonStyle(
-      padding: WidgetStatePropertyAll(EdgeInsets.zero),
-      minimumSize: WidgetStatePropertyAll(Size(48, 48)),
-    ),
-    segments: [
-      for (final day in days)
-        ButtonSegment(value: day, label: Text(_days[day - 1].substring(0, 3))),
-    ],
-    selected: _weekday != null && days.contains(_weekday) ? {_weekday!} : {},
-    onSelectionChanged: (value) {
-      if (value.isNotEmpty) setState(() => _weekday = value.first);
+  Widget _weekStrip(DateTime weekStart) => LayoutBuilder(
+    builder: (context, constraints) {
+      final textScale = MediaQuery.textScalerOf(context).scale(13) / 13;
+      final columns = (constraints.maxWidth / (48 * textScale)).floor().clamp(
+        1,
+        7,
+      );
+      final daysPerRow = columns >= 7
+          ? 7
+          : columns >= 4
+          ? 4
+          : columns;
+      final dayWidth = constraints.maxWidth / daysPerRow;
+      return Wrap(
+        spacing: 0,
+        runSpacing: AppPrimitives.space2,
+        children: [
+          for (var index = 0; index < 7; index++)
+            SizedBox(
+              width: dayWidth,
+              child: _dayCell(
+                DateTime(
+                  weekStart.year,
+                  weekStart.month,
+                  weekStart.day + index,
+                ),
+              ),
+            ),
+        ],
+      );
     },
   );
 
-  List<Widget> _scheduleCards(List<CampusSchedule> schedules) => [
-    for (var index = 0; index < schedules.length; index++) ...[
-      _ScheduleCard(
-        schedule: schedules[index],
-        onEdit: schedules[index].canManage
-            ? () => _editClass(schedules[index])
-            : null,
-        onDelete: schedules[index].canManage
-            ? () => _deleteClass(schedules[index])
-            : null,
+  Widget _dayCell(DateTime date) {
+    final colors = Theme.of(context).colorScheme;
+    final selected = _weekday == date.weekday;
+    final today = DateUtils.isSameDay(date, DateTime.now());
+    return Semantics(
+      label: MaterialLocalizations.of(context).formatMediumDate(date),
+      selected: selected,
+      button: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Material(
+          color: selected ? colors.primaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppPrimitives.radiusMedium),
+          child: InkWell(
+            key: Key('schedule_day_${date.weekday}'),
+            borderRadius: BorderRadius.circular(AppPrimitives.radiusMedium),
+            onTap: () => setState(() {
+              _selectedDate = date;
+              _weekday = date.weekday;
+            }),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    _days[date.weekday - 1].substring(0, 3),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: selected
+                          ? colors.onPrimaryContainer
+                          : colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${date.day}',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: selected
+                          ? colors.onPrimaryContainer
+                          : colors.onSurface,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Container(
+                    width: 4,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: today ? colors.primary : Colors.transparent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      if (index != schedules.length - 1)
-        const SizedBox(height: AppPrimitives.space3),
-    ],
-  ];
+    );
+  }
+
+  void _changeWeek(int direction) => setState(() {
+    _selectedDate = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day + direction * 7,
+    );
+  });
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedDate = picked;
+      if (_weekday != null) _weekday = picked.weekday;
+    });
+  }
+
+  List<Widget> _scheduleCards(List<CampusSchedule> schedules) {
+    final sorted = [...schedules]
+      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    return [
+      for (var index = 0; index < sorted.length; index++) ...[
+        _ScheduleCard(
+          schedule: sorted[index],
+          onEdit: sorted[index].canManage
+              ? () => _editClass(sorted[index])
+              : null,
+          onDelete: sorted[index].canManage
+              ? () => _deleteClass(sorted[index])
+              : null,
+        ),
+        if (index != sorted.length - 1)
+          const SizedBox(height: AppPrimitives.space3),
+      ],
+    ];
+  }
 
   Future<void> _load() async {
     final repository = ref.read(campusServiceRepositoryProvider);
@@ -239,7 +382,7 @@ class _CampusScheduleWorkflowState
       builder: (_) => _CreateScheduleSheet(
         rooms: _rooms,
         students: _students,
-        initialWeekday: _weekday ?? DateTime.now().weekday,
+        initialWeekday: _weekday ?? _selectedDate.weekday,
         repository: ref.read(campusServiceRepositoryProvider)!,
       ),
     );
@@ -324,19 +467,19 @@ class _ScheduleCard extends StatelessWidget {
       semanticLabel:
           '${schedule.title}, ${schedule.timeLabel}, ${schedule.locationLabel}',
       child: Padding(
-        padding: const EdgeInsets.all(AppPrimitives.space4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppPrimitives.space4,
+          vertical: AppPrimitives.space3,
+        ),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 3,
+              height: 76,
               decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(AppPrimitives.radiusMedium),
-              ),
-              child: Icon(
-                Icons.menu_book_outlined,
-                color: colors.onPrimaryContainer,
+                color: colors.primary,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
             const SizedBox(width: AppPrimitives.space3),
@@ -345,27 +488,43 @@ class _ScheduleCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    schedule.timeLabel,
-                    style: TextStyle(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: AppPrimitives.space1),
-                  Text(
                     schedule.title,
-                    style: Theme.of(context).textTheme.titleMedium
+                    style: Theme.of(context).textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: AppPrimitives.space1),
                   Text(
-                    schedule.locationLabel,
-                    style: TextStyle(color: colors.onSurfaceVariant),
+                    schedule.timeLabel,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: AppPrimitives.space1),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 14,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: AppPrimitives.space1),
+                      Expanded(
+                        child: Text(
+                          schedule.locationLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppPrimitives.space1),
                   Text(
                     'Teacher · ${schedule.teacherName}',
-                    style: TextStyle(color: colors.onSurfaceVariant),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -410,23 +569,31 @@ class _ScheduleMessage extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(AppPrimitives.space6),
-      child: Column(
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(AppPrimitives.space4),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppPrimitives.radiusMedium),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
         children: [
-          Icon(icon, size: 38, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: AppPrimitives.space2),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w700),
+          Icon(icon, size: 24, color: colors.primary),
+          const SizedBox(width: AppPrimitives.space3),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colors.onSurfaceVariant),
+            ),
           ),
           ?action,
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _CreateScheduleSheet extends StatefulWidget {
