@@ -1703,9 +1703,11 @@ class _MessageList extends StatefulWidget {
 }
 
 class _MessageListState extends State<_MessageList> {
+  final ScrollController _scrollController = ScrollController();
   final Map<String, ChatSenderProfile> _senderProfiles = {};
   final Set<String> _requestedSenderIds = {};
   List<ChatMessage> _latestMessages = const [];
+  String? _lastMessageId;
   Timer? _profileRefreshTimer;
   bool _loadingProfiles = false;
   final int _avatarCacheVersion = DateTime.now().millisecondsSinceEpoch;
@@ -1723,7 +1725,39 @@ class _MessageListState extends State<_MessageList> {
   @override
   void dispose() {
     _profileRefreshTimer?.cancel();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _followLatestMessage(List<ChatMessage> messages) {
+    if (messages.isEmpty) return;
+    final newest = messages.last;
+    if (_lastMessageId == newest.id) return;
+    final initialLoad = _lastMessageId == null;
+    _lastMessageId = newest.id;
+    final nearBottom =
+        !_scrollController.hasClients ||
+        _scrollController.position.maxScrollExtent -
+                _scrollController.position.pixels <
+            120;
+    if (!initialLoad &&
+        !nearBottom &&
+        newest.senderId != widget.currentUserId) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final bottom = _scrollController.position.maxScrollExtent;
+      if (initialLoad || MediaQuery.disableAnimationsOf(context)) {
+        _scrollController.jumpTo(bottom);
+      } else {
+        _scrollController.animateTo(
+          bottom,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
   }
 
   Future<void> _loadSenderProfiles(
@@ -1771,6 +1805,7 @@ class _MessageListState extends State<_MessageList> {
         );
       }
       unawaited(_loadSenderProfiles(messages));
+      _followLatestMessage(messages);
       return StreamBuilder<List<ChatReaction>>(
         stream: widget.reactions,
         builder: (context, reactionsSnapshot) {
@@ -1782,13 +1817,13 @@ class _MessageListState extends State<_MessageList> {
                 .add(reaction);
           }
           return ListView.separated(
-            reverse: true,
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: messages.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, reverseIndex) {
-              final message = messages[messages.length - 1 - reverseIndex];
+            itemBuilder: (context, index) {
+              final message = messages[index];
               final own = message.senderId == widget.currentUserId;
               final senderName = message.displaySenderName(_senderProfiles);
               final avatarUrl = widget.repository.avatarUrl(
