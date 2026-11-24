@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/glass_action_sheet.dart';
 import '../../../core/widgets/edge_refresh.dart';
 import '../../../core/widgets/spring_pressable.dart';
@@ -1757,7 +1758,7 @@ class _MessageListState extends State<_MessageList> {
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         return const _ScrollableChatEmpty(
-          'Messages are unavailable. Confirm Migration 9 is installed.',
+          'Could not load messages. Pull to refresh and try again.',
         );
       }
       if (!snapshot.hasData) {
@@ -1967,12 +1968,11 @@ class _MessageBubble extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      _ReactionTray(
-                        messageId: message.id,
-                        direct: direct,
-                        repository: repository,
+                      ChatReactionTray(
                         reactions: reactions,
                         currentUserId: currentUserId,
+                        onReactionSelected: (emoji) => repository
+                            .toggleReaction(message.id, emoji, direct: direct),
                       ),
                     ],
                   ),
@@ -2002,39 +2002,46 @@ class _MessageBubble extends StatelessWidget {
 
 const _reactionEmoji = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
-class _ReactionTray extends StatefulWidget {
-  const _ReactionTray({
-    required this.messageId,
-    required this.direct,
-    required this.repository,
+class ChatReactionTray extends StatefulWidget {
+  const ChatReactionTray({
+    super.key,
     required this.reactions,
     required this.currentUserId,
+    required this.onReactionSelected,
   });
 
-  final String messageId;
-  final bool direct;
-  final MessagingRepository repository;
   final List<ChatReaction> reactions;
   final String? currentUserId;
+  final Future<void> Function(String emoji) onReactionSelected;
 
   @override
-  State<_ReactionTray> createState() => _ReactionTrayState();
+  State<ChatReactionTray> createState() => _ChatReactionTrayState();
 }
 
-class _ReactionTrayState extends State<_ReactionTray> {
+class _ChatReactionTrayState extends State<ChatReactionTray> {
   final GlobalKey _pickerKey = GlobalKey();
   bool _open = false;
   bool _submitting = false;
+  bool _dragging = false;
   int _highlighted = -1;
 
   void _highlight(Offset globalPosition) {
     final box = _pickerKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    final x = box.globalToLocal(globalPosition).dx;
-    final index = x < 0 || x >= box.size.width
+    final position = box.globalToLocal(globalPosition);
+    const cell = AppComponentTokens.minimumTouchTarget;
+    final columns = box.size.width >= _reactionEmoji.length * cell + 6
+        ? _reactionEmoji.length
+        : 3;
+    final x = position.dx - 3;
+    final y = position.dy - 4;
+    final column = x < 0 ? -1 : (x / cell).floor();
+    final row = y < 0 ? -1 : (y / cell).floor();
+    final index = column < 0 || column >= columns || row < 0
         ? -1
-        : (x / (box.size.width / _reactionEmoji.length)).floor();
-    if (index != _highlighted) setState(() => _highlighted = index);
+        : row * columns + column;
+    final selected = index < _reactionEmoji.length ? index : -1;
+    if (selected != _highlighted) setState(() => _highlighted = selected);
   }
 
   Future<void> _choose(String emoji) async {
@@ -2045,11 +2052,7 @@ class _ReactionTrayState extends State<_ReactionTray> {
       _highlighted = -1;
     });
     try {
-      await widget.repository.toggleReaction(
-        widget.messageId,
-        emoji,
-        direct: widget.direct,
-      );
+      await widget.onReactionSelected(emoji);
     } on MessagingFailure catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -2082,16 +2085,22 @@ class _ReactionTrayState extends State<_ReactionTray> {
           duration: duration,
           curve: Curves.easeOutCubic,
           child: _open
-              ? GestureDetector(
-                  onLongPressMoveUpdate: (details) =>
-                      _highlight(details.globalPosition),
-                  onLongPressEnd: (_) {
+              ? Listener(
+                  onPointerDown: (_) => _dragging = false,
+                  onPointerMove: (event) {
+                    _dragging = true;
+                    _highlight(event.position);
+                  },
+                  onPointerUp: (_) {
+                    if (!_dragging) return;
+                    _dragging = false;
                     if (_highlighted >= 0) {
                       _choose(_reactionEmoji[_highlighted]);
                     } else {
                       setState(() => _open = false);
                     }
                   },
+                  onPointerCancel: (_) => _dragging = false,
                   child: Container(
                     key: _pickerKey,
                     padding: const EdgeInsets.symmetric(
@@ -2105,34 +2114,42 @@ class _ReactionTrayState extends State<_ReactionTray> {
                     ),
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        final cellWidth =
-                            (constraints.maxWidth - 4) / _reactionEmoji.length;
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (var i = 0; i < _reactionEmoji.length; i++)
-                              Tooltip(
-                                message: 'React with ${_reactionEmoji[i]}',
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(22),
-                                  onTap: () => _choose(_reactionEmoji[i]),
-                                  child: AnimatedScale(
-                                    scale: _highlighted == i ? 1.2 : 1,
-                                    duration: duration,
-                                    child: SizedBox(
-                                      width: cellWidth.clamp(30.0, 38.0),
-                                      height: 42,
-                                      child: Center(
-                                        child: Text(
-                                          _reactionEmoji[i],
-                                          style: const TextStyle(fontSize: 24),
+                        const cell = AppComponentTokens.minimumTouchTarget;
+                        final columns =
+                            constraints.maxWidth >=
+                                _reactionEmoji.length * cell + 6
+                            ? _reactionEmoji.length
+                            : 3;
+                        return SizedBox(
+                          width: columns * cell,
+                          child: Wrap(
+                            children: [
+                              for (var i = 0; i < _reactionEmoji.length; i++)
+                                Tooltip(
+                                  message: 'React with ${_reactionEmoji[i]}',
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(22),
+                                    onTap: () => _choose(_reactionEmoji[i]),
+                                    child: AnimatedScale(
+                                      scale: _highlighted == i ? 1.2 : 1,
+                                      duration: duration,
+                                      child: SizedBox(
+                                        width: cell,
+                                        height: cell,
+                                        child: Center(
+                                          child: Text(
+                                            _reactionEmoji[i],
+                                            style: const TextStyle(
+                                              fontSize: 24,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         );
                       },
                     ),
@@ -2145,34 +2162,42 @@ class _ReactionTrayState extends State<_ReactionTray> {
                   children: [
                     for (final emoji in _reactionEmoji)
                       if (counts.containsKey(emoji))
-                        ActionChip(
-                          tooltip: mine == emoji
-                              ? 'Remove $emoji reaction'
-                              : 'React with $emoji',
-                          onPressed: _submitting ? null : () => _choose(emoji),
-                          backgroundColor: mine == emoji
-                              ? colors.primaryContainer
-                              : colors.surfaceContainer,
-                          side: BorderSide(
-                            color: mine == emoji
-                                ? colors.primary
-                                : colors.outlineVariant,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: AppComponentTokens.minimumTouchTarget,
                           ),
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          label: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(emoji),
-                              const SizedBox(width: 4),
-                              AnimatedSwitcher(
-                                duration: duration,
-                                child: Text(
-                                  '${counts[emoji]}',
-                                  key: ValueKey(counts[emoji]),
+                          child: ActionChip(
+                            tooltip: mine == emoji
+                                ? 'Remove $emoji reaction'
+                                : 'React with $emoji',
+                            onPressed: _submitting
+                                ? null
+                                : () => _choose(emoji),
+                            materialTapTargetSize: MaterialTapTargetSize.padded,
+                            backgroundColor: mine == emoji
+                                ? colors.primaryContainer
+                                : colors.surfaceContainer,
+                            side: BorderSide(
+                              color: mine == emoji
+                                  ? colors.primary
+                                  : colors.outlineVariant,
+                            ),
+                            visualDensity: VisualDensity.standard,
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            label: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(emoji),
+                                const SizedBox(width: 4),
+                                AnimatedSwitcher(
+                                  duration: duration,
+                                  child: Text(
+                                    '${counts[emoji]}',
+                                    key: ValueKey(counts[emoji]),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                     IconButton(
@@ -2182,10 +2207,9 @@ class _ReactionTrayState extends State<_ReactionTray> {
                           : () => setState(() => _open = true),
                       icon: const Icon(Icons.add_reaction_outlined, size: 19),
                       constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
+                        minWidth: AppComponentTokens.minimumTouchTarget,
+                        minHeight: AppComponentTokens.minimumTouchTarget,
                       ),
-                      visualDensity: VisualDensity.compact,
                     ),
                   ],
                 ),

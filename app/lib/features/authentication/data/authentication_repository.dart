@@ -231,7 +231,7 @@ class AuthenticationRepository {
       return await _loadProfile(user.id);
     } on StorageException {
       throw const CampusAuthFailure(
-        'The avatar could not be uploaded. Confirm Migration 3 is installed.',
+        'Could not upload your profile photo. Please try again or contact support.',
       );
     } on PostgrestException {
       throw const CampusAuthFailure(
