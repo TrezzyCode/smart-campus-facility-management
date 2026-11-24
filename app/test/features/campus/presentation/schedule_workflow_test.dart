@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uniserve_app/core/theme/app_theme.dart';
+import 'package:uniserve_app/core/widgets/inline_date_calendar.dart';
 import 'package:uniserve_app/features/campus/data/campus_service_repository.dart';
 import 'package:uniserve_app/features/campus/presentation/schedule_workflow.dart';
 
@@ -19,12 +20,12 @@ void main() {
         });
 
         await tester.pumpWidget(
-          const ProviderScope(
+          ProviderScope(
             child: MaterialApp(
               home: Scaffold(
-                body: Padding(
-                  padding: EdgeInsets.all(18),
-                  child: CampusScheduleWorkflow(isStaff: false),
+                body: ListView(
+                  padding: const EdgeInsets.all(18),
+                  children: const [CampusScheduleWorkflow(isStaff: false)],
                 ),
               ),
             ),
@@ -65,6 +66,10 @@ void main() {
           tester.widget<FilterChip>(find.byType(FilterChip)).selected,
           isTrue,
         );
+
+        await tester.tap(find.byKey(const Key('schedule_month_picker')));
+        await tester.pumpAndSettle();
+        expect(find.byType(InlineDateCalendar), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -112,7 +117,11 @@ void main() {
           ],
           child: MaterialApp(
             theme: AppTheme.light,
-            home: const Scaffold(body: CampusScheduleWorkflow(isStaff: false)),
+            home: Scaffold(
+              body: ListView(
+                children: const [CampusScheduleWorkflow(isStaff: false)],
+              ),
+            ),
           ),
         ),
       );
@@ -135,9 +144,29 @@ void main() {
       expect(find.text('Math'), findsOneWidget);
       expect(find.text('History'), findsOneWidget);
 
+      await tester.tap(find.byType(FilterChip));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('schedule_month_picker')));
       await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsOneWidget);
+      expect(find.byType(InlineDateCalendar), findsOneWidget);
+
+      final selectedDay = nextWeek.day == 1 ? 2 : 1;
+      final selectedDate = DateTime(nextWeek.year, nextWeek.month, selectedDay);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(InlineDateCalendar),
+          matching: find.text('$selectedDay'),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.text(localizations.formatMediumDate(selectedDate)),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('schedule_month_picker')));
+      await tester.pump();
+      expect(find.byType(InlineDateCalendar), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

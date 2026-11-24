@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/adaptive_time_picker.dart';
 import '../../../core/widgets/glass_action_sheet.dart';
+import '../../../core/widgets/inline_date_calendar.dart';
 import '../../../core/widgets/interactive_surface.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../data/campus_service_repository.dart';
@@ -32,6 +33,7 @@ class _CampusScheduleWorkflowState
 
   late DateTime _selectedDate;
   int? _weekday;
+  bool _calendarOpen = false;
   bool _loading = true;
   String? _error;
   List<CampusSchedule> _schedules = const [];
@@ -95,18 +97,18 @@ class _CampusScheduleWorkflowState
         Row(
           children: [
             Expanded(
-              child: TextButton.icon(
-                key: const Key('schedule_month_picker'),
-                onPressed: _pickDate,
-                style: TextButton.styleFrom(
-                  alignment: Alignment.centerLeft,
-                  padding: EdgeInsets.zero,
-                ),
-                icon: const Icon(Icons.calendar_month_outlined, size: 20),
-                label: Text(
-                  localizations.formatMonthYear(_selectedDate),
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+              child: Tooltip(
+                message: _calendarOpen ? 'Hide calendar' : 'Choose date',
+                child: OutlinedButton.icon(
+                  key: const Key('schedule_month_picker'),
+                  onPressed: () =>
+                      setState(() => _calendarOpen = !_calendarOpen),
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  label: Text(
+                    localizations.formatMonthYear(_selectedDate),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ),
@@ -124,6 +126,18 @@ class _CampusScheduleWorkflowState
             ),
           ],
         ),
+        if (_calendarOpen) ...[
+          const SizedBox(height: AppPrimitives.space3),
+          InlineDateCalendar(
+            value: _selectedDate,
+            firstDate: DateTime(2020),
+            lastDate: DateTime(2100),
+            onChanged: (date) => setState(() {
+              _selectedDate = date;
+              if (_weekday != null) _weekday = date.weekday;
+            }),
+          ),
+        ],
         const SizedBox(height: AppPrimitives.space2),
         _weekStrip(weekStart),
         const SizedBox(height: AppPrimitives.space5),
@@ -301,20 +315,6 @@ class _CampusScheduleWorkflowState
       _selectedDate.day + direction * 7,
     );
   });
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _selectedDate = picked;
-      if (_weekday != null) _weekday = picked.weekday;
-    });
-  }
 
   List<Widget> _scheduleCards(List<CampusSchedule> schedules) {
     final sorted = [...schedules]
