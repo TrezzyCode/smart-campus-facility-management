@@ -107,6 +107,15 @@ class ChatMessage {
   bool get isImage => attachmentType == 'image';
 }
 
+List<ChatMessage> chatMessagesOldestFirst(Iterable<ChatMessage> messages) {
+  final sorted = messages.toList(growable: false);
+  sorted.sort((a, b) {
+    final byTime = a.createdAt.compareTo(b.createdAt);
+    return byTime != 0 ? byTime : a.id.compareTo(b.id);
+  });
+  return sorted;
+}
+
 class ChatReaction {
   const ChatReaction({
     required this.messageId,
@@ -392,22 +401,22 @@ class MessagingRepository {
   Stream<List<ChatMessage>> communityMessages() => _client
       .from('community_messages')
       .stream(primaryKey: ['id'])
-      .order('created_at')
+      .order('created_at', ascending: true)
       .map(
-        (rows) => rows
-            .map((row) => ChatMessage.fromJson(row))
-            .toList(growable: false),
+        (rows) => chatMessagesOldestFirst(
+          rows.map((row) => ChatMessage.fromJson(row)),
+        ),
       );
 
   Stream<List<ChatMessage>> directMessages(String conversationId) => _client
       .from('direct_messages')
       .stream(primaryKey: ['id'])
       .eq('conversation_id', conversationId)
-      .order('created_at')
+      .order('created_at', ascending: true)
       .map(
-        (rows) => rows
-            .map((row) => ChatMessage.fromJson(row))
-            .toList(growable: false),
+        (rows) => chatMessagesOldestFirst(
+          rows.map((row) => ChatMessage.fromJson(row)),
+        ),
       );
 
   Stream<List<ChatReaction>> reactions({String? conversationId}) {
