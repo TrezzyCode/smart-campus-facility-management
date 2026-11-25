@@ -40,7 +40,7 @@ class ShowcaseHome extends StatelessWidget {
         ? const [
             _HomeAction(
               'booking',
-              'Book a\nspace',
+              'Book a space',
               Icons.account_balance_outlined,
             ),
             _HomeAction(
@@ -50,7 +50,7 @@ class ShowcaseHome extends StatelessWidget {
             ),
             _HomeAction(
               'maintenance',
-              'Report an\nissue',
+              'Report an issue',
               Icons.handyman_outlined,
             ),
             _HomeAction(
@@ -150,26 +150,13 @@ class ShowcaseHome extends StatelessWidget {
                               ),
                               const SizedBox(height: 18),
                               SizedBox(
-                                height: 145,
-                                child: Stack(
+                                height: viewport.maxWidth < 360 ? 145 : 124,
+                                child: Row(
                                   children: [
-                                    Positioned(
-                                      right: -16,
-                                      bottom: -3,
-                                      width: 208,
-                                      height: 132,
-                                      child: IgnorePointer(
-                                        child: _ThemedArtwork(
-                                          asset: 'assets/showcase_campus.png',
-                                          color: colors.primary,
-                                        ),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      left: 0,
-                                      right: 95,
-                                      top: 9,
+                                    Expanded(
                                       child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
@@ -185,14 +172,14 @@ class ShowcaseHome extends StatelessWidget {
                                                   letterSpacing: -.8,
                                                 ),
                                           ),
-                                          const SizedBox(height: 6),
+                                          const SizedBox(height: 8),
                                           Text(
                                             isStudent
                                                 ? 'Your campus day'
                                                 : 'Your campus workday',
                                             style: Theme.of(context)
                                                 .textTheme
-                                                .bodyLarge
+                                                .bodyMedium
                                                 ?.copyWith(
                                                   color:
                                                       colors.onSurfaceVariant,
@@ -201,9 +188,24 @@ class ShowcaseHome extends StatelessWidget {
                                         ],
                                       ),
                                     ),
+                                    SizedBox(
+                                      width: viewport.maxWidth < 360
+                                          ? 138
+                                          : 178,
+                                      height: viewport.maxWidth < 360
+                                          ? 145
+                                          : 124,
+                                      child: IgnorePointer(
+                                        child: _ThemedArtwork(
+                                          asset: 'assets/showcase_campus.png',
+                                          color: colors.primary,
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
+                              const SizedBox(height: 12),
                               _HeroCard(
                                 messageCount: messageCount,
                                 announcementCount: announcementCount,
@@ -215,7 +217,7 @@ class ShowcaseHome extends StatelessWidget {
                                             : 'schedule',
                                       ),
                               ),
-                              const SizedBox(height: 20),
+                              const SizedBox(height: 16),
                               _SectionTitle(
                                 title: 'Quick actions',
                                 icon: Icons.grid_view_rounded,
@@ -227,7 +229,7 @@ class ShowcaseHome extends StatelessWidget {
                               const SizedBox(height: 10),
                               LayoutBuilder(
                                 builder: (context, bounds) {
-                                  final columns = bounds.maxWidth >= 340
+                                  final columns = bounds.maxWidth >= 600
                                       ? 4
                                       : 2;
                                   const gap = 10.0;
@@ -250,7 +252,7 @@ class ShowcaseHome extends StatelessWidget {
                                   );
                                 },
                               ),
-                              const SizedBox(height: 26),
+                              const SizedBox(height: 20),
                               const _SectionTitle(
                                 title: 'More services',
                                 icon: Icons.layers_outlined,
@@ -594,6 +596,7 @@ class _HeroCard extends StatelessWidget {
     required this.announcementCount,
     required this.onTap,
   });
+
   final int messageCount;
   final int announcementCount;
   final VoidCallback onTap;
@@ -610,87 +613,90 @@ class _HeroCard extends StatelessWidget {
     return _ShowcaseSurface(
       onTap: onTap,
       radius: 30,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 194),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -10,
-              bottom: -5,
-              width: 135,
-              height: 138,
-              child: IgnorePointer(
-                child: _ThemedArtwork(
-                  asset: 'assets/showcase_cap.png',
-                  color: colors.primary,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, bounds) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: .15),
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 17,
-                            color: colors.primary,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: .15),
+                            borderRadius: BorderRadius.circular(30),
                           ),
-                          const SizedBox(width: 7),
-                          const Text(
-                            'Today',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 17,
+                                  color: colors.primary,
+                                ),
+                                const SizedBox(width: 7),
+                                const Text(
+                                  'Today',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: bounds.maxWidth < 300 ? 72 : 100,
+                    height: 90,
+                    child: IgnorePointer(
+                      child: _ThemedArtwork(
+                        asset: 'assets/showcase_cap.png',
+                        color: colors.primary,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: 216,
-                    child: Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  SizedBox(
-                    width: 180,
-                    child: Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _ShowcaseActionButton(
-                    onTap: onTap,
-                    label: messageCount > 0
-                        ? 'Open inbox'
-                        : announcementCount > 0
-                        ? 'View updates'
-                        : 'View schedule',
                   ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: colors.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _ShowcaseActionButton(
+                  onTap: onTap,
+                  label: messageCount > 0
+                      ? 'Inbox'
+                      : announcementCount > 0
+                      ? 'Updates'
+                      : 'Schedule',
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -737,11 +743,15 @@ class _ShowcaseActionButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colors.onPrimary,
-                    fontWeight: FontWeight.w700,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colors.onPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -769,21 +779,21 @@ class _QuickTile extends StatelessWidget {
     return _ShowcaseSurface(
       onTap: onTap,
       child: SizedBox(
-        height: 104,
+        height: 82,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
             children: [
-              Icon(action.icon, color: colors.primary, size: 30),
-              const SizedBox(height: 10),
-              Text(
-                action.label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              Icon(action.icon, color: colors.primary, size: 27),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  action.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),

@@ -48,10 +48,22 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('No unread messages'), findsOneWidget);
         expect(find.text('Quick actions'), findsOneWidget);
-        final firstY = tester.getTopLeft(find.text('Book a\nspace')).dy;
+        final firstY = tester.getTopLeft(find.text('Book a space')).dy;
         final lastY = tester.getTopLeft(find.text('Messages')).dy;
-        expect((lastY - firstY).abs() < 30, width == 393);
-        await tester.tap(find.text('View schedule'));
+        expect(lastY - firstY, greaterThan(70));
+        final titleBounds = tester.getRect(find.text('No unread messages'));
+        final artworkBounds = tester.getRect(find.byType(ColorFiltered).last);
+        expect(titleBounds.overlaps(artworkBounds), isFalse);
+        final greetingBounds = tester.getRect(find.text('Hi, littleCat'));
+        final campusBounds = tester.getRect(find.byType(ColorFiltered).first);
+        expect(greetingBounds.overlaps(campusBounds), isFalse);
+        if (width == 393) {
+          expect(
+            tester.getTopLeft(find.text('More services')).dy,
+            lessThan(740),
+          );
+        }
+        await tester.tap(find.text('Schedule').first);
         expect(selected, 'schedule');
         expect(tester.takeException(), isNull);
       });
