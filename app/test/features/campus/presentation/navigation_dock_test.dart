@@ -27,10 +27,12 @@ void main() {
       );
       await tester.pump();
       expect(_scaleFor(tester, student), greaterThan(1));
+      expect(_pillScale(tester, 'Student'), greaterThan(1));
 
       await gesture.moveTo(tester.getCenter(staff));
       await tester.pump();
       expect(_scaleFor(tester, staff), greaterThan(1));
+      expect(_pillScale(tester, 'Staff'), greaterThan(1));
       await gesture.up();
       await tester.pumpAndSettle();
       expect(_scaleFor(tester, staff), 1);
@@ -55,14 +57,20 @@ void main() {
       MaterialApp(theme: AppTheme.uniserve, home: const _DockTestHost()),
     );
     final student = find.byKey(const Key('dock-icon-Student'));
+    final home = find.byKey(const Key('dock-icon-Home'));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(home));
+    await tester.pump();
+    expect(_selectedPillScale(tester), greaterThan(1));
     await mouse.moveTo(tester.getCenter(student));
     await tester.pump();
     expect(_scaleFor(tester, student), greaterThan(1));
+    expect(_pillScale(tester, 'Student'), greaterThan(1));
     await mouse.moveTo(Offset.zero);
     await tester.pump();
     expect(_scaleFor(tester, student), 1);
+    expect(find.byKey(const Key('dock-hover-pill-Student')), findsNothing);
     await mouse.removePointer();
 
     await tester.pumpWidget(
@@ -173,3 +181,13 @@ double _scaleFor(WidgetTester tester, Finder icon) => tester
     )
     .map((transform) => transform.transform.entry(0, 0))
     .fold(1.0, (largest, scale) => scale > largest ? scale : largest);
+
+double _pillScale(WidgetTester tester, String label) => tester
+    .widget<Transform>(find.byKey(Key('dock-hover-pill-$label')))
+    .transform
+    .entry(0, 0);
+
+double _selectedPillScale(WidgetTester tester) => tester
+    .widget<Transform>(find.byKey(const Key('dock-selected-pill')))
+    .transform
+    .entry(0, 0);

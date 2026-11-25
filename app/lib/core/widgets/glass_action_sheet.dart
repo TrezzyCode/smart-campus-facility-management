@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_tokens.dart';
+import 'directional_rim.dart';
 import 'spring_pressable.dart';
 
 class GlassAction {
@@ -45,71 +47,89 @@ Future<void> showGlassActionSheet({
                 color: Colors.white.withValues(alpha: dark ? 0.12 : 0.55),
               ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 38,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: colors.onSurfaceVariant.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(999),
+            child: CustomPaint(
+              foregroundPainter:
+                  (Theme.of(sheetContext)
+                              .extension<AppSemanticTokens>()
+                              ?.showcaseEffects ??
+                          false) &&
+                      !MediaQuery.highContrastOf(sheetContext)
+                  ? DirectionalRimPainter(
+                      accent: Color.lerp(
+                        colors.primary,
+                        colors.secondary,
+                        .32,
+                      )!,
+                      radius: 30,
+                      strength: .8,
+                    )
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: colors.onSurfaceVariant.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    title,
-                    style: Theme.of(sheetContext).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  if (message != null) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 16),
                     Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.onSurfaceVariant),
+                      title,
+                      style: Theme.of(sheetContext).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (message != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    for (final action in actions)
+                      SpringPressable(
+                        child: ListTile(
+                          minTileHeight: 52,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          leading: Icon(
+                            action.icon,
+                            color: action.destructive
+                                ? colors.error
+                                : colors.primary,
+                          ),
+                          title: Text(
+                            action.label,
+                            style: TextStyle(
+                              color: action.destructive ? colors.error : null,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            action.onSelected();
+                          },
+                        ),
+                      ),
+                    const SizedBox(height: 4),
+                    SpringPressable(
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          child: const Text('Cancel'),
+                        ),
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  for (final action in actions)
-                    SpringPressable(
-                      child: ListTile(
-                        minTileHeight: 52,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        leading: Icon(
-                          action.icon,
-                          color: action.destructive
-                              ? colors.error
-                              : colors.primary,
-                        ),
-                        title: Text(
-                          action.label,
-                          style: TextStyle(
-                            color: action.destructive ? colors.error : null,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        onTap: () {
-                          Navigator.of(sheetContext).pop();
-                          action.onSelected();
-                        },
-                      ),
-                    ),
-                  const SizedBox(height: 4),
-                  SpringPressable(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(sheetContext).pop(),
-                        child: const Text('Cancel'),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

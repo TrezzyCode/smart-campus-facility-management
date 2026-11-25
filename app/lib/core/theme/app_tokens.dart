@@ -30,6 +30,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
     required this.brandGlow,
     this.signature = false,
     this.neumorphic = false,
+    this.showcaseEffects = false,
   });
 
   final Color hoverTint;
@@ -40,6 +41,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
   final Color brandGlow;
   final bool signature;
   final bool neumorphic;
+  final bool showcaseEffects;
 
   static AppSemanticTokens light(ColorScheme colors) => AppSemanticTokens(
     hoverTint: colors.primary.withValues(alpha: 0.07),
@@ -69,6 +71,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
     Color? brandGlow,
     bool? signature,
     bool? neumorphic,
+    bool? showcaseEffects,
   }) => AppSemanticTokens(
     hoverTint: hoverTint ?? this.hoverTint,
     spotlight: spotlight ?? this.spotlight,
@@ -78,6 +81,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
     brandGlow: brandGlow ?? this.brandGlow,
     signature: signature ?? this.signature,
     neumorphic: neumorphic ?? this.neumorphic,
+    showcaseEffects: showcaseEffects ?? this.showcaseEffects,
   );
 
   @override
@@ -92,6 +96,7 @@ class AppSemanticTokens extends ThemeExtension<AppSemanticTokens> {
       brandGlow: Color.lerp(brandGlow, other.brandGlow, t)!,
       signature: t < 0.5 ? signature : other.signature,
       neumorphic: t < 0.5 ? neumorphic : other.neumorphic,
+      showcaseEffects: t < 0.5 ? showcaseEffects : other.showcaseEffects,
     );
   }
 }
@@ -103,19 +108,36 @@ abstract final class AppComponentTokens {
   static const Duration cardHoverDuration = AppPrimitives.normal;
 }
 
+abstract final class AppShowcaseMaterial {
+  /// A dark enough thematic stage for white copy in every color theme.
+  static LinearGradient heroGradient(
+    ColorScheme colors,
+    Brightness brightness,
+  ) {
+    final base = brightness == Brightness.dark
+        ? colors.surfaceContainerHighest
+        : colors.primary;
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(base, colors.primary, .10)!,
+        Color.lerp(base, colors.secondary, .17)!,
+        base,
+      ],
+    );
+  }
+}
+
 abstract final class CleanDepth {
   static List<BoxShadow> raised({bool pressed = false}) => [
     BoxShadow(
-      color: const Color(0xFFF8F2E9).withValues(
-        alpha: pressed ? 0.26 : 0.54,
-      ),
+      color: const Color(0xFFF8F2E9).withValues(alpha: pressed ? 0.26 : 0.54),
       blurRadius: pressed ? 8 : 14,
       offset: const Offset(-5, -5),
     ),
     BoxShadow(
-      color: const Color(0xFF76695D).withValues(
-        alpha: pressed ? 0.10 : 0.18,
-      ),
+      color: const Color(0xFF76695D).withValues(alpha: pressed ? 0.10 : 0.18),
       blurRadius: pressed ? 9 : 16,
       offset: const Offset(5, 7),
     ),

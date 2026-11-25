@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/directional_rim.dart';
 import '../data/messaging_repository.dart';
 
 /// Single-contact chat selector inspired by Bencho's Assignees picker.
@@ -53,7 +55,24 @@ class _ChatContactPickerState extends State<ChatContactPicker> {
               BorderSide(color: colors.outlineVariant),
             ),
             shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              (Theme.of(context)
+                              .extension<AppSemanticTokens>()
+                              ?.showcaseEffects ??
+                          false) &&
+                      !MediaQuery.highContrastOf(context)
+                  ? DirectionalCardBorder(
+                      accent: Color.lerp(
+                        colors.primary,
+                        colors.secondary,
+                        .32,
+                      )!,
+                      strength: .75,
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(color: colors.outlineVariant),
+                    )
+                  : RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
             ),
             elevation: const WidgetStatePropertyAll(10),
             padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
@@ -95,7 +114,15 @@ class _ChatContactPickerState extends State<ChatContactPicker> {
                 colors.surfaceContainerHigh,
               ),
               side: WidgetStatePropertyAll(
-                BorderSide(color: colors.outlineVariant),
+                BorderSide(
+                  color:
+                      (Theme.of(context)
+                              .extension<AppSemanticTokens>()
+                              ?.showcaseEffects ??
+                          false)
+                      ? colors.primary.withValues(alpha: .55)
+                      : colors.outlineVariant,
+                ),
               ),
               shape: const WidgetStatePropertyAll(StadiumBorder()),
             ),

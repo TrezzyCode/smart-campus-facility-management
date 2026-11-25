@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
+import 'directional_rim.dart';
 
 /// A content-surface glass material. In regular themes it gracefully falls
 /// back to an opaque themed surface; UniServe enables the full blurred skin.
@@ -37,6 +38,19 @@ class _GlassSurfaceState extends State<GlassSurface> {
     final fill = reduceTransparency
         ? Theme.of(context).colorScheme.surfaceContainer
         : tokens.glassFill;
+    final rim = tokens.showcaseEffects && !reduceTransparency
+        ? DirectionalRimPainter(
+            accent: Color.lerp(
+              Theme.of(context).colorScheme.primary,
+              Theme.of(context).colorScheme.secondary,
+              .32,
+            )!,
+            radius: widget.radius,
+            strength: widget.gradient == null ? .72 : .96,
+          )
+        : null;
+    Widget withRim(Widget child) =>
+        rim == null ? child : CustomPaint(foregroundPainter: rim, child: child);
 
     if (tokens.neumorphic) {
       return Listener(
@@ -67,13 +81,20 @@ class _GlassSurfaceState extends State<GlassSurface> {
                   ? (_pressed
                         ? Theme.of(context).colorScheme.surfaceContainerHigh
                         : fill)
+                  : tokens.showcaseEffects
+                  ? null
                   : const Color(0xFF3A332D),
+              gradient: widget.gradient != null && tokens.showcaseEffects
+                  ? widget.gradient
+                  : null,
               borderRadius: BorderRadius.circular(widget.radius),
               border: Border.all(color: tokens.glassBorder),
             ),
-            child: widget.padding == null
-                ? widget.child
-                : Padding(padding: widget.padding!, child: widget.child),
+            child: withRim(
+              widget.padding == null
+                  ? widget.child
+                  : Padding(padding: widget.padding!, child: widget.child),
+            ),
           ),
         ),
       );
@@ -108,9 +129,11 @@ class _GlassSurfaceState extends State<GlassSurface> {
               borderRadius: BorderRadius.circular(widget.radius),
               border: Border.all(color: tokens.glassBorder),
             ),
-            child: widget.padding == null
-                ? widget.child
-                : Padding(padding: widget.padding!, child: widget.child),
+            child: withRim(
+              widget.padding == null
+                  ? widget.child
+                  : Padding(padding: widget.padding!, child: widget.child),
+            ),
           ),
         ),
       ),

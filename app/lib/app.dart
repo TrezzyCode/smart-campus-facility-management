@@ -67,44 +67,53 @@ class _UniServeAppState extends ConsumerState<UniServeApp> {
     final signatureTheme = _appearance == AppAppearance.uniserve;
     final roseGoldTheme = _appearance == AppAppearance.roseGold;
     final cleanTheme = _appearance == AppAppearance.clean;
-    return MaterialApp(
-      title: 'UniServe',
-      debugShowCheckedModeBanner: false,
-      theme: signatureTheme
-          ? AppTheme.uniserve
-          : roseGoldTheme
-          ? AppTheme.roseGold
-          : cleanTheme
-          ? AppTheme.clean
-          : AppTheme.light,
-      darkTheme: signatureTheme
-          ? AppTheme.uniserve
-          : roseGoldTheme
-          ? AppTheme.roseGold
-          : cleanTheme
-          ? AppTheme.clean
-          : AppTheme.dark,
-      themeMode: _appearance.themeMode,
-      themeAnimationDuration: const Duration(milliseconds: 220),
-      themeAnimationCurve: Curves.easeOutCubic,
-      home: _verifyingRecoveryLink
-          ? const Scaffold(
-              body: Center(child: CircularProgressIndicator.adaptive()),
-            )
-          : _recoveringPassword
-          ? PasswordRecoveryPage(
-              onSubmit: _completePasswordRecovery,
-              onCancel: () => unawaited(_cancelPasswordRecovery()),
-              linkError: _recoveryLinkError,
-            )
-          : _showStartup
-          ? StartupScreen(
-              onComplete: () => setState(() => _showStartup = false),
-            )
-          : CampusShell(
-              appearance: _appearance,
-              onAppearanceChanged: _setAppearance,
-            ),
+    return ValueListenableBuilder<bool>(
+      valueListenable: AppTheme.showcaseLayoutEnabled,
+      builder: (context, showcase, _) => MaterialApp(
+        title: 'UniServe',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.withShowcaseEffects(
+          signatureTheme
+              ? AppTheme.uniserve
+              : roseGoldTheme
+              ? AppTheme.roseGold
+              : cleanTheme
+              ? AppTheme.clean
+              : AppTheme.light,
+          enabled: showcase,
+        ),
+        darkTheme: AppTheme.withShowcaseEffects(
+          signatureTheme
+              ? AppTheme.uniserve
+              : roseGoldTheme
+              ? AppTheme.roseGold
+              : cleanTheme
+              ? AppTheme.clean
+              : AppTheme.dark,
+          enabled: showcase,
+        ),
+        themeMode: _appearance.themeMode,
+        themeAnimationDuration: const Duration(milliseconds: 220),
+        themeAnimationCurve: Curves.easeOutCubic,
+        home: _verifyingRecoveryLink
+            ? const Scaffold(
+                body: Center(child: CircularProgressIndicator.adaptive()),
+              )
+            : _recoveringPassword
+            ? PasswordRecoveryPage(
+                onSubmit: _completePasswordRecovery,
+                onCancel: () => unawaited(_cancelPasswordRecovery()),
+                linkError: _recoveryLinkError,
+              )
+            : _showStartup
+            ? StartupScreen(
+                onComplete: () => setState(() => _showStartup = false),
+              )
+            : CampusShell(
+                appearance: _appearance,
+                onAppearanceChanged: _setAppearance,
+              ),
+      ),
     );
   }
 

@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../theme/app_tokens.dart';
+import 'directional_rim.dart';
+
 import 'package:flutter/services.dart';
 
 /// A single, inline month for date-only choices such as room bookings.
@@ -175,77 +179,91 @@ class _InlineDateCalendarState extends State<InlineDateCalendar> {
     return Focus(
       focusNode: _focusNode,
       onKeyEvent: _onKeyEvent,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerLow,
-          border: Border.all(color: colors.outlineVariant),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    localizations.formatMonthYear(_visibleMonth),
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                    semanticsLabel: localizations.formatMonthYear(
-                      _visibleMonth,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Previous month',
-                  onPressed: canGoBack ? () => _showMonth(-1) : null,
-                  icon: const Icon(Icons.chevron_left, size: 16),
-                ),
-                IconButton(
-                  tooltip: 'Next month',
-                  onPressed: canGoForward ? () => _showMonth(1) : null,
-                  icon: const Icon(Icons.chevron_right, size: 16),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: List.generate(7, (index) {
-                final weekday = (firstDay + index) % 7;
-                return Expanded(
-                  child: SizedBox(
-                    height: 36,
-                    child: Center(
-                      child: Text(
-                        localizations.narrowWeekdays[weekday],
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(color: colors.onSurfaceVariant),
+      child: CustomPaint(
+        foregroundPainter:
+            (Theme.of(context)
+                        .extension<AppSemanticTokens>()
+                        ?.showcaseEffects ??
+                    false) &&
+                !MediaQuery.highContrastOf(context)
+            ? DirectionalRimPainter(
+                accent: Color.lerp(colors.primary, colors.secondary, .32)!,
+                radius: 20,
+                strength: .63,
+              )
+            : null,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLow,
+            border: Border.all(color: colors.outlineVariant),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      localizations.formatMonthYear(_visibleMonth),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                      semanticsLabel: localizations.formatMonthYear(
+                        _visibleMonth,
                       ),
                     ),
                   ),
-                );
-              }),
-            ),
-            for (var row = 0; row < rows; row++)
+                  IconButton(
+                    tooltip: 'Previous month',
+                    onPressed: canGoBack ? () => _showMonth(-1) : null,
+                    icon: const Icon(Icons.chevron_left, size: 16),
+                  ),
+                  IconButton(
+                    tooltip: 'Next month',
+                    onPressed: canGoForward ? () => _showMonth(1) : null,
+                    icon: const Icon(Icons.chevron_right, size: 16),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
               Row(
-                children: List.generate(7, (column) {
-                  final day = row * 7 + column - leading + 1;
+                children: List.generate(7, (index) {
+                  final weekday = (firstDay + index) % 7;
                   return Expanded(
-                    child: day < 1 || day > dayCount
-                        ? const SizedBox(height: 48)
-                        : _dayCell(
-                            context,
-                            DateTime(
-                              _visibleMonth.year,
-                              _visibleMonth.month,
-                              day,
-                            ),
-                          ),
+                    child: SizedBox(
+                      height: 36,
+                      child: Center(
+                        child: Text(
+                          localizations.narrowWeekdays[weekday],
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
                   );
                 }),
               ),
-          ],
+              for (var row = 0; row < rows; row++)
+                Row(
+                  children: List.generate(7, (column) {
+                    final day = row * 7 + column - leading + 1;
+                    return Expanded(
+                      child: day < 1 || day > dayCount
+                          ? const SizedBox(height: 48)
+                          : _dayCell(
+                              context,
+                              DateTime(
+                                _visibleMonth.year,
+                                _visibleMonth.month,
+                                day,
+                              ),
+                            ),
+                    );
+                  }),
+                ),
+            ],
+          ),
         ),
       ),
     );

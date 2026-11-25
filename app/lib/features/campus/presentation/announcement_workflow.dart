@@ -460,6 +460,7 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final signature = context.appTokens.signature;
+    final showcase = context.appTokens.showcaseEffects;
     final greetingName = widget.profileName.trim().isEmpty
         ? 'Student'
         : widget.profileName.trim();
@@ -470,19 +471,32 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
           : 'Greeting for $greetingName',
       child: GlassSurface(
         radius: 28,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: signature
-              ? [
-                  const Color(0xE608080A),
-                  colors.primary.withValues(alpha: 0.36),
-                  const Color(0xC9121215),
-                ]
-              : dark
-              ? const [Color(0xFF081422), Color(0xFF183652), Color(0xFF4D6F91)]
-              : const [Color(0xFF10233A), Color(0xFF4E7098), Color(0xFF95BCE9)],
-        ),
+        gradient: showcase
+            ? AppShowcaseMaterial.heroGradient(
+                colors,
+                Theme.of(context).brightness,
+              )
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: signature
+                    ? [
+                        const Color(0xE608080A),
+                        colors.primary.withValues(alpha: 0.36),
+                        const Color(0xC9121215),
+                      ]
+                    : dark
+                    ? const [
+                        Color(0xFF081422),
+                        Color(0xFF183652),
+                        Color(0xFF4D6F91),
+                      ]
+                    : const [
+                        Color(0xFF10233A),
+                        Color(0xFF4E7098),
+                        Color(0xFF95BCE9),
+                      ],
+              ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(

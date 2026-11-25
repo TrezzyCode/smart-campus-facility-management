@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/glass_action_sheet.dart';
 import '../../../core/widgets/edge_refresh.dart';
+import '../../../core/widgets/directional_rim.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/domain/campus_profile.dart';
 import '../data/messaging_repository.dart';
@@ -53,64 +54,84 @@ Future<void> showCampusMessagingSheet({
                   ),
                 ],
               ),
-              child: Column(
-                children: [
-                  if (!compactHeight) ...[
-                    const SizedBox(height: 9),
-                    Container(
-                      width: 38,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: colors.onSurfaceVariant.withValues(alpha: 0.34),
-                        borderRadius: BorderRadius.circular(999),
+              child: CustomPaint(
+                foregroundPainter:
+                    (Theme.of(sheetContext)
+                                .extension<AppSemanticTokens>()
+                                ?.showcaseEffects ??
+                            false) &&
+                        !MediaQuery.highContrastOf(sheetContext)
+                    ? DirectionalRimPainter(
+                        accent: Color.lerp(
+                          colors.primary,
+                          colors.secondary,
+                          .32,
+                        )!,
+                        radius: compactHeight ? 22 : 32,
+                        strength: .8,
+                      )
+                    : null,
+                child: Column(
+                  children: [
+                    if (!compactHeight) ...[
+                      const SizedBox(height: 9),
+                      Container(
+                        width: 38,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: colors.onSurfaceVariant.withValues(
+                            alpha: 0.34,
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ],
+                    Padding(
+                      padding: compactHeight
+                          ? const EdgeInsets.fromLTRB(14, 4, 6, 2)
+                          : const EdgeInsets.fromLTRB(18, 12, 10, 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Messages',
+                              style:
+                                  (compactHeight
+                                          ? Theme.of(sheetContext)
+                                                .textTheme
+                                                .titleMedium
+                                          : Theme.of(sheetContext)
+                                                .textTheme
+                                                .titleLarge)
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          SpringPressable(
+                            child: IconButton(
+                              tooltip: 'Close messages',
+                              onPressed: () => Navigator.of(sheetContext).pop(),
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: AnimatedPadding(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        padding: EdgeInsets.fromLTRB(
+                          compactHeight ? 10 : 16,
+                          0,
+                          compactHeight ? 10 : 16,
+                          (compactHeight ? 2 : 8) +
+                              MediaQuery.viewInsetsOf(sheetContext).bottom,
+                        ),
+                        child: CampusMessagingWorkflow(profile: profile),
                       ),
                     ),
                   ],
-                  Padding(
-                    padding: compactHeight
-                        ? const EdgeInsets.fromLTRB(14, 4, 6, 2)
-                        : const EdgeInsets.fromLTRB(18, 12, 10, 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Messages',
-                            style:
-                                (compactHeight
-                                        ? Theme.of(sheetContext)
-                                              .textTheme
-                                              .titleMedium
-                                        : Theme.of(sheetContext)
-                                              .textTheme
-                                              .titleLarge)
-                                    ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        SpringPressable(
-                          child: IconButton(
-                            tooltip: 'Close messages',
-                            onPressed: () => Navigator.of(sheetContext).pop(),
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: AnimatedPadding(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      padding: EdgeInsets.fromLTRB(
-                        compactHeight ? 10 : 16,
-                        0,
-                        compactHeight ? 10 : 16,
-                        (compactHeight ? 2 : 8) +
-                            MediaQuery.viewInsetsOf(sheetContext).bottom,
-                      ),
-                      child: CampusMessagingWorkflow(profile: profile),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -2388,10 +2409,22 @@ class LiquidChatComposer extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8, bottom: 8),
       child: Material(
         color: colors.surfaceContainerHigh,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: colors.outlineVariant),
-        ),
+        shape:
+            (Theme.of(context)
+                        .extension<AppSemanticTokens>()
+                        ?.showcaseEffects ??
+                    false) &&
+                !MediaQuery.highContrastOf(context)
+            ? DirectionalCardBorder(
+                accent: Color.lerp(colors.primary, colors.secondary, .32)!,
+                strength: .7,
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: colors.outlineVariant),
+              )
+            : RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: colors.outlineVariant),
+              ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.all(4),

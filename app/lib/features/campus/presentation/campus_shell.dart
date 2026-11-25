@@ -17,6 +17,7 @@ import '../../../core/notifications/push_registration.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/edge_refresh.dart';
+import '../../../core/widgets/showcase_page_backdrop.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/application/authentication_providers.dart';
 import '../../authentication/data/authentication_repository.dart';
@@ -154,19 +155,21 @@ class _CampusShellState extends ConsumerState<CampusShell> {
               ),
               Scaffold(
                 appBar: AppBar(title: const Text('Messages')),
-                body: SafeArea(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _hasOpenedInbox
-                            ? CampusMessagingWorkflow(
-                                key: ValueKey(signedInProfile.id),
-                                profile: signedInProfile,
-                                active: _tab == 2,
-                              )
-                            : const SizedBox.shrink(),
+                body: ShowcasePageBackdrop(
+                  child: SafeArea(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _hasOpenedInbox
+                              ? CampusMessagingWorkflow(
+                                  key: ValueKey(signedInProfile.id),
+                                  profile: signedInProfile,
+                                  active: _tab == 2,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),
@@ -715,6 +718,10 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
                                         )
                                   : 1 + (0.14 + distance * 0.035) * progress;
                               final verticalSqueeze = 1 - (stretch - 1) * 0.28;
+                              final selectedMagnification = _magnification(
+                                widget.selectedIndex,
+                                segmentWidth,
+                              );
 
                               return Stack(
                                 alignment: Alignment.center,
@@ -725,6 +732,11 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
                                         child: CustomPaint(
                                           painter: _DockLiquidRimPainter(
                                             light: clean,
+                                            accent: Color.lerp(
+                                              scheme.primary,
+                                              scheme.secondary,
+                                              .32,
+                                            )!,
                                             highlightX:
                                                 _magnifyX ??
                                                 (index + 0.5) * segmentWidth,
@@ -742,12 +754,17 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
                                                           1) /
                                                       2) *
                                               segmentWidth,
-                                          0,
+                                          -1.5 * selectedMagnification,
                                         ),
                                         child: Transform.scale(
+                                          key: const Key('dock-selected-pill'),
                                           alignment: Alignment.center,
-                                          scaleX: stretch,
-                                          scaleY: verticalSqueeze,
+                                          scaleX:
+                                              stretch *
+                                              (1 + .12 * selectedMagnification),
+                                          scaleY:
+                                              verticalSqueeze *
+                                              (1 + .10 * selectedMagnification),
                                           child: SizedBox(
                                             width: baseWidth,
                                             height: 58,
@@ -839,9 +856,14 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
 }
 
 class _DockLiquidRimPainter extends CustomPainter {
-  const _DockLiquidRimPainter({required this.light, required this.highlightX});
+  const _DockLiquidRimPainter({
+    required this.light,
+    required this.accent,
+    required this.highlightX,
+  });
 
   final bool light;
+  final Color accent;
   final double highlightX;
 
   @override
@@ -860,9 +882,9 @@ class _DockLiquidRimPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Colors.white.withValues(alpha: light ? 0.85 : 0.52),
-          Colors.white.withValues(alpha: 0.08),
-          Colors.white.withValues(alpha: light ? 0.42 : 0.28),
+          accent.withValues(alpha: light ? 0.70 : 0.52),
+          accent.withValues(alpha: 0.08),
+          accent.withValues(alpha: light ? 0.38 : 0.28),
         ],
         stops: [0, focus.clamp(0.15, 0.85), 1],
       ).createShader(bounds);
@@ -879,7 +901,7 @@ class _DockLiquidRimPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
-            Colors.white.withValues(alpha: light ? 0.25 : 0.12),
+            accent.withValues(alpha: light ? 0.21 : 0.12),
             Colors.transparent,
           ],
         ).createShader(sheen),
@@ -888,7 +910,9 @@ class _DockLiquidRimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DockLiquidRimPainter oldDelegate) =>
-      oldDelegate.light != light || oldDelegate.highlightX != highlightX;
+      oldDelegate.light != light ||
+      oldDelegate.accent != accent ||
+      oldDelegate.highlightX != highlightX;
 }
 
 class _NavItem extends StatelessWidget {
@@ -915,41 +939,89 @@ class _NavItem extends StatelessWidget {
           button: true,
           selected: selected,
           label: '$label tab',
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Transform.translate(
-                    offset: Offset(0, -4 * magnification),
+          child: Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              if (!selected && magnification > 0)
+                Positioned.fill(
+                  left: 5,
+                  right: 5,
+                  top: 5,
+                  bottom: 5,
+                  child: IgnorePointer(
                     child: Transform.scale(
-                      alignment: Alignment.bottomCenter,
-                      scale: 1 + 0.16 * magnification,
-                      child: Icon(
-                        icon,
-                        key: Key('dock-icon-$label'),
-                        size: 20,
-                        color: selected
-                            ? scheme.onPrimary
-                            : scheme.onSurfaceVariant,
+                      key: Key('dock-hover-pill-$label'),
+                      scaleX: 1 + .16 * magnification,
+                      scaleY: 1 + .10 * magnification,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              scheme.primary.withValues(
+                                alpha: .22 * magnification,
+                              ),
+                              scheme.primary.withValues(
+                                alpha: .09 * magnification,
+                              ),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(23),
+                          border: Border.all(
+                            color: scheme.primary.withValues(
+                              alpha: .30 * magnification,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: selected
-                          ? scheme.onPrimary
-                          : scheme.onSurfaceVariant,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
+                ),
+              InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 4,
+                    horizontal: 6,
                   ),
-                ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Transform.translate(
+                        offset: Offset(0, -4 * magnification),
+                        child: Transform.scale(
+                          alignment: Alignment.bottomCenter,
+                          scale: 1 + 0.16 * magnification,
+                          child: Icon(
+                            icon,
+                            key: Key('dock-icon-$label'),
+                            size: 20,
+                            color: selected
+                                ? scheme.onPrimary
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: selected
+                                  ? scheme.onPrimary
+                                  : scheme.onSurfaceVariant,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -2316,27 +2388,31 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(widget.action.title)),
-      body: LayoutBuilder(
-        builder: (context, constraints) => Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              padding: EdgeInsets.all(constraints.maxWidth > 700 ? 28 : 18),
-              children: [
-                if (widget.action.kind != 'booking' &&
-                    widget.action.kind != 'schedule') ...[
-                  _GradientPanel(
-                    eyebrow: isStudent ? 'STUDENT SERVICE' : 'STAFF WORKSPACE',
-                    title: _pageTitle,
-                    body: _pageDescription,
-                    icon: widget.action.icon,
-                  ),
-                  const SizedBox(height: 20),
+      body: ShowcasePageBackdrop(
+        child: LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                padding: EdgeInsets.all(constraints.maxWidth > 700 ? 28 : 18),
+                children: [
+                  if (widget.action.kind != 'booking' &&
+                      widget.action.kind != 'schedule') ...[
+                    _GradientPanel(
+                      eyebrow: isStudent
+                          ? 'STUDENT SERVICE'
+                          : 'STAFF WORKSPACE',
+                      title: _pageTitle,
+                      body: _pageDescription,
+                      icon: widget.action.icon,
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  if (_submitted)
+                    _SuccessPanel(title: _successTitle, body: _successBody),
+                  if (!_submitted) ..._buildWorkflow(context, colors),
                 ],
-                if (_submitted)
-                  _SuccessPanel(title: _successTitle, body: _successBody),
-                if (!_submitted) ..._buildWorkflow(context, colors),
-              ],
+              ),
             ),
           ),
         ),
@@ -3518,6 +3594,9 @@ class _PageFrame extends StatelessWidget {
             ),
           ),
         );
+        if (context.appTokens.showcaseEffects) {
+          return ShowcasePageBackdrop(child: page);
+        }
         if (appearance != AppAppearance.uniserve &&
             appearance != AppAppearance.roseGold) {
           return page;
@@ -3883,26 +3962,36 @@ class _GradientPanel extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final signature = context.appTokens.signature;
+    final showcase = context.appTokens.showcaseEffects;
     return GlassSurface(
       padding: const EdgeInsets.all(24),
       radius: 28,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: signature
-            ? [
-                const Color(0xD908080A),
-                colors.primary.withValues(alpha: 0.28),
-                const Color(0xA6111114),
-              ]
-            : dark
-            ? [const Color(0xFF07111F), colors.primary, const Color(0xFF2B435E)]
-            : [
-                const Color(0xFF111F34),
-                const Color(0xFF415C80),
-                const Color(0xFF7D91AA),
-              ],
-      ),
+      gradient: showcase
+          ? AppShowcaseMaterial.heroGradient(
+              colors,
+              Theme.of(context).brightness,
+            )
+          : LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: signature
+                  ? [
+                      const Color(0xD908080A),
+                      colors.primary.withValues(alpha: 0.28),
+                      const Color(0xA6111114),
+                    ]
+                  : dark
+                  ? [
+                      const Color(0xFF07111F),
+                      colors.primary,
+                      const Color(0xFF2B435E),
+                    ]
+                  : [
+                      const Color(0xFF111F34),
+                      const Color(0xFF415C80),
+                      const Color(0xFF7D91AA),
+                    ],
+            ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth > 600;

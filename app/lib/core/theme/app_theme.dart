@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'app_tokens.dart';
+import '../widgets/directional_rim.dart';
 
 enum AppAppearance { system, light, dark, uniserve, roseGold, clean }
 
@@ -17,6 +18,62 @@ extension AppAppearanceTheme on AppAppearance {
 }
 
 abstract final class AppTheme {
+  /// Extends the account-scoped Vista material language to standard screens.
+  static ThemeData withShowcaseEffects(
+    ThemeData base, {
+    required bool enabled,
+  }) {
+    if (!enabled) return base;
+    final colors = base.colorScheme;
+    final shape = base.cardTheme.shape;
+    final rounded = shape is RoundedRectangleBorder
+        ? shape
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(18));
+    final accent = Color.lerp(colors.primary, colors.secondary, .32)!;
+    final tokens = base.extension<AppSemanticTokens>()!;
+    final buttonHighlight = Color.lerp(colors.primary, Colors.white, .57)!;
+    return base.copyWith(
+      extensions: [tokens.copyWith(showcaseEffects: true)],
+      cardTheme: base.cardTheme.copyWith(
+        shape: DirectionalCardBorder(
+          accent: accent,
+          strength: .8,
+          side: rounded.side,
+          borderRadius: rounded.borderRadius,
+        ),
+        elevation: tokens.neumorphic ? base.cardTheme.elevation : 1,
+        shadowColor: colors.shadow.withValues(alpha: .24),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: base.filledButtonTheme.style?.copyWith(
+          side: WidgetStateProperty.resolveWith(
+            (states) => BorderSide(
+              color: buttonHighlight.withValues(
+                alpha: states.contains(WidgetState.disabled) ? .13 : .43,
+              ),
+              width: .8,
+            ),
+          ),
+          elevation: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled) ? 0 : 2,
+          ),
+          shadowColor: WidgetStatePropertyAll(accent.withValues(alpha: .25)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: base.outlinedButtonTheme.style?.copyWith(
+          side: WidgetStateProperty.resolveWith(
+            (states) => BorderSide(
+              color: states.contains(WidgetState.disabled)
+                  ? colors.outlineVariant
+                  : accent.withValues(alpha: .65),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   static const roseGoldUnlockKey = 'uniserve.rose_gold_unlocked';
   static const cleanUnlockKey = 'uniserve.clean_unlocked';
   static const showcaseLayoutKey = 'uniserve.showcase_layout_enabled';

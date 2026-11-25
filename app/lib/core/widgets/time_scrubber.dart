@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_tokens.dart';
+import 'directional_rim.dart';
+
 /// A horizontal time ruler. The centre marker stays fixed while the ruler
 /// follows the finger; one spring carries a release to the nearest step.
 class TimeScrubber extends StatefulWidget {
@@ -222,25 +225,43 @@ class _TimeScrubberState extends State<TimeScrubber>
                   velocity: velocity.clamp(-720.0, 720.0),
                 );
               },
-              child: Container(
-                height: 110,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: colors.outlineVariant),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: LayoutBuilder(
-                  builder: (context, constraints) => CustomPaint(
-                    size: Size(constraints.maxWidth, 110),
-                    painter: _RulerPainter(
-                      position: _position,
-                      minMinute: _min,
-                      maxMinute: _max,
-                      step: widget.minuteStep,
-                      primary: colors.primary,
-                      ink: colors.onSurface,
-                      muted: colors.onSurfaceVariant,
+              child: CustomPaint(
+                foregroundPainter:
+                    (Theme.of(context)
+                                .extension<AppSemanticTokens>()
+                                ?.showcaseEffects ??
+                            false) &&
+                        !MediaQuery.highContrastOf(context)
+                    ? DirectionalRimPainter(
+                        accent: Color.lerp(
+                          colors.primary,
+                          colors.secondary,
+                          .32,
+                        )!,
+                        radius: 20,
+                        strength: .68,
+                      )
+                    : null,
+                child: Container(
+                  height: 110,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => CustomPaint(
+                      size: Size(constraints.maxWidth, 110),
+                      painter: _RulerPainter(
+                        position: _position,
+                        minMinute: _min,
+                        maxMinute: _max,
+                        step: widget.minuteStep,
+                        primary: colors.primary,
+                        ink: colors.onSurface,
+                        muted: colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),

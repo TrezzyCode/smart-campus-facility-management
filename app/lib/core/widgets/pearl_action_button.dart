@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_tokens.dart';
+import 'directional_rim.dart';
+
 /// Compact, theme-aware interpretation of the supplied pearl button for touch UI.
 class PearlActionButton extends StatefulWidget {
   const PearlActionButton({
@@ -154,6 +157,27 @@ class _PearlActionButtonState extends State<PearlActionButton> {
                               ],
                             ),
                           ),
+                          if ((Theme.of(context)
+                                      .extension<AppSemanticTokens>()
+                                      ?.showcaseEffects ??
+                                  false) &&
+                              enabled &&
+                              !highContrast)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  painter: DirectionalRimPainter(
+                                    accent: Color.lerp(
+                                      scheme.primary,
+                                      scheme.secondary,
+                                      .32,
+                                    )!,
+                                    radius: 28,
+                                    strength: _hovered || _pressed ? .95 : .68,
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),

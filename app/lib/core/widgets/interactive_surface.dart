@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
+import 'directional_rim.dart';
 import 'spring_pressable.dart';
 
 /// Pointer tracking for hover and touch, without taking the scroll gesture.
@@ -63,6 +64,7 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
     final colors = Theme.of(context).colorScheme;
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final clean = context.appTokens.neumorphic;
+    final showcase = context.appTokens.showcaseEffects;
     final highContrast = MediaQuery.highContrastOf(context);
     final active = _hovered || _touching;
     return Listener(
@@ -109,8 +111,7 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
                 border: Border.all(
                   color: active
                       ? colors.primary.withValues(alpha: clean ? 0.32 : 0.48)
-                      : widget.borderColor ??
-                            colors.outlineVariant,
+                      : widget.borderColor ?? colors.outlineVariant,
                 ),
                 boxShadow: clean && !highContrast
                     ? CleanDepth.raised(pressed: _touching)
@@ -136,11 +137,19 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
                       child: widget.child,
                     ),
                   ),
-                  if (widget.spotlight || clean)
+                  if ((widget.spotlight || clean || showcase) &&
+                      !highContrast &&
+                      !reducedMotion)
                     Positioned.fill(
                       child: IgnorePointer(
                         child: AnimatedOpacity(
-                          opacity: active ? (clean ? 0.16 : 1) : 0,
+                          opacity: active
+                              ? (clean
+                                    ? 0.16
+                                    : showcase
+                                    ? .68
+                                    : 1)
+                              : 0,
                           duration: reducedMotion
                               ? Duration.zero
                               : AppPrimitives.fast,
@@ -158,6 +167,22 @@ class _InteractiveSurfaceState extends State<InteractiveSurface> {
                                 ],
                               ),
                             ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (showcase && !highContrast)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: DirectionalRimPainter(
+                            accent: Color.lerp(
+                              colors.primary,
+                              colors.secondary,
+                              .32,
+                            )!,
+                            radius: widget.borderRadius.topLeft.x,
+                            strength: active ? .98 : .7,
                           ),
                         ),
                       ),
