@@ -32,6 +32,9 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+/design/showcase-react/node_modules/
+/design/showcase-react/dist/
+/.pnpm-store/
 
 # Symbolication related
 app.*.symbols

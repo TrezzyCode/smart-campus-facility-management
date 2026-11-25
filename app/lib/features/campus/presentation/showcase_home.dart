@@ -148,25 +148,26 @@ class ShowcaseHome extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 32),
+                              const SizedBox(height: 24),
                               SizedBox(
-                                height: 142,
+                                height: 172,
                                 child: Stack(
                                   children: [
                                     Positioned(
-                                      right: 0,
-                                      top: 0,
-                                      width: 170,
-                                      height: 140,
+                                      right: -18,
+                                      bottom: -5,
+                                      width: 216,
+                                      height: 159,
                                       child: IgnorePointer(
-                                        child: CustomPaint(
-                                          painter: _CampusIllustration(colors),
+                                        child: Image.asset(
+                                          'assets/showcase_campus.png',
+                                          fit: BoxFit.contain,
                                         ),
                                       ),
                                     ),
                                     Positioned(
                                       left: 0,
-                                      right: 110,
+                                      right: 105,
                                       top: 12,
                                       child: Column(
                                         crossAxisAlignment:
@@ -385,15 +386,29 @@ class _ShowcaseSurface extends StatelessWidget {
                 ],
         ),
         child: Material(
-          color: colors.surfaceContainerLow,
+          color: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radius),
-            side: BorderSide(
-              color: colors.outlineVariant.withValues(alpha: .7),
-            ),
           ),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(onTap: onTap, child: child),
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(radius),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(colors.surfaceContainerLow, colors.onSurface, dark ? .08 : .018)!,
+                  colors.surfaceContainerLow,
+                  Color.lerp(colors.surfaceContainerLow, colors.primary, dark ? .11 : .055)!,
+                ],
+              ),
+              border: Border.all(
+                color: colors.onSurface.withValues(alpha: dark ? .14 : .09),
+              ),
+            ),
+            child: InkWell(onTap: onTap, child: child),
+          ),
         ),
       ),
     );
@@ -430,12 +445,8 @@ class _HeroCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              colors.surfaceContainerLow,
-              Color.lerp(
-                colors.surfaceContainerLow,
-                colors.primary,
-                dark ? .16 : .12,
-              )!,
+              colors.surfaceContainerLow.withValues(alpha: .96),
+              Color.lerp(colors.surfaceContainerLow, colors.primary, dark ? .23 : .12)!,
             ],
           ),
         ),
@@ -443,11 +454,11 @@ class _HeroCard extends StatelessWidget {
           children: [
             Positioned(
               right: -10,
-              bottom: -10,
-              width: 165,
-              height: 160,
+              bottom: -5,
+              width: 145,
+              height: 150,
               child: IgnorePointer(
-                child: CustomPaint(painter: _CapIllustration(colors)),
+                child: Image.asset('assets/showcase_cap.png', fit: BoxFit.contain),
               ),
             ),
             Padding(
@@ -483,16 +494,19 @@ class _HeroCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                  SizedBox(
+                    width: 216,
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
                   ),
                   const SizedBox(height: 5),
                   SizedBox(
-                    width: 230,
+                    width: 180,
                     child: Text(
                       subtitle,
                       style: Theme.of(context).textTheme.bodyMedium
