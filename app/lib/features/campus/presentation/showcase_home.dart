@@ -847,25 +847,71 @@ class _MaterialLightPainter extends CustomPainter {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              gleam.withValues(alpha: dark ? .58 : .38),
-              outline.withValues(alpha: .19),
-              gleam.withValues(alpha: dark ? .28 : .14),
+              gleam.withValues(alpha: dark ? .33 : .27),
+              outline.withValues(alpha: .15),
+              gleam.withValues(alpha: dark ? .18 : .12),
             ],
           ).createShader(bounds)
           ..style = PaintingStyle.stroke
+          ..strokeWidth = .9,
+      );
+      // The corner catches the light; each adjoining edge fades separately.
+      final litCorner = Path()
+        ..moveTo(1.1, radius + 1.1)
+        ..arcToPoint(
+          Offset(radius + 1.1, 1.1),
+          radius: Radius.circular(radius),
+        );
+      final topEdge = Rect.fromLTWH(
+        radius + 1.1,
+        .55,
+        size.width * (emphasis ? .35 : .45) - radius - 1.1,
+        1.1,
+      );
+      final sideEdge = Rect.fromLTWH(
+        .55,
+        radius + 1.1,
+        1.1,
+        size.height * (emphasis ? .24 : .27) - radius - 1.1,
+      );
+      if (emphasis) {
+        canvas.drawPath(
+          litCorner,
+          Paint()
+            ..color = gleam.withValues(alpha: dark ? .23 : .14)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        );
+      }
+      canvas.drawPath(
+        litCorner,
+        Paint()
+          ..color = gleam.withValues(alpha: dark ? .72 : .54)
+          ..style = PaintingStyle.stroke
           ..strokeWidth = 1.1,
       );
-      final top = Rect.fromLTWH(radius, 1, size.width - radius * 2, 1);
       canvas.drawRect(
-        top,
+        topEdge,
         Paint()
           ..shader = LinearGradient(
             colors: [
-              Colors.transparent,
-              gleam.withValues(alpha: dark ? .60 : .38),
+              gleam.withValues(alpha: dark ? .72 : .54),
               Colors.transparent,
             ],
-          ).createShader(top),
+          ).createShader(topEdge),
+      );
+      canvas.drawRect(
+        sideEdge,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              gleam.withValues(alpha: dark ? .72 : .54),
+              Colors.transparent,
+            ],
+          ).createShader(sideEdge),
       );
       if (emphasis) {
         final lowerRim = Rect.fromLTWH(
@@ -1187,60 +1233,140 @@ class _ShowcaseActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.lerp(colors.primary, colors.secondary, dark ? .35 : .16)!,
-              colors.primary,
-            ],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: colors.primary.withValues(alpha: dark ? .28 : .18),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: colors.onPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 17,
-                  color: colors.onPrimary,
+    final highContrast = MediaQuery.highContrastOf(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: highContrast
+            ? null
+            : [
+                BoxShadow(
+                  color: colors.primary.withValues(alpha: dark ? .24 : .14),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
                 ),
               ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: CustomPaint(
+          foregroundPainter: _ActionEdgePainter(
+            highlight: Color.lerp(colors.primary, Colors.white, .62)!,
+            shade: colors.onPrimary,
+            highContrast: highContrast,
+          ),
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(
+                    colors.primary,
+                    colors.secondary,
+                    dark ? .35 : .16,
+                  )!,
+                  colors.primary,
+                ],
+              ),
+            ),
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: colors.onPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 17,
+                      color: colors.onPrimary,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _ActionEdgePainter extends CustomPainter {
+  const _ActionEdgePainter({
+    required this.highlight,
+    required this.shade,
+    required this.highContrast,
+  });
+
+  final Color highlight;
+  final Color shade;
+  final bool highContrast;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final outline = RRect.fromRectAndRadius(
+      bounds.deflate(.6),
+      const Radius.circular(24),
+    );
+    canvas.drawRRect(
+      outline,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: highContrast
+              ? [shade, shade]
+              : [
+                  highlight.withValues(alpha: .86),
+                  highlight.withValues(alpha: .30),
+                  shade.withValues(alpha: .17),
+                ],
+        ).createShader(bounds)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = highContrast ? 1.5 : 1,
+    );
+    if (highContrast) return;
+    final top = Rect.fromLTWH(24, 1, size.width * .52, 1);
+    canvas.drawRect(
+      top,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            highlight.withValues(alpha: .65),
+            highlight.withValues(alpha: .35),
+            Colors.transparent,
+          ],
+        ).createShader(top),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ActionEdgePainter old) =>
+      old.highlight != highlight ||
+      old.shade != shade ||
+      old.highContrast != highContrast;
 }
 
 class _QuickTile extends StatelessWidget {
