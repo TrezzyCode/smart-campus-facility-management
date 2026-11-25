@@ -670,6 +670,9 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
                 height: 64,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
+                    if (constraints.maxWidth <= 12) {
+                      return const SizedBox(height: 64);
+                    }
                     return MouseRegion(
                       onHover: (event) => _setMagnifyX(event.localPosition.dx),
                       onExit: (_) {

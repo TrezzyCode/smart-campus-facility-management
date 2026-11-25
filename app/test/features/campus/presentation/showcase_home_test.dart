@@ -48,27 +48,79 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('No unread messages'), findsOneWidget);
         expect(find.text('Quick actions'), findsOneWidget);
-        final firstY = tester.getTopLeft(find.text('Book a space')).dy;
+        final firstY = tester.getTopLeft(find.text('Book a\nspace')).dy;
         final lastY = tester.getTopLeft(find.text('Messages')).dy;
-        expect(lastY - firstY, greaterThan(70));
+        if (width == 393) {
+          expect((lastY - firstY).abs(), lessThan(30));
+        } else {
+          expect(lastY - firstY, greaterThan(70));
+        }
         final titleBounds = tester.getRect(find.text('No unread messages'));
         final artworkBounds = tester.getRect(find.byType(ColorFiltered).last);
-        expect(titleBounds.overlaps(artworkBounds), isFalse);
+        expect(artworkBounds.right, greaterThan(titleBounds.right));
         final greetingBounds = tester.getRect(find.text('Hi, littleCat'));
         final campusBounds = tester.getRect(find.byType(ColorFiltered).first);
-        expect(greetingBounds.overlaps(campusBounds), isFalse);
+        expect(greetingBounds.right, lessThan(campusBounds.right));
         if (width == 393) {
           expect(
             tester.getTopLeft(find.text('More services')).dy,
             lessThan(740),
           );
         }
-        await tester.tap(find.text('Schedule').first);
+        await tester.tap(find.text('View schedule').first);
         expect(selected, 'schedule');
         expect(tester.takeException(), isNull);
       });
     }
   }
+
+  testWidgets(
+    'today cards swipe, select by dots, and open their destinations',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      String? selected;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.uniserve,
+          home: Scaffold(
+            body: ShowcaseHome(
+              name: 'littleCat',
+              isStudent: true,
+              messageCount: 0,
+              announcementCount: 2,
+              avatar: const CircleAvatar(child: Text('LC')),
+              logo: const SizedBox.square(dimension: 44),
+              onOpenAccount: () {},
+              onOpenServices: () {},
+              onOpenMessages: () => selected = 'messages',
+              onAction: (kind) => selected = kind,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 new announcements'), findsOneWidget);
+      await tester.drag(find.text('No unread messages'), const Offset(-220, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Your schedule'), findsOneWidget);
+      await tester.tap(find.text('View schedule'));
+      expect(selected, 'schedule');
+      await tester.drag(find.text('Your schedule'), const Offset(-220, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2 campus updates'), findsOneWidget);
+      await tester.tap(find.text('View updates'));
+      expect(selected, 'announcements');
+      await tester.tap(find.bySemanticsLabel('Show card 1 of 3'));
+      await tester.pumpAndSettle();
+      expect(find.text('No unread messages'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('showcase light follows touch and clears on release', (
     tester,

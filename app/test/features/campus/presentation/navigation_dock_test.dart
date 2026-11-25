@@ -115,6 +115,30 @@ void main() {
     expect(chosen, 3);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('dock tolerates a transient zero-width layout', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.uniserve,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 36,
+              child: CampusDockNavigationBar(
+                selectedIndex: 0,
+                destinations: const [
+                  CampusDockDestination(Icons.home_rounded, 'Home'),
+                  CampusDockDestination(Icons.grid_view_rounded, 'Services'),
+                ],
+                onSelected: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _DockTestHost extends StatefulWidget {

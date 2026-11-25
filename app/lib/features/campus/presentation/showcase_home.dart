@@ -148,15 +148,42 @@ class ShowcaseHome extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 10),
                               SizedBox(
-                                height: viewport.maxWidth < 360 ? 145 : 124,
-                                child: Row(
+                                height: viewport.maxWidth < 360 ? 176 : 170,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
                                   children: [
-                                    Expanded(
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: CustomPaint(
+                                          painter: _CampusStagePainter(colors),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: -18,
+                                      bottom: -5,
+                                      width: viewport.maxWidth < 360
+                                          ? 184
+                                          : 232,
+                                      height: viewport.maxWidth < 360
+                                          ? 130
+                                          : 158,
+                                      child: IgnorePointer(
+                                        child: _ThemedArtwork(
+                                          asset: 'assets/showcase_campus.png',
+                                          color: colors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      left: 2,
+                                      right: viewport.maxWidth < 360
+                                          ? 106
+                                          : 142,
+                                      top: 26,
                                       child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
@@ -169,7 +196,7 @@ class ShowcaseHome extends StatelessWidget {
                                                 .headlineMedium
                                                 ?.copyWith(
                                                   fontWeight: FontWeight.w800,
-                                                  letterSpacing: -.8,
+                                                  letterSpacing: -.9,
                                                 ),
                                           ),
                                           const SizedBox(height: 8),
@@ -185,37 +212,31 @@ class ShowcaseHome extends StatelessWidget {
                                                       colors.onSurfaceVariant,
                                                 ),
                                           ),
+                                          const SizedBox(height: 10),
+                                          Container(
+                                            width: 42,
+                                            height: 2,
+                                            decoration: BoxDecoration(
+                                              color: colors.primary.withValues(
+                                                alpha: .8,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(2),
+                                            ),
+                                          ),
                                         ],
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: viewport.maxWidth < 360
-                                          ? 138
-                                          : 178,
-                                      height: viewport.maxWidth < 360
-                                          ? 145
-                                          : 124,
-                                      child: IgnorePointer(
-                                        child: _ThemedArtwork(
-                                          asset: 'assets/showcase_campus.png',
-                                          color: colors.primary,
-                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 12),
-                              _HeroCard(
+                              _TodayCarousel(
                                 messageCount: messageCount,
                                 announcementCount: announcementCount,
-                                onTap: messageCount > 0
-                                    ? onOpenMessages
-                                    : () => onAction(
-                                        announcementCount > 0
-                                            ? 'announcements'
-                                            : 'schedule',
-                                      ),
+                                onMessages: onOpenMessages,
+                                onSchedule: () => onAction('schedule'),
+                                onAnnouncements: () =>
+                                    onAction('announcements'),
                               ),
                               const SizedBox(height: 16),
                               _SectionTitle(
@@ -223,16 +244,26 @@ class ShowcaseHome extends StatelessWidget {
                                 icon: Icons.grid_view_rounded,
                                 trailing: TextButton(
                                   onPressed: onOpenServices,
-                                  child: const Text('See all  →'),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text('See all'),
+                                      SizedBox(width: 4),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 17,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 10),
                               LayoutBuilder(
                                 builder: (context, bounds) {
-                                  final columns = bounds.maxWidth >= 600
+                                  final columns = bounds.maxWidth >= 340
                                       ? 4
                                       : 2;
-                                  const gap = 10.0;
+                                  const gap = 8.0;
                                   final width =
                                       (bounds.maxWidth - gap * (columns - 1)) /
                                       columns;
@@ -304,12 +335,214 @@ class _ThemedArtwork extends StatelessWidget {
   );
 }
 
+class _CampusStagePainter extends CustomPainter {
+  const _CampusStagePainter(this.colors);
+  final ColorScheme colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glow = Rect.fromCircle(
+      center: Offset(size.width * .78, size.height * .75),
+      radius: size.width * .48,
+    );
+    canvas.drawOval(
+      glow,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            colors.primary.withValues(alpha: .25),
+            colors.primary.withValues(alpha: .07),
+            Colors.transparent,
+          ],
+        ).createShader(glow),
+    );
+    final sweep = Path()
+      ..moveTo(size.width * .24, size.height * .98)
+      ..cubicTo(
+        size.width * .49,
+        size.height * .78,
+        size.width * .73,
+        size.height * 1.18,
+        size.width * 1.04,
+        size.height * .58,
+      );
+    canvas.drawPath(
+      sweep,
+      Paint()
+        ..color = colors.primary.withValues(alpha: .19)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 12
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+    );
+    canvas.drawPath(
+      sweep,
+      Paint()
+        ..color = colors.primary.withValues(alpha: .38)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CampusStagePainter old) => old.colors != colors;
+}
+
+enum _MiniIllustrationKind { calendar, megaphone }
+
+class _MiniIllustration extends StatelessWidget {
+  const _MiniIllustration({required this.kind, required this.color});
+  final _MiniIllustrationKind kind;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _MiniIllustrationPainter(
+      kind: kind,
+      color: color,
+      surface: Theme.of(context).colorScheme.surface,
+    ),
+  );
+}
+
+class _MiniIllustrationPainter extends CustomPainter {
+  const _MiniIllustrationPainter({
+    required this.kind,
+    required this.color,
+    required this.surface,
+  });
+  final _MiniIllustrationKind kind;
+  final Color color;
+  final Color surface;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 120, size.height / 110);
+    final shadow = Paint()
+      ..color = Colors.black.withValues(alpha: .26)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
+    final edge = Color.lerp(color, Colors.white, .48)!;
+    final face = Color.lerp(surface, color, .25)!;
+    if (kind == _MiniIllustrationKind.calendar) {
+      final sheet = Path()
+        ..moveTo(22, 21)
+        ..lineTo(104, 16)
+        ..lineTo(111, 83)
+        ..lineTo(30, 91)
+        ..close();
+      canvas.drawPath(sheet.shift(const Offset(3, 8)), shadow);
+      canvas.drawPath(
+        sheet,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [edge, face, color.withValues(alpha: .68)],
+          ).createShader(const Rect.fromLTWH(18, 14, 96, 82)),
+      );
+      canvas.drawPath(
+        sheet,
+        Paint()
+          ..color = edge.withValues(alpha: .88)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+      canvas.drawLine(
+        const Offset(25, 38),
+        const Offset(106, 33),
+        Paint()
+          ..color = color.withValues(alpha: .86)
+          ..strokeWidth = 6,
+      );
+      for (var i = 0; i < 3; i++) {
+        canvas.drawCircle(Offset(42 + i * 25, 16), 4, Paint()..color = edge);
+        for (var j = 0; j < 2; j++) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(36 + i * 24.0, 48 + j * 18.0, 12, 9),
+              const Radius.circular(2),
+            ),
+            Paint()
+              ..color = color.withValues(alpha: i == 1 && j == 0 ? .8 : .32),
+          );
+        }
+      }
+    } else {
+      final cone = Path()
+        ..moveTo(25, 45)
+        ..lineTo(88, 18)
+        ..quadraticBezierTo(106, 48, 91, 80)
+        ..lineTo(27, 62)
+        ..close();
+      canvas.drawPath(cone.shift(const Offset(3, 8)), shadow);
+      canvas.drawPath(
+        cone,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [edge, face, color],
+          ).createShader(const Rect.fromLTWH(20, 18, 88, 66)),
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(81, 17, 25, 64),
+        Paint()..color = edge,
+      );
+      canvas.drawOval(
+        const Rect.fromLTWH(86, 26, 15, 46),
+        Paint()..color = surface.withValues(alpha: .8),
+      );
+      final handle = Path()
+        ..moveTo(34, 63)
+        ..lineTo(52, 68)
+        ..lineTo(47, 96)
+        ..lineTo(35, 94)
+        ..close();
+      canvas.drawPath(handle, Paint()..color = color);
+      for (final line in [
+        (const Offset(106, 28), const Offset(117, 20)),
+        (const Offset(109, 48), const Offset(120, 47)),
+        (const Offset(105, 68), const Offset(117, 76)),
+      ]) {
+        canvas.drawLine(
+          line.$1,
+          line.$2,
+          Paint()
+            ..color = edge
+            ..strokeWidth = 2.4
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniIllustrationPainter old) =>
+      old.kind != kind || old.color != color || old.surface != surface;
+}
+
 class _ShowcaseBackdrop extends CustomPainter {
   const _ShowcaseBackdrop(this.colors);
   final ColorScheme colors;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final upperLight = Rect.fromCircle(
+      center: Offset(size.width * .78, size.height * .09),
+      radius: size.width * .76,
+    );
+    canvas.drawOval(
+      upperLight,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            colors.primary.withValues(alpha: .13),
+            colors.primary.withValues(alpha: .035),
+            Colors.transparent,
+          ],
+        ).createShader(upperLight),
+    );
     final wave = Path()
       ..moveTo(0, size.height * .84)
       ..cubicTo(
@@ -325,7 +558,7 @@ class _ShowcaseBackdrop extends CustomPainter {
       ..close();
     canvas.drawPath(
       wave,
-      Paint()..color = colors.primary.withValues(alpha: .07),
+      Paint()..color = colors.primary.withValues(alpha: .11),
     );
     final rim = Path()
       ..moveTo(0, size.height * .84)
@@ -340,7 +573,7 @@ class _ShowcaseBackdrop extends CustomPainter {
     canvas.drawPath(
       rim,
       Paint()
-        ..color = colors.primary.withValues(alpha: .18)
+        ..color = colors.primary.withValues(alpha: .34)
         ..strokeWidth = 1
         ..style = PaintingStyle.stroke,
     );
@@ -379,10 +612,12 @@ class _ShowcaseSurface extends StatefulWidget {
     required this.child,
     required this.onTap,
     this.radius = 25,
+    this.emphasis = false,
   });
   final Widget child;
   final VoidCallback onTap;
   final double radius;
+  final bool emphasis;
 
   @override
   State<_ShowcaseSurface> createState() => _ShowcaseSurfaceState();
@@ -431,15 +666,17 @@ class _ShowcaseSurfaceState extends State<_ShowcaseSurface> {
                   : [
                       BoxShadow(
                         color: colors.shadow.withValues(
-                          alpha: dark ? .36 : .12,
+                          alpha: dark ? (widget.emphasis ? .48 : .28) : .12,
                         ),
-                        blurRadius: dark ? 23 : 28,
-                        offset: const Offset(0, 11),
+                        blurRadius: widget.emphasis ? 30 : 18,
+                        offset: Offset(0, widget.emphasis ? 13 : 7),
                       ),
                       BoxShadow(
-                        color: gleam.withValues(alpha: dark ? .10 : .06),
-                        blurRadius: 20,
-                        offset: const Offset(0, 5),
+                        color: gleam.withValues(
+                          alpha: widget.emphasis ? (dark ? .17 : .10) : .04,
+                        ),
+                        blurRadius: widget.emphasis ? 28 : 12,
+                        offset: const Offset(0, 6),
                       ),
                     ],
             ),
@@ -460,15 +697,15 @@ class _ShowcaseSurfaceState extends State<_ShowcaseSurface> {
                           end: Alignment.bottomRight,
                           colors: [
                             Color.lerp(
-                              colors.surfaceContainerLow,
+                              colors.surfaceContainer,
                               gleam,
-                              dark ? .17 : .09,
+                              widget.emphasis ? (dark ? .22 : .12) : .06,
                             )!,
-                            colors.surfaceContainerLow,
+                            colors.surfaceContainer,
                             Color.lerp(
-                              colors.surfaceContainerLow,
+                              colors.surfaceContainer,
                               colors.primary,
-                              dark ? .17 : .08,
+                              widget.emphasis ? (dark ? .16 : .09) : .07,
                             )!,
                           ],
                         ),
@@ -487,6 +724,7 @@ class _ShowcaseSurfaceState extends State<_ShowcaseSurface> {
                           dark: dark,
                           highContrast: highContrast,
                           radius: widget.radius,
+                          emphasis: widget.emphasis,
                         ),
                       ),
                     ),
@@ -510,6 +748,7 @@ class _MaterialLightPainter extends CustomPainter {
     required this.dark,
     required this.highContrast,
     required this.radius,
+    required this.emphasis,
   });
 
   final Color gleam;
@@ -518,6 +757,7 @@ class _MaterialLightPainter extends CustomPainter {
   final bool dark;
   final bool highContrast;
   final double radius;
+  final bool emphasis;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -527,6 +767,20 @@ class _MaterialLightPainter extends CustomPainter {
       Radius.circular(radius),
     );
     if (!highContrast) {
+      if (emphasis) {
+        canvas.drawRRect(
+          shape,
+          Paint()
+            ..shader = RadialGradient(
+              center: const Alignment(1, 1),
+              radius: 1.1,
+              colors: [
+                gleam.withValues(alpha: dark ? .16 : .10),
+                Colors.transparent,
+              ],
+            ).createShader(bounds),
+        );
+      }
       // Restrict the moving reflection to the surface; text is painted later.
       if (spot case final point?) {
         canvas.save();
@@ -577,6 +831,25 @@ class _MaterialLightPainter extends CustomPainter {
             ],
           ).createShader(top),
       );
+      if (emphasis) {
+        final lowerRim = Rect.fromLTWH(
+          size.width * .42,
+          size.height - 3,
+          size.width * .48,
+          2,
+        );
+        canvas.drawRect(
+          lowerRim,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [
+                Colors.transparent,
+                gleam.withValues(alpha: dark ? .9 : .6),
+                Colors.transparent,
+              ],
+            ).createShader(lowerRim),
+        );
+      }
     }
   }
 
@@ -587,117 +860,282 @@ class _MaterialLightPainter extends CustomPainter {
       old.spot != spot ||
       old.dark != dark ||
       old.highContrast != highContrast ||
-      old.radius != radius;
+      old.radius != radius ||
+      old.emphasis != emphasis;
 }
 
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({
+class _TodayCarousel extends StatefulWidget {
+  const _TodayCarousel({
     required this.messageCount,
     required this.announcementCount,
-    required this.onTap,
+    required this.onMessages,
+    required this.onSchedule,
+    required this.onAnnouncements,
   });
 
   final int messageCount;
   final int announcementCount;
+  final VoidCallback onMessages;
+  final VoidCallback onSchedule;
+  final VoidCallback onAnnouncements;
+
+  @override
+  State<_TodayCarousel> createState() => _TodayCarouselState();
+}
+
+class _TodayCarouselState extends State<_TodayCarousel> {
+  int _page = 0;
+  double _dragDistance = 0;
+
+  void _select(int page) {
+    if (page == _page || page < 0 || page > 2) return;
+    setState(() => _page = page);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final noMotion = MediaQuery.disableAnimationsOf(context);
+    final cards = [
+      _HeroCard(
+        key: const ValueKey(0),
+        badge: 'Today',
+        title: widget.messageCount > 0
+            ? '${widget.messageCount} unread ${widget.messageCount == 1 ? 'message' : 'messages'}'
+            : 'No unread messages',
+        subtitle: widget.announcementCount > 0
+            ? '${widget.announcementCount} new ${widget.announcementCount == 1 ? 'announcement' : 'announcements'}'
+            : 'Check your schedule and campus updates.',
+        actionLabel: widget.messageCount > 0 ? 'Open inbox' : 'View schedule',
+        art: _ThemedArtwork(
+          asset: 'assets/showcase_cap.png',
+          color: scheme.primary,
+        ),
+        onTap: widget.messageCount > 0 ? widget.onMessages : widget.onSchedule,
+      ),
+      _HeroCard(
+        key: const ValueKey(1),
+        badge: 'Plan ahead',
+        title: 'Your schedule',
+        subtitle: 'Classes, bookings and plans in one place.',
+        actionLabel: 'View schedule',
+        art: _MiniIllustration(
+          kind: _MiniIllustrationKind.calendar,
+          color: scheme.primary,
+        ),
+        onTap: widget.onSchedule,
+      ),
+      _HeroCard(
+        key: const ValueKey(2),
+        badge: 'Campus news',
+        title: widget.announcementCount > 0
+            ? '${widget.announcementCount} campus updates'
+            : 'Stay in the loop',
+        subtitle: 'Important announcements from your campus.',
+        actionLabel: 'View updates',
+        art: _MiniIllustration(
+          kind: _MiniIllustrationKind.megaphone,
+          color: scheme.primary,
+        ),
+        onTap: widget.onAnnouncements,
+      ),
+    ];
+    return Column(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: (_) => _dragDistance = 0,
+          onHorizontalDragUpdate: (details) =>
+              _dragDistance += details.delta.dx,
+          onHorizontalDragEnd: (details) {
+            final velocity = details.primaryVelocity ?? 0;
+            if (_dragDistance.abs() < 38 && velocity.abs() < 300) return;
+            _select(_page + (_dragDistance < 0 || velocity < -300 ? 1 : -1));
+          },
+          child: AnimatedSize(
+            duration: noMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            child: AnimatedSwitcher(
+              duration: noMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(.06, 0),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: cards[_page],
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var page = 0; page < cards.length; page++)
+              Semantics(
+                label: 'Show card ${page + 1} of 3',
+                selected: page == _page,
+                button: true,
+                child: SizedBox(
+                  width: 36,
+                  height: 28,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => _select(page),
+                    child: Center(
+                      child: AnimatedContainer(
+                        duration: noMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        width: page == _page ? 17 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(
+                            alpha: page == _page ? 1 : .36,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({
+    super.key,
+    required this.badge,
+    required this.title,
+    required this.subtitle,
+    required this.actionLabel,
+    required this.art,
+    required this.onTap,
+  });
+
+  final String badge;
+  final String title;
+  final String subtitle;
+  final String actionLabel;
+  final Widget art;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final title = messageCount > 0
-        ? '$messageCount unread ${messageCount == 1 ? 'message' : 'messages'}'
-        : 'No unread messages';
-    final subtitle = announcementCount > 0
-        ? '$announcementCount new ${announcementCount == 1 ? 'announcement' : 'announcements'}'
-        : 'Check your schedule and campus updates.';
     return _ShowcaseSurface(
       onTap: onTap,
       radius: 30,
+      emphasis: true,
       child: LayoutBuilder(
-        builder: (context, bounds) => Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
+        builder: (context, bounds) {
+          final compact = bounds.maxWidth < 320;
+          final inset = compact ? 16.0 : 19.0;
+          return SizedBox(
+            height: compact ? 234 : 214,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  right: compact ? -12 : -14,
+                  bottom: compact ? -10 : -14,
+                  width: compact ? 116 : 165,
+                  height: compact ? 124 : 158,
+                  child: IgnorePointer(child: art),
+                ),
+                Positioned.fill(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(inset, 17, 16, 17),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: colors.primary.withValues(alpha: .15),
-                            borderRadius: BorderRadius.circular(30),
+                            gradient: LinearGradient(
+                              colors: [
+                                colors.primary.withValues(alpha: .30),
+                                colors.primary.withValues(alpha: .12),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: colors.primary.withValues(alpha: .28),
+                            ),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
-                              vertical: 7,
+                              vertical: 6,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.calendar_today_outlined,
-                                  size: 17,
+                                  size: 15,
                                   color: colors.primary,
                                 ),
                                 const SizedBox(width: 7),
-                                const Text(
-                                  'Today',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                Text(
+                                  badge,
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                        const SizedBox(height: 11),
+                        SizedBox(
+                          width: bounds.maxWidth - (compact ? 64 : 82),
+                          child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontSize: compact ? 20 : 21,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.5,
+                                ),
+                          ),
                         ),
+                        const SizedBox(height: 5),
+                        SizedBox(
+                          width: bounds.maxWidth - (compact ? 116 : 135),
+                          child: Text(
+                            subtitle,
+                            maxLines: compact ? 3 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ),
+                        const Spacer(),
+                        _ShowcaseActionButton(label: actionLabel, onTap: onTap),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: bounds.maxWidth < 300 ? 72 : 100,
-                    height: 90,
-                    child: IgnorePointer(
-                      child: _ThemedArtwork(
-                        asset: 'assets/showcase_cap.png',
-                        color: colors.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                subtitle,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: colors.onSurfaceVariant),
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _ShowcaseActionButton(
-                  onTap: onTap,
-                  label: messageCount > 0
-                      ? 'Inbox'
-                      : announcementCount > 0
-                      ? 'Updates'
-                      : 'Schedule',
                 ),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -776,23 +1214,39 @@ class _QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final label = switch (action.kind) {
+      'booking' => 'Book a\nspace',
+      'maintenance' when action.label == 'Report an issue' => 'Report\nissue',
+      _ => action.label,
+    };
     return _ShowcaseSurface(
       onTap: onTap,
+      radius: 19,
       child: SizedBox(
-        height: 82,
+        height: 112,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 13),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(action.icon, color: colors.primary, size: 27),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  action.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+              ShaderMask(
+                shaderCallback: (bounds) => LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [colors.secondary, colors.primary],
+                ).createShader(bounds),
+                child: Icon(action.icon, color: Colors.white, size: 30),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontSize: 12,
+                  height: 1.12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -807,57 +1261,103 @@ class _ServiceTile extends StatelessWidget {
   const _ServiceTile({required this.action, required this.onTap});
   final _HomeAction action;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return _ShowcaseSurface(
       onTap: onTap,
+      radius: 22,
       child: SizedBox(
-        height: 77,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: SizedBox.square(
-                  dimension: 48,
-                  child: Icon(action.icon, color: colors.primary),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      action.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+        height: 94,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final showArt =
+                bounds.maxWidth >= 340 && action.kind != 'attendance';
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          colors.primary.withValues(alpha: .28),
+                          colors.primary.withValues(alpha: .09),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: colors.primary.withValues(alpha: .24),
+                      ),
                     ),
-                    Text(
-                      action.kind == 'schedule'
-                          ? 'See events and updates.'
-                          : action.kind == 'announcements'
-                          ? 'Important campus messages.'
-                          : 'Open campus service.',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: colors.onSurfaceVariant),
+                    child: SizedBox.square(
+                      dimension: 48,
+                      child: Icon(action.icon, color: colors.primary, size: 27),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          action.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          action.kind == 'schedule'
+                              ? 'See events and updates.'
+                              : action.kind == 'announcements'
+                              ? 'Important campus messages.'
+                              : 'Open campus service.',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (showArt)
+                    SizedBox(
+                      width: 64,
+                      height: 76,
+                      child: IgnorePointer(
+                        child: _MiniIllustration(
+                          kind: action.kind == 'announcements'
+                              ? _MiniIllustrationKind.megaphone
+                              : _MiniIllustrationKind.calendar,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(width: 5),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: .16),
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox.square(
+                      dimension: 26,
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: colors.primary,
+                        size: 17,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Icon(Icons.arrow_forward_rounded, color: colors.primary),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
