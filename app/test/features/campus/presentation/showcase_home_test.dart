@@ -54,4 +54,53 @@ void main() {
       });
     }
   }
+
+  testWidgets('showcase light follows touch and clears on release', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.uniserve,
+        home: Scaffold(
+          body: ShowcaseHome(
+            name: 'littleCat',
+            isStudent: true,
+            messageCount: 0,
+            announcementCount: 0,
+            avatar: const CircleAvatar(child: Text('LC')),
+            logo: const SizedBox.square(dimension: 44),
+            onOpenAccount: () {},
+            onOpenServices: () {},
+            onOpenMessages: () {},
+            onAction: (_) {},
+          ),
+        ),
+      ),
+    );
+    bool hasTouchLight() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .any(
+          (paint) =>
+              paint.painter?.runtimeType.toString() ==
+                  '_MaterialLightPainter' &&
+              (paint.painter as dynamic).spot != null,
+        );
+    expect(hasTouchLight(), isFalse);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('No unread messages')),
+    );
+    await finger.moveBy(const Offset(12, 8));
+    await tester.pump();
+    expect(hasTouchLight(), isTrue);
+    await finger.up();
+    await tester.pump();
+    expect(hasTouchLight(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
 }

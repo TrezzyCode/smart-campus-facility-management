@@ -130,6 +130,11 @@ class ShowcaseHome extends StatelessWidget {
                                     ),
                                   ),
                                   IconButton(
+                                    tooltip: 'Open account',
+                                    onPressed: onOpenAccount,
+                                    icon: avatar,
+                                  ),
+                                  IconButton(
                                     tooltip: 'Open inbox',
                                     onPressed: onOpenMessages,
                                     icon: Badge(
@@ -141,34 +146,29 @@ class ShowcaseHome extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  IconButton(
-                                    tooltip: 'Open account',
-                                    onPressed: onOpenAccount,
-                                    icon: avatar,
-                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 18),
                               SizedBox(
-                                height: 172,
+                                height: 145,
                                 child: Stack(
                                   children: [
                                     Positioned(
-                                      right: -18,
-                                      bottom: -5,
-                                      width: 216,
-                                      height: 159,
+                                      right: -16,
+                                      bottom: -3,
+                                      width: 208,
+                                      height: 132,
                                       child: IgnorePointer(
-                                        child: Image.asset(
-                                          'assets/showcase_campus.png',
-                                          fit: BoxFit.contain,
+                                        child: _ThemedArtwork(
+                                          asset: 'assets/showcase_campus.png',
+                                          color: colors.primary,
                                         ),
                                       ),
                                     ),
                                     Positioned(
                                       left: 0,
-                                      right: 105,
-                                      top: 12,
+                                      right: 95,
+                                      top: 9,
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
@@ -215,7 +215,7 @@ class ShowcaseHome extends StatelessWidget {
                                             : 'schedule',
                                       ),
                               ),
-                              const SizedBox(height: 30),
+                              const SizedBox(height: 20),
                               _SectionTitle(
                                 title: 'Quick actions',
                                 icon: Icons.grid_view_rounded,
@@ -224,7 +224,7 @@ class ShowcaseHome extends StatelessWidget {
                                   child: const Text('See all  →'),
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 10),
                               LayoutBuilder(
                                 builder: (context, bounds) {
                                   final columns = bounds.maxWidth >= 340
@@ -250,18 +250,18 @@ class ShowcaseHome extends StatelessWidget {
                                   );
                                 },
                               ),
-                              const SizedBox(height: 32),
+                              const SizedBox(height: 26),
                               const _SectionTitle(
                                 title: 'More services',
                                 icon: Icons.layers_outlined,
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 10),
                               for (final action in more) ...[
                                 _ServiceTile(
                                   action: action,
                                   onTap: () => onAction(action.kind),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 9),
                               ],
                             ],
                           ),
@@ -284,6 +284,22 @@ class _HomeAction {
   final String kind;
   final String label;
   final IconData icon;
+}
+
+class _ThemedArtwork extends StatelessWidget {
+  const _ThemedArtwork({required this.asset, required this.color});
+
+  final String asset;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ColorFiltered(
+    colorFilter: ColorFilter.mode(
+      color.withValues(alpha: .22),
+      BlendMode.color,
+    ),
+    child: Image.asset(asset, fit: BoxFit.contain),
+  );
 }
 
 class _ShowcaseBackdrop extends CustomPainter {
@@ -356,7 +372,7 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
-class _ShowcaseSurface extends StatelessWidget {
+class _ShowcaseSurface extends StatefulWidget {
   const _ShowcaseSurface({
     required this.child,
     required this.onTap,
@@ -367,52 +383,209 @@ class _ShowcaseSurface extends StatelessWidget {
   final double radius;
 
   @override
+  State<_ShowcaseSurface> createState() => _ShowcaseSurfaceState();
+}
+
+class _ShowcaseSurfaceState extends State<_ShowcaseSurface> {
+  Offset? _light;
+
+  void _move(PointerEvent event) {
+    if (MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.highContrastOf(context)) {
+      return;
+    }
+    if (_light == event.localPosition) {
+      return;
+    }
+    setState(() => _light = event.localPosition);
+  }
+
+  void _clear() {
+    if (_light == null) return;
+    setState(() => _light = null);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final highContrast = MediaQuery.highContrastOf(context);
-    return SpringPressable(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          boxShadow: highContrast
-              ? null
-              : [
-                  BoxShadow(
-                    color: colors.shadow.withValues(alpha: dark ? .28 : .10),
-                    blurRadius: 20,
-                    offset: const Offset(0, 9),
-                  ),
-                ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
+    final gleam = Color.lerp(colors.primary, colors.secondary, .32)!;
+    return MouseRegion(
+      onHover: _move,
+      onExit: (_) => _clear(),
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _move,
+        onPointerMove: _move,
+        onPointerUp: (_) => _clear(),
+        onPointerCancel: (_) => _clear(),
+        child: SpringPressable(
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(colors.surfaceContainerLow, colors.onSurface, dark ? .08 : .018)!,
-                  colors.surfaceContainerLow,
-                  Color.lerp(colors.surfaceContainerLow, colors.primary, dark ? .11 : .055)!,
-                ],
+              borderRadius: BorderRadius.circular(widget.radius),
+              boxShadow: highContrast
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: colors.shadow.withValues(
+                          alpha: dark ? .36 : .12,
+                        ),
+                        blurRadius: dark ? 23 : 28,
+                        offset: const Offset(0, 11),
+                      ),
+                      BoxShadow(
+                        color: gleam.withValues(alpha: dark ? .10 : .06),
+                        blurRadius: 20,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(widget.radius),
               ),
-              border: Border.all(
-                color: colors.onSurface.withValues(alpha: dark ? .14 : .09),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(widget.radius),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color.lerp(
+                              colors.surfaceContainerLow,
+                              gleam,
+                              dark ? .17 : .09,
+                            )!,
+                            colors.surfaceContainerLow,
+                            Color.lerp(
+                              colors.surfaceContainerLow,
+                              colors.primary,
+                              dark ? .17 : .08,
+                            )!,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _MaterialLightPainter(
+                          gleam: gleam,
+                          outline: colors.outlineVariant,
+                          spot: MediaQuery.disableAnimationsOf(context)
+                              ? null
+                              : _light,
+                          dark: dark,
+                          highContrast: highContrast,
+                          radius: widget.radius,
+                        ),
+                      ),
+                    ),
+                  ),
+                  InkWell(onTap: widget.onTap, child: widget.child),
+                ],
               ),
             ),
-            child: InkWell(onTap: onTap, child: child),
           ),
         ),
       ),
     );
   }
+}
+
+class _MaterialLightPainter extends CustomPainter {
+  const _MaterialLightPainter({
+    required this.gleam,
+    required this.outline,
+    required this.spot,
+    required this.dark,
+    required this.highContrast,
+    required this.radius,
+  });
+
+  final Color gleam;
+  final Color outline;
+  final Offset? spot;
+  final bool dark;
+  final bool highContrast;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final shape = RRect.fromRectAndRadius(
+      bounds.deflate(.6),
+      Radius.circular(radius),
+    );
+    if (!highContrast) {
+      // Restrict the moving reflection to the surface; text is painted later.
+      if (spot case final point?) {
+        canvas.save();
+        canvas.clipRRect(shape);
+        canvas.drawRect(
+          bounds,
+          Paint()
+            ..shader = RadialGradient(
+              center: Alignment(
+                (point.dx / size.width) * 2 - 1,
+                (point.dy / size.height) * 2 - 1,
+              ),
+              radius: .68,
+              colors: [
+                gleam.withValues(alpha: dark ? .30 : .19),
+                gleam.withValues(alpha: .08),
+                Colors.transparent,
+              ],
+              stops: const [0, .35, 1],
+            ).createShader(bounds),
+        );
+        canvas.restore();
+      }
+      canvas.drawRRect(
+        shape,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              gleam.withValues(alpha: dark ? .58 : .38),
+              outline.withValues(alpha: .19),
+              gleam.withValues(alpha: dark ? .28 : .14),
+            ],
+          ).createShader(bounds)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.1,
+      );
+      final top = Rect.fromLTWH(radius, 1, size.width - radius * 2, 1);
+      canvas.drawRect(
+        top,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              Colors.transparent,
+              gleam.withValues(alpha: dark ? .60 : .38),
+              Colors.transparent,
+            ],
+          ).createShader(top),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MaterialLightPainter old) =>
+      old.gleam != gleam ||
+      old.outline != outline ||
+      old.spot != spot ||
+      old.dark != dark ||
+      old.highContrast != highContrast ||
+      old.radius != radius;
 }
 
 class _HeroCard extends StatelessWidget {
@@ -439,14 +612,18 @@ class _HeroCard extends StatelessWidget {
       onTap: onTap,
       radius: 30,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 220),
+        constraints: const BoxConstraints(minHeight: 194),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
               colors.surfaceContainerLow.withValues(alpha: .96),
-              Color.lerp(colors.surfaceContainerLow, colors.primary, dark ? .23 : .12)!,
+              Color.lerp(
+                colors.surfaceContainerLow,
+                colors.primary,
+                dark ? .23 : .12,
+              )!,
             ],
           ),
         ),
@@ -455,14 +632,17 @@ class _HeroCard extends StatelessWidget {
             Positioned(
               right: -10,
               bottom: -5,
-              width: 145,
-              height: 150,
+              width: 135,
+              height: 138,
               child: IgnorePointer(
-                child: Image.asset('assets/showcase_cap.png', fit: BoxFit.contain),
+                child: _ThemedArtwork(
+                  asset: 'assets/showcase_cap.png',
+                  color: colors.primary,
+                ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -493,7 +673,7 @@ class _HeroCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: 216,
                     child: Text(
@@ -513,23 +693,81 @@ class _HeroCard extends StatelessWidget {
                           ?.copyWith(color: colors.onSurfaceVariant),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: onTap,
-                    iconAlignment: IconAlignment.end,
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    label: Text(
-                      messageCount > 0
-                          ? 'Open inbox'
-                          : announcementCount > 0
-                          ? 'View updates'
-                          : 'View schedule',
-                    ),
+                  const SizedBox(height: 12),
+                  _ShowcaseActionButton(
+                    onTap: onTap,
+                    label: messageCount > 0
+                        ? 'Open inbox'
+                        : announcementCount > 0
+                        ? 'View updates'
+                        : 'View schedule',
                   ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShowcaseActionButton extends StatelessWidget {
+  const _ShowcaseActionButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.lerp(colors.primary, colors.secondary, dark ? .35 : .16)!,
+              colors.primary,
+            ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.primary.withValues(alpha: dark ? .28 : .18),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colors.onPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 17,
+                  color: colors.onPrimary,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -546,7 +784,7 @@ class _QuickTile extends StatelessWidget {
     return _ShowcaseSurface(
       onTap: onTap,
       child: SizedBox(
-        height: 112,
+        height: 104,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
           child: Column(
@@ -580,7 +818,7 @@ class _ServiceTile extends StatelessWidget {
     return _ShowcaseSurface(
       onTap: onTap,
       child: SizedBox(
-        height: 86,
+        height: 77,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
@@ -629,98 +867,4 @@ class _ServiceTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _CampusIllustration extends CustomPainter {
-  const _CampusIllustration(this.colors);
-  final ColorScheme colors;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = colors.primary.withValues(alpha: .16);
-    canvas.drawOval(Rect.fromLTWH(0, size.height * .72, size.width, 44), paint);
-    final stroke = Paint()
-      ..color = colors.primary.withValues(alpha: .55)
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
-    final roof = Path()
-      ..moveTo(8, 53)
-      ..lineTo(size.width / 2, 12)
-      ..lineTo(size.width - 8, 53)
-      ..close();
-    canvas.drawPath(roof, stroke);
-    canvas.drawLine(const Offset(24, 65), Offset(size.width - 24, 65), stroke);
-    for (var x = 35.0; x < size.width - 30; x += 32) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, 68, 13, 58),
-          const Radius.circular(3),
-        ),
-        Paint()..color = colors.primary.withValues(alpha: .27),
-      );
-    }
-    canvas.drawLine(
-      const Offset(18, 128),
-      Offset(size.width - 18, 128),
-      stroke,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CampusIllustration oldDelegate) =>
-      oldDelegate.colors != colors;
-}
-
-class _CapIllustration extends CustomPainter {
-  const _CapIllustration(this.colors);
-  final ColorScheme colors;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final shadow = Paint()..color = colors.primary.withValues(alpha: .12);
-    canvas.drawOval(Rect.fromLTWH(8, 108, 140, 40), shadow);
-    final book = Paint()..color = colors.primary.withValues(alpha: .24);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(28, 96, 110, 25),
-        const Radius.circular(6),
-      ),
-      book,
-    );
-    final cap = Paint()..color = colors.onSurface.withValues(alpha: .78);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(49, 63, 72, 43),
-        const Radius.circular(8),
-      ),
-      cap,
-    );
-    final top = Path()
-      ..moveTo(6, 61)
-      ..lineTo(83, 25)
-      ..lineTo(158, 61)
-      ..lineTo(83, 91)
-      ..close();
-    canvas.drawPath(
-      top,
-      Paint()..color = colors.primary.withValues(alpha: .86),
-    );
-    final tassel = Paint()
-      ..color = colors.secondary
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke;
-    final line = Path()
-      ..moveTo(83, 60)
-      ..lineTo(139, 68)
-      ..lineTo(139, 116);
-    canvas.drawPath(line, tassel);
-    canvas.drawCircle(
-      const Offset(139, 119),
-      7,
-      Paint()..color = colors.secondary,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CapIllustration oldDelegate) =>
-      oldDelegate.colors != colors;
 }
