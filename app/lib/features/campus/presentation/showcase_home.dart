@@ -296,7 +296,7 @@ class _ThemedArtwork extends StatelessWidget {
   Widget build(BuildContext context) => ColorFiltered(
     colorFilter: ColorFilter.mode(
       color.withValues(alpha: .22),
-      BlendMode.color,
+      BlendMode.srcATop,
     ),
     child: Image.asset(asset, fit: BoxFit.contain),
   );
@@ -601,7 +601,6 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final title = messageCount > 0
         ? '$messageCount unread ${messageCount == 1 ? 'message' : 'messages'}'
         : 'No unread messages';
@@ -611,22 +610,8 @@ class _HeroCard extends StatelessWidget {
     return _ShowcaseSurface(
       onTap: onTap,
       radius: 30,
-      child: Container(
+      child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 194),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              colors.surfaceContainerLow.withValues(alpha: .96),
-              Color.lerp(
-                colors.surfaceContainerLow,
-                colors.primary,
-                dark ? .23 : .12,
-              )!,
-            ],
-          ),
-        ),
         child: Stack(
           children: [
             Positioned(

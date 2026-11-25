@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uniserve_app/core/theme/app_theme.dart';
 import 'package:uniserve_app/features/campus/presentation/showcase_home.dart';
@@ -101,6 +104,94 @@ void main() {
     await finger.up();
     await tester.pump();
     expect(hasTouchLight(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('art remains transparent and card glint changes pixels', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final captureKey = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.uniserve,
+        home: RepaintBoundary(
+          key: captureKey,
+          child: Scaffold(
+            body: ShowcaseHome(
+              name: 'littleCat',
+              isStudent: true,
+              messageCount: 0,
+              announcementCount: 0,
+              avatar: const CircleAvatar(child: Text('LC')),
+              logo: const SizedBox.square(dimension: 44),
+              onOpenAccount: () {},
+              onOpenServices: () {},
+              onOpenMessages: () {},
+              onAction: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<List<int>> pixelAt(Offset point) async => (await tester.runAsync(
+      () async {
+        final boundary =
+            captureKey.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 1);
+        final bytes = (await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        final offset = (point.dy.round() * image.width + point.dx.round()) * 4;
+        final rgba = List<int>.generate(
+          4,
+          (index) => bytes.getUint8(offset + index),
+        );
+        image.dispose();
+        return rgba;
+      },
+    ))!;
+
+    final art = find.byType(ColorFiltered).first;
+    final artTopLeft = tester.getTopLeft(art);
+    final inside = await pixelAt(artTopLeft + const Offset(4, 4));
+    final outside = await pixelAt(artTopLeft + const Offset(4, -4));
+    for (var channel = 0; channel < 3; channel++) {
+      expect((inside[channel] - outside[channel]).abs(), lessThan(24));
+    }
+
+    final card = find
+        .ancestor(
+          of: find.text('No unread messages'),
+          matching: find.byWidgetPredicate(
+            (widget) => widget.runtimeType.toString() == '_ShowcaseSurface',
+          ),
+        )
+        .first;
+    final cardTopLeft = tester.getTopLeft(card);
+    final cardSize = tester.getSize(card);
+    final point = cardTopLeft + Offset(cardSize.width - 48, 44);
+    final before = await pixelAt(point);
+    final finger = await tester.startGesture(point);
+    await tester.pump();
+    final during = await pixelAt(point);
+    expect(
+      List<int>.generate(
+        3,
+        (i) => (during[i] - before[i]).abs(),
+      ).reduce((a, b) => a + b),
+      greaterThan(12),
+    );
+    await finger.up();
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 }
