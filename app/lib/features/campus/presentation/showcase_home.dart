@@ -326,13 +326,49 @@ class _ThemedArtwork extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => ColorFiltered(
-    colorFilter: ColorFilter.mode(
-      color.withValues(alpha: .22),
-      BlendMode.srcATop,
-    ),
-    child: Image.asset(asset, fit: BoxFit.contain),
-  );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final shadow = Color.lerp(color, scheme.surface, dark ? .72 : .26)!;
+    final light = Color.lerp(color, scheme.onSurface, dark ? .48 : .70)!;
+
+    // Both illustrations share one material: their original lighting becomes
+    // the active theme's shadow and highlight, while the PNG alpha is retained.
+    final palette = ColorFilter.matrix([
+      .2126 * (light.r - shadow.r),
+      .7152 * (light.r - shadow.r),
+      .0722 * (light.r - shadow.r),
+      0,
+      shadow.r * 255,
+      .2126 * (light.g - shadow.g),
+      .7152 * (light.g - shadow.g),
+      .0722 * (light.g - shadow.g),
+      0,
+      shadow.g * 255,
+      .2126 * (light.b - shadow.b),
+      .7152 * (light.b - shadow.b),
+      .0722 * (light.b - shadow.b),
+      0,
+      shadow.b * 255,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ]);
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => const RadialGradient(
+        radius: .76,
+        stops: [0, .66, 1],
+        colors: [Colors.white, Colors.white, Colors.transparent],
+      ).createShader(bounds),
+      child: ColorFiltered(
+        colorFilter: palette,
+        child: Image.asset(asset, fit: BoxFit.contain),
+      ),
+    );
+  }
 }
 
 class _CampusStagePainter extends CustomPainter {
