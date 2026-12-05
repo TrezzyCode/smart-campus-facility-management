@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/backend/backend_providers.dart';
+import '../../../core/backend/reconciled_feed.dart';
 
 class MessagingFailure implements Exception {
   const MessagingFailure(this.message);
@@ -344,8 +345,12 @@ class TypingSession {
 }
 
 class MessagingRepository {
-  const MessagingRepository(this._client);
+  MessagingRepository(this._client) : _accountId = _client.auth.currentUser?.id;
   final SupabaseClient _client;
+  final String? _accountId;
+  ReconciledFeed<List<AppNotification>>? _notificationFeed;
+
+  void dispose() => _notificationFeed?.dispose();
 
   String? get currentUserId => _client.auth.currentUser?.id;
 
@@ -443,18 +448,65 @@ class MessagingRepository {
   });
 
   Stream<List<AppNotification>> notifications() {
-    final userId = currentUserId;
+    final userId = _accountId;
     if (userId == null) return const Stream.empty();
-    return _client
-        .from('in_app_notifications')
-        .stream(primaryKey: ['id'])
-        .eq('recipient_id', userId)
-        .order('created_at', ascending: false)
-        .map(
-          (rows) => rows
-              .map((row) => AppNotification.fromJson(row))
-              .toList(growable: false),
-        );
+    _notificationFeed ??= ReconciledFeed<List<AppNotification>>(
+      isCurrentAccount: () => currentUserId == userId,
+      fetch: () async {
+        final result = <AppNotification>[];
+        String? beforeTime;
+        String? beforeId;
+        while (true) {
+          if (currentUserId != userId) return <AppNotification>[];
+          final rows = await _client
+              .rpc<List<dynamic>>(
+                'get_my_notifications',
+                params: {
+                  'before_created_at': beforeTime,
+                  'before_id': beforeId,
+                },
+              )
+              .limit(1000);
+          result.addAll(
+            rows.map(
+              (row) => AppNotification.fromJson(row as Map<String, dynamic>),
+            ),
+          );
+          if (rows.length < 1000) return result;
+          final last = rows.last as Map<String, dynamic>;
+          beforeTime = last['created_at'] as String;
+          beforeId = last['id'] as String;
+        }
+      },
+      changes: () => _client
+          .from('in_app_notifications')
+          .stream(primaryKey: ['id'])
+          .eq('recipient_id', userId)
+          .order('created_at', ascending: false),
+    );
+    return _notificationFeed!.stream;
+  }
+
+  Future<void> refreshNotifications() async {
+    notifications();
+    try {
+      await _notificationFeed?.refresh();
+    } on PostgrestException catch (error) {
+      throw MessagingFailure(_friendly(error));
+    } catch (_) {
+      throw const MessagingFailure('Could not sync read status. Try again.');
+    }
+  }
+
+  Future<void> markVisibleNotificationsRead(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    final values = ids.toList(growable: false);
+    for (var offset = 0; offset < values.length; offset += 500) {
+      await _rpc('mark_visible_chat_notifications_read', {
+        'target_notification_ids': values.skip(offset).take(500).toList(),
+      });
+    }
+    await refreshNotifications();
   }
 
   TypingSession typingSession(String topic) {
@@ -465,16 +517,23 @@ class MessagingRepository {
     return TypingSession(client: _client, topic: topic, userId: userId);
   }
 
-  Future<void> markNotificationsRead(String kind, {String? conversationId}) =>
-      _rpc('mark_chat_notifications_read', {
-        'notification_kind': kind,
-        'target_conversation_id': conversationId,
-      });
+  Future<void> markNotificationsRead(
+    String kind, {
+    String? conversationId,
+  }) async {
+    await _rpc('mark_chat_notifications_read', {
+      'notification_kind': kind,
+      'target_conversation_id': conversationId,
+    });
+    await refreshNotifications();
+  }
 
-  Future<void> markNotificationRead(String notificationId) => _rpc(
-    'mark_notification_read',
-    {'target_notification_id': notificationId},
-  );
+  Future<void> markNotificationRead(String notificationId) async {
+    await _rpc('mark_notification_read', {
+      'target_notification_id': notificationId,
+    });
+    await refreshNotifications();
+  }
 
   Future<void> markContactNotificationsRead(String contactId) => _rpc(
     'mark_contact_chat_notifications_read',
@@ -520,10 +579,12 @@ class MessagingRepository {
     }
   }
 
-  Future<void> resolveConversation(String conversationId) => _rpc(
-    'resolve_direct_conversation',
-    {'target_conversation_id': conversationId},
-  );
+  Future<void> resolveConversation(String conversationId) async {
+    await _rpc('resolve_direct_conversation', {
+      'target_conversation_id': conversationId,
+    });
+    await refreshNotifications();
+  }
 
   Future<List<AiReviewDraft>> pendingAiReviews() async {
     try {
@@ -737,13 +798,20 @@ class MessagingRepository {
       _rpc('delete_direct_message', {'target_message_id': id});
 
   Future<void> _rpc(String function, Map<String, dynamic> params) async {
+    if (_accountId == null || currentUserId != _accountId) {
+      throw const MessagingFailure('Your account changed. Reopen this page.');
+    }
     if ((params['message_body'] as String?)?.isEmpty == true) {
       throw const MessagingFailure('Enter a message first.');
     }
     try {
-      await _client.rpc<Object?>(function, params: params);
+      await _client
+          .rpc<Object?>(function, params: params)
+          .timeout(const Duration(seconds: 12));
     } on PostgrestException catch (error) {
       throw MessagingFailure(_friendly(error));
+    } catch (_) {
+      throw const MessagingFailure('Could not save changes. Try again.');
     }
   }
 
@@ -773,6 +841,10 @@ String _imageMime(String name) {
 }
 
 final messagingRepositoryProvider = Provider<MessagingRepository?>((ref) {
+  ref.watch(backendAccountIdProvider);
   final client = ref.watch(supabaseClientProvider);
-  return client == null ? null : MessagingRepository(client);
+  if (client == null) return null;
+  final repository = MessagingRepository(client);
+  ref.onDispose(repository.dispose);
+  return repository;
 });

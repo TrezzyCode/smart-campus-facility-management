@@ -2,6 +2,12 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/uni_tokens.dart';
+import '../../../core/widgets/ink_paper.dart';
+
+import '../../../core/theme/uni_icons.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,8 +39,8 @@ Future<void> showCampusMessagingSheet({
       heightFactor: compactHeight ? 1 : 0.92,
       child: Padding(
         padding: compactHeight
-            ? const EdgeInsets.fromLTRB(4, 0, 4, 4)
-            : const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            ? EdgeInsets.fromLTRB(4, 0, 4, 4)
+            : EdgeInsets.fromLTRB(8, 0, 8, 8),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(compactHeight ? 22 : 32),
           child: BackdropFilter(
@@ -50,7 +56,7 @@ Future<void> showCampusMessagingSheet({
                   BoxShadow(
                     color: Colors.black.withValues(alpha: dark ? 0.38 : 0.16),
                     blurRadius: 36,
-                    offset: const Offset(0, 14),
+                    offset: Offset(0, 14),
                   ),
                 ],
               ),
@@ -74,7 +80,7 @@ Future<void> showCampusMessagingSheet({
                 child: Column(
                   children: [
                     if (!compactHeight) ...[
-                      const SizedBox(height: 9),
+                      SizedBox(height: 9),
                       Container(
                         width: 38,
                         height: 5,
@@ -88,8 +94,8 @@ Future<void> showCampusMessagingSheet({
                     ],
                     Padding(
                       padding: compactHeight
-                          ? const EdgeInsets.fromLTRB(14, 4, 6, 2)
-                          : const EdgeInsets.fromLTRB(18, 12, 10, 6),
+                          ? EdgeInsets.fromLTRB(14, 4, 6, 2)
+                          : EdgeInsets.fromLTRB(18, 12, 10, 6),
                       child: Row(
                         children: [
                           Expanded(
@@ -110,7 +116,7 @@ Future<void> showCampusMessagingSheet({
                             child: IconButton(
                               tooltip: 'Close messages',
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              icon: const Icon(Icons.close_rounded),
+                              icon: Icon(Icons.close_rounded),
                             ),
                           ),
                         ],
@@ -118,7 +124,7 @@ Future<void> showCampusMessagingSheet({
                     ),
                     Expanded(
                       child: AnimatedPadding(
-                        duration: const Duration(milliseconds: 220),
+                        duration: Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
                         padding: EdgeInsets.fromLTRB(
                           compactHeight ? 10 : 16,
@@ -160,16 +166,19 @@ class _CampusMessagingWorkflowState
     with WidgetsBindingObserver {
   final _composer = TextEditingController();
   _MessageSection _section = _MessageSection.community;
-  List<ChatContact> _contacts = const [];
-  List<AiReviewDraft> _aiReviews = const [];
+  List<ChatContact> _contacts = [];
+  List<AiReviewDraft> _aiReviews = [];
   ChatContact? _contact;
   String? _conversationId;
   String? _conversationSubject;
   TypingSession? _typingSession;
   StreamSubscription<String?>? _typingSubscription;
   StreamSubscription<List<AppNotification>>? _notificationSubscription;
-  List<AppNotification> _latestNotifications = const [];
+  List<AppNotification> _latestNotifications = [];
   final Set<String> _pendingReadIds = {};
+  Set<String> _loadedMessageIds = {};
+  bool _contactsInFlight = false;
+  bool _contactsReloadRequested = false;
   String? _unreadDirectSignature;
   int _avatarRefreshEpoch = 0;
   bool _appActive = true;
@@ -201,7 +210,7 @@ class _CampusMessagingWorkflowState
       if (_isStaff) _loadAiReviews();
       if (_section == _MessageSection.community) {
         _openTypingChannel('community');
-        _markRead('community_message');
+        _markVisibleNotifications();
       }
     });
   }
@@ -221,7 +230,6 @@ class _CampusMessagingWorkflowState
   void didUpdateWidget(covariant CampusMessagingWorkflow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.active && widget.active) {
-      _avatarRefreshEpoch++;
       _markVisibleNotifications();
     }
   }
@@ -233,7 +241,11 @@ class _CampusMessagingWorkflowState
   }
 
   void _onNotifications(List<AppNotification> notifications) {
+    if (!mounted) return;
     _latestNotifications = notifications;
+    if (mounted) {
+      setState(() {}); // Reflect unread tab dots from the existing stream.
+    }
     _pendingReadIds.removeWhere(
       (id) => !notifications.any((item) => item.id == id && !item.isRead),
     );
@@ -246,7 +258,7 @@ class _CampusMessagingWorkflowState
     final signature = unreadDirectIds.join('|');
     if (signature != _unreadDirectSignature) {
       _unreadDirectSignature = signature;
-      if (!_isAdmin && !_loadingContacts) {
+      if (!_isAdmin) {
         unawaited(_loadContacts(silent: true));
       }
     }
@@ -254,7 +266,12 @@ class _CampusMessagingWorkflowState
   }
 
   void _markVisibleNotifications() {
-    if (!mounted || !widget.active || !_appActive) return;
+    if (!mounted ||
+        !widget.active ||
+        !_appActive ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
     final kind = _section == _MessageSection.community
         ? 'community_message'
         : 'direct_message';
@@ -265,6 +282,7 @@ class _CampusMessagingWorkflowState
     final visible = _latestNotifications.where(
       (item) =>
           !item.isRead &&
+          _loadedMessageIds.contains(item.entityId) &&
           item.kind == kind &&
           (conversationId == null || item.conversationId == conversationId),
     );
@@ -281,11 +299,12 @@ class _CampusMessagingWorkflowState
     if (repository == null) return;
     _refreshingMessages = true;
     try {
+      await repository.refreshNotifications();
       await _loadContacts(silent: true);
       if (_isStaff) await _loadAiReviews();
       if (_section == _MessageSection.community) {
         await repository.communityMessages().first.timeout(
-          const Duration(seconds: 12),
+          Duration(seconds: 12),
         );
       } else if (_conversationId != null) {
         final conversationId = _conversationId!;
@@ -301,7 +320,7 @@ class _CampusMessagingWorkflowState
             _composer.clear();
           });
           ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
                 'This topic was resolved. Start a new topic to continue.',
               ),
@@ -312,7 +331,7 @@ class _CampusMessagingWorkflowState
         await repository
             .directMessages(conversationId)
             .first
-            .timeout(const Duration(seconds: 12));
+            .timeout(Duration(seconds: 12));
       }
       if (mounted) setState(() => _avatarRefreshEpoch++);
     } finally {
@@ -326,7 +345,7 @@ class _CampusMessagingWorkflowState
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(content: Text('Could not refresh. Try again.')),
+          SnackBar(content: Text('Could not refresh. Try again.')),
         );
       }
     }
@@ -337,16 +356,26 @@ class _CampusMessagingWorkflowState
     String? conversationId,
     Set<String> ids,
   ) async {
-    if (!await _markRead(kind, conversationId: conversationId)) {
+    try {
+      await ref
+          .read(messagingRepositoryProvider)
+          ?.markVisibleNotificationsRead(ids);
+    } catch (_) {
       _pendingReadIds.removeAll(ids);
     }
+  }
+
+  void _messagesRendered(List<ChatMessage> messages) {
+    if (!mounted) return;
+    _loadedMessageIds = messages.map((message) => message.id).toSet();
+    _markVisibleNotifications();
   }
 
   @override
   Widget build(BuildContext context) {
     final repository = ref.watch(messagingRepositoryProvider);
     if (repository == null) {
-      return const _ChatEmpty('Supabase is not configured for this run.');
+      return _ChatEmpty('Supabase is not configured for this run.');
     }
     final compactHeight = MediaQuery.sizeOf(context).height < 520;
     return GestureDetector(
@@ -356,60 +385,83 @@ class _CampusMessagingWorkflowState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_isStudent)
-            SegmentedButton<_MessageSection>(
-              style: SegmentedButton.styleFrom(
-                backgroundColor: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerLow,
-                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                selectedBackgroundColor: Theme.of(context)
-                    .colorScheme
-                    .primaryContainer,
-                selectedForegroundColor: Theme.of(context)
-                    .colorScheme
-                    .onPrimaryContainer,
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
+            if (UniTokens.isActive(context))
+              UniSegmented<_MessageSection>(
+                unread: {
+                  if (_latestNotifications.any(
+                    (n) => !n.isRead && n.kind == 'community_message',
+                  ))
+                    _MessageSection.community,
+                  if (_latestNotifications.any(
+                    (n) => !n.isRead && n.kind == 'direct_message',
+                  ))
+                    _MessageSection.privateChat,
+                },
+                values: [
+                  _MessageSection.community,
+                  _MessageSection.privateChat,
+                ],
+                labels: ['Community', 'Staff chat'],
+                selected: _section,
+                onSelected: _changeSection,
+              )
+            else
+              SegmentedButton<_MessageSection>(
+                style: SegmentedButton.styleFrom(
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerLow,
+                  foregroundColor: Theme.of(context)
+                      .colorScheme
+                      .onSurfaceVariant,
+                  selectedBackgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
+                  selectedForegroundColor: Theme.of(context)
+                      .colorScheme
+                      .onPrimaryContainer,
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  textStyle: Theme.of(context).textTheme.labelLarge,
                 ),
-                textStyle: Theme.of(context).textTheme.labelLarge,
+                segments: [
+                  ButtonSegment(
+                    value: _MessageSection.community,
+                    icon: Icon(Icons.groups_outlined),
+                    label: Text('Community'),
+                  ),
+                  ButtonSegment(
+                    value: _MessageSection.privateChat,
+                    icon: Icon(Icons.support_agent_outlined),
+                    label: Text('Staff chat'),
+                  ),
+                ],
+                selected: {_section},
+                onSelectionChanged: (value) => _changeSection(value.first),
               ),
-              segments: const [
-                ButtonSegment(
-                  value: _MessageSection.community,
-                  icon: Icon(Icons.groups_outlined),
-                  label: Text('Community'),
-                ),
-                ButtonSegment(
-                  value: _MessageSection.privateChat,
-                  icon: Icon(Icons.support_agent_outlined),
-                  label: Text('Staff chat'),
-                ),
-              ],
-              selected: {_section},
-              onSelectionChanged: (value) => _changeSection(value.first),
-            ),
           if (_isAdmin && !compactHeight)
-            const _ChatHeading(
+            _ChatHeading(
               title: 'Student community moderation',
               subtitle: 'Edit or remove community content when required.',
               icon: Icons.admin_panel_settings_outlined,
             ),
           if (_isStaff && !compactHeight)
-            const _ChatHeading(
+            _ChatHeading(
               title: 'Chat with student',
               subtitle: 'Choose a student for a private conversation.',
               icon: Icons.forum_outlined,
             ),
           if (_isStaff && !compactHeight) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: _loadingAiReviews ? null : _showAiReviewQueue,
               icon: _loadingAiReviews
-                  ? const SizedBox.square(
+                  ? SizedBox.square(
                       dimension: 18,
                       child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                     )
-                  : const Icon(Icons.auto_awesome_outlined),
+                  : Icon(Icons.auto_awesome_outlined),
               label: Text(
                 _aiReviews.isEmpty
                     ? 'AI review queue'
@@ -420,16 +472,16 @@ class _CampusMessagingWorkflowState
           SizedBox(height: compactHeight ? 4 : 12),
           if (_section == _MessageSection.privateChat) ...[
             if (_loadingContacts)
-              const LinearProgressIndicator()
+              LinearProgressIndicator()
             else if (_contacts.isEmpty)
-              const _ChatEmpty('No available accounts for private chat.')
+              _ChatEmpty('No available accounts for private chat.')
             else if (compactHeight)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(child: _contactPicker(compact: true)),
                   if (_isStaff) ...[
-                    const SizedBox(width: 4),
+                    SizedBox(width: 4),
                     Badge(
                       isLabelVisible: _aiReviews.isNotEmpty,
                       label: Text('${_aiReviews.length}'),
@@ -438,22 +490,22 @@ class _CampusMessagingWorkflowState
                         onPressed: _loadingAiReviews
                             ? null
                             : _showAiReviewQueue,
-                        icon: const Icon(Icons.auto_awesome_outlined),
+                        icon: Icon(Icons.auto_awesome_outlined),
                       ),
                     ),
                   ],
-                  const SizedBox(width: 4),
+                  SizedBox(width: 4),
                   IconButton(
                     tooltip: 'Start a new topic',
                     onPressed: _contact == null ? null : _startNewTopic,
-                    icon: const Icon(Icons.add_comment_outlined),
+                    icon: Icon(Icons.add_comment_outlined),
                   ),
                   if (_conversationId != null) ...[
-                    const SizedBox(width: 4),
+                    SizedBox(width: 4),
                     IconButton(
                       tooltip: 'Resolve conversation',
                       onPressed: _resolveConversation,
-                      icon: const Icon(Icons.check_circle_outline_rounded),
+                      icon: Icon(Icons.check_circle_outline_rounded),
                     ),
                   ],
                 ],
@@ -461,22 +513,22 @@ class _CampusMessagingWorkflowState
             else
               _contactPicker(compact: false),
             if (_contact != null && !compactHeight) ...[
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: TextButton.icon(
                       onPressed: _startNewTopic,
-                      icon: const Icon(Icons.add_comment_outlined),
-                      label: const Text('New topic'),
+                      icon: Icon(Icons.add_comment_outlined),
+                      label: Text('New topic'),
                     ),
                   ),
                   if (_conversationId != null)
                     Expanded(
                       child: TextButton.icon(
                         onPressed: _resolveConversation,
-                        icon: const Icon(Icons.check_circle_outline_rounded),
-                        label: const Text('Resolve'),
+                        icon: Icon(Icons.check_circle_outline_rounded),
+                        label: Text('Resolve'),
                       ),
                     ),
                 ],
@@ -500,6 +552,7 @@ class _CampusMessagingWorkflowState
                       repository: repository,
                       currentUserId: repository.currentUserId,
                       active: widget.active,
+                      onMessagesRendered: _messagesRendered,
                       canModerate: _isAdmin,
                       onActions: _messageActions,
                       direct: false,
@@ -519,6 +572,7 @@ class _CampusMessagingWorkflowState
                       repository: repository,
                       currentUserId: repository.currentUserId,
                       active: widget.active,
+                      onMessagesRendered: _messagesRendered,
                       canModerate: false,
                       onActions: _messageActions,
                       direct: true,
@@ -547,7 +601,7 @@ class _CampusMessagingWorkflowState
             ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: EdgeInsets.only(top: 8),
               child: Text(
                 _error!,
                 textAlign: TextAlign.center,
@@ -576,16 +630,17 @@ class _CampusMessagingWorkflowState
   Future<void> _changeSection(_MessageSection section) async {
     setState(() {
       _section = section;
+      _loadedMessageIds = {};
       _composer.clear();
       _error = null;
       _remoteTypingName = null;
     });
     if (section == _MessageSection.community) {
       await _openTypingChannel('community');
-      await _markRead('community_message');
+      _markVisibleNotifications();
     } else if (_conversationId != null) {
       await _openTypingChannel('direct:$_conversationId');
-      await _markRead('direct_message', conversationId: _conversationId);
+      _markVisibleNotifications();
     } else {
       await _closeTypingChannel();
     }
@@ -595,6 +650,11 @@ class _CampusMessagingWorkflowState
   Future<void> _loadContacts({bool silent = false}) async {
     final repository = ref.read(messagingRepositoryProvider);
     if (repository == null) return;
+    if (_contactsInFlight) {
+      _contactsReloadRequested = true;
+      return;
+    }
+    _contactsInFlight = true;
     if (!silent) {
       setState(() {
         _loadingContacts = true;
@@ -602,7 +662,9 @@ class _CampusMessagingWorkflowState
       });
     }
     try {
-      final contacts = await repository.contacts();
+      final contacts = await repository.contacts().timeout(
+        const Duration(seconds: 12),
+      );
       if (!mounted) return;
       setState(() {
         _contacts = contacts;
@@ -616,12 +678,22 @@ class _CampusMessagingWorkflowState
           }
         }
       });
-    } on MessagingFailure catch (error) {
+    } catch (error) {
       if (mounted) {
         setState(() {
           _loadingContacts = false;
-          if (!silent) _error = error.message;
+          if (!silent) {
+            _error = error is MessagingFailure
+                ? error.message
+                : 'Could not load contacts. Try again.';
+          }
         });
+      }
+    } finally {
+      _contactsInFlight = false;
+      if (_contactsReloadRequested && mounted) {
+        _contactsReloadRequested = false;
+        unawaited(_loadContacts(silent: true));
       }
     }
   }
@@ -716,7 +788,7 @@ class _CampusMessagingWorkflowState
     if (contact == null) return;
     final subject = await showDialog<String>(
       context: context,
-      builder: (_) => const _NewTopicDialog(),
+      builder: (_) => _NewTopicDialog(),
     );
     if (subject == null || !mounted) return;
     final repository = ref.read(messagingRepositoryProvider);
@@ -745,7 +817,7 @@ class _CampusMessagingWorkflowState
     if (repository == null) return;
     try {
       await repository.resolveConversation(id);
-      await _markRead('direct_message', conversationId: id);
+      _markVisibleNotifications();
       await _closeTypingChannel();
       if (!mounted) return;
       setState(() {
@@ -764,6 +836,7 @@ class _CampusMessagingWorkflowState
     if (repository == null) return;
     setState(() {
       _contact = contact;
+      _loadedMessageIds = {};
       _conversationId = null;
       _conversationSubject = null;
       _error = null;
@@ -772,37 +845,14 @@ class _CampusMessagingWorkflowState
       final id = await repository.openConversation(contact.id);
       final subject = await repository.conversationSubject(id);
       if (!mounted || _contact?.id != contact.id) return;
-      var contactMarkedRead = true;
-      try {
-        await repository.markContactNotificationsRead(contact.id);
-      } on MessagingFailure {
-        contactMarkedRead = false;
-        await _markRead('direct_message', conversationId: id);
-      }
-      if (!mounted || _contact?.id != contact.id) return;
       setState(() {
-        _contact = contact.copyWith(
-          unreadCount: contactMarkedRead ? 0 : contact.unreadCount,
-        );
-        _contacts = _contacts
-            .map(
-              (item) => item.id == contact.id
-                  ? item.copyWith(
-                      unreadCount: contactMarkedRead ? 0 : item.unreadCount,
-                    )
-                  : item,
-            )
-            .toList(growable: false);
         _conversationId = id;
         _conversationSubject = subject?.trim().isNotEmpty == true
             ? subject!.trim()
             : 'Campus support';
-        if (!contactMarkedRead) {
-          _error = 'Unread status could not be fully updated. Try again later.';
-        }
       });
       await _openTypingChannel('direct:$id');
-      await _markRead('direct_message', conversationId: id);
+      _markVisibleNotifications();
       _markVisibleNotifications();
     } on MessagingFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -838,7 +888,7 @@ class _CampusMessagingWorkflowState
     }
     if (!_typingSent) _sendTyping(true);
     _typingStopTimer = Timer(
-      const Duration(milliseconds: 1200),
+      Duration(milliseconds: 1200),
       () => _sendTyping(false),
     );
   }
@@ -849,21 +899,6 @@ class _CampusMessagingWorkflowState
       await _typingSession?.send(name: widget.profile.fullName, typing: typing);
     } catch (_) {
       // Presence feedback is best-effort and never blocks messaging.
-    }
-  }
-
-  Future<bool> _markRead(String kind, {String? conversationId}) async {
-    try {
-      final repository = ref.read(messagingRepositoryProvider);
-      if (repository == null) return false;
-      await repository.markNotificationsRead(
-        kind,
-        conversationId: conversationId,
-      );
-      return true;
-    } catch (_) {
-      // A failed read update can retry on the next notification or tab entry.
-      return false;
     }
   }
 
@@ -920,7 +955,7 @@ class _CampusMessagingWorkflowState
       } else {
         final conversationId = _conversationId;
         if (conversationId == null) {
-          throw const MessagingFailure('Choose a private chat first.');
+          throw MessagingFailure('Choose a private chat first.');
         }
         await repository.sendDirectAttachment(conversationId, attachment);
       }
@@ -1012,16 +1047,16 @@ class _CampusMessagingWorkflowState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete message?'),
-        content: const Text('This message will be removed for everyone.'),
+        title: Text('Delete message?'),
+        content: Text('This message will be removed for everyone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text('Delete'),
           ),
         ],
       ),
@@ -1054,7 +1089,7 @@ class _AiReviewQueue extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      padding: EdgeInsets.fromLTRB(20, 4, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1069,30 +1104,28 @@ class _AiReviewQueue extends StatelessWidget {
               ),
               OutlinedButton.icon(
                 onPressed: onKnowledge,
-                icon: const Icon(Icons.menu_book_outlined),
-                label: const Text('Knowledge'),
+                icon: Icon(Icons.menu_book_outlined),
+                label: Text('Knowledge'),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             'Students cannot see a draft until you approve or edit it.',
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           if (reviews.isEmpty)
-            const Expanded(
-              child: _ChatEmpty('No AI-assisted replies need review.'),
-            )
+            Expanded(child: _ChatEmpty('No AI-assisted replies need review.'))
           else
             Expanded(
               child: ListView.separated(
                 itemCount: reviews.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                separatorBuilder: (_, _) => SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final draft = reviews[index];
                   return Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: colors.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(22),
@@ -1104,13 +1137,11 @@ class _AiReviewQueue extends StatelessWidget {
                         Row(
                           children: [
                             Icon(Icons.auto_awesome, color: colors.primary),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 draft.studentName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                style: TextStyle(fontWeight: FontWeight.w800),
                               ),
                             ),
                             Text(
@@ -1122,7 +1153,7 @@ class _AiReviewQueue extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10),
                         Text(
                           draft.subject,
                           style: TextStyle(
@@ -1130,7 +1161,7 @@ class _AiReviewQueue extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           'Student message',
                           style: Theme.of(context).textTheme.labelMedium,
@@ -1139,24 +1170,21 @@ class _AiReviewQueue extends StatelessWidget {
                         if (draft.confidence != null ||
                             draft.sourceDocumentIds.isNotEmpty ||
                             draft.riskFlags.isNotEmpty) ...[
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
                             children: [
                               if (draft.confidence != null)
                                 Chip(
-                                  avatar: const Icon(
-                                    Icons.speed_rounded,
-                                    size: 16,
-                                  ),
+                                  avatar: Icon(Icons.speed_rounded, size: 16),
                                   label: Text(
                                     '${(draft.confidence! * 100).round()}% confidence',
                                   ),
                                 ),
                               if (draft.sourceDocumentIds.isNotEmpty)
                                 Chip(
-                                  avatar: const Icon(
+                                  avatar: Icon(
                                     Icons.fact_check_outlined,
                                     size: 16,
                                   ),
@@ -1176,36 +1204,36 @@ class _AiReviewQueue extends StatelessWidget {
                             ],
                           ),
                         ],
-                        const Divider(height: 24),
+                        Divider(height: 24),
                         Text(
                           'Suggested reply',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(draft.draftText),
-                        const SizedBox(height: 14),
+                        SizedBox(height: 14),
                         FilledButton.icon(
                           onPressed: () => onAction(draft, 'approve'),
-                          icon: const Icon(Icons.send_rounded),
-                          label: const Text('Approve & send'),
+                          icon: Icon(Icons.send_rounded),
+                          label: Text('Approve & send'),
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: 6),
                         Row(
                           children: [
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: () =>
                                     onAction(draft, 'edit_and_send'),
-                                icon: const Icon(Icons.edit_outlined),
-                                label: const Text('Edit'),
+                                icon: Icon(Icons.edit_outlined),
+                                label: Text('Edit'),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Expanded(
                               child: TextButton.icon(
                                 onPressed: () => onAction(draft, 'reject'),
-                                icon: const Icon(Icons.close_rounded),
-                                label: const Text('Reject'),
+                                icon: Icon(Icons.close_rounded),
+                                label: Text('Reject'),
                               ),
                             ),
                           ],
@@ -1232,7 +1260,7 @@ class _AiKnowledgeManager extends StatefulWidget {
 }
 
 class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
-  List<AiKnowledgeArticle> _articles = const [];
+  List<AiKnowledgeArticle> _articles = [];
   bool _loading = true;
   String? _error;
 
@@ -1285,18 +1313,18 @@ class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Archive knowledge?'),
+        title: Text('Archive knowledge?'),
         content: Text(
           '“${article.title}” will no longer be supplied to Gemini.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Archive'),
+            child: Text('Archive'),
           ),
         ],
       ),
@@ -1314,7 +1342,7 @@ class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      padding: EdgeInsets.fromLTRB(20, 4, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1329,36 +1357,36 @@ class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
               ),
               FilledButton.icon(
                 onPressed: () => _edit(),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Add'),
+                icon: Icon(Icons.add_rounded),
+                label: Text('Add'),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             'Gemini may use published entries only. Archive outdated information instead of deleting its history.',
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
           if (_error != null) ...[
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(_error!, style: TextStyle(color: colors.error)),
           ],
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           if (_loading)
-            const Expanded(child: Center(child: CircularProgressIndicator()))
+            Expanded(child: Center(child: CircularProgressIndicator()))
           else if (_articles.isEmpty)
-            const Expanded(child: _ChatEmpty('No approved knowledge yet.'))
+            Expanded(child: _ChatEmpty('No approved knowledge yet.'))
           else
             Expanded(
               child: ListView.separated(
                 itemCount: _articles.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final article = _articles[index];
                   return Opacity(
                     opacity: article.isPublished ? 1 : 0.58,
                     child: Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: colors.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(20),
@@ -1372,9 +1400,7 @@ class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
                               Expanded(
                                 child: Text(
                                   article.title,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style: TextStyle(fontWeight: FontWeight.w800),
                                 ),
                               ),
                               Chip(
@@ -1393,14 +1419,14 @@ class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          SizedBox(height: 6),
                           Text(
                             article.content,
                             maxLines: 4,
                             overflow: TextOverflow.ellipsis,
                           ),
                           if (article.keywords.isNotEmpty) ...[
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8),
                             Text(
                               article.keywords.join(' · '),
                               style: TextStyle(
@@ -1409,13 +1435,13 @@ class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 8),
+                          SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               TextButton.icon(
                                 onPressed: () => _edit(article),
-                                icon: const Icon(Icons.edit_outlined),
+                                icon: Icon(Icons.edit_outlined),
                                 label: Text(
                                   article.isPublished
                                       ? 'Edit'
@@ -1425,8 +1451,8 @@ class _AiKnowledgeManagerState extends State<_AiKnowledgeManager> {
                               if (article.isPublished)
                                 TextButton.icon(
                                   onPressed: () => _archive(article),
-                                  icon: const Icon(Icons.archive_outlined),
-                                  label: const Text('Archive'),
+                                  icon: Icon(Icons.archive_outlined),
+                                  label: Text('Archive'),
                                 ),
                             ],
                           ),
@@ -1508,15 +1534,15 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
             children: [
               TextFormField(
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'Title'),
+                decoration: InputDecoration(labelText: 'Title'),
                 validator: (value) => (value?.trim().length ?? 0) < 3
                     ? 'Enter at least 3 characters.'
                     : null,
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               TextFormField(
                 controller: _category,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Category',
                   hintText: 'facility_booking',
                 ),
@@ -1524,22 +1550,20 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
                     ? 'Enter a category.'
                     : null,
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               TextFormField(
                 controller: _content,
                 minLines: 5,
                 maxLines: 10,
-                decoration: const InputDecoration(
-                  labelText: 'Approved information',
-                ),
+                decoration: InputDecoration(labelText: 'Approved information'),
                 validator: (value) => (value?.trim().length ?? 0) < 10
                     ? 'Enter at least 10 characters.'
                     : null,
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               TextFormField(
                 controller: _keywords,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Keywords',
                   hintText: 'booking, room, availability',
                 ),
@@ -1552,7 +1576,7 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text('Cancel'),
       ),
       FilledButton(
         onPressed: () {
@@ -1571,7 +1595,7 @@ class _KnowledgeArticleDialogState extends State<_KnowledgeArticleDialog> {
             ),
           );
         },
-        child: const Text('Save & publish'),
+        child: Text('Save & publish'),
       ),
     ],
   );
@@ -1595,13 +1619,13 @@ class _NewTopicDialogState extends State<_NewTopicDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Start a new topic'),
+    title: Text('Start a new topic'),
     content: TextField(
       controller: _controller,
       autofocus: true,
       maxLength: 120,
       textCapitalization: TextCapitalization.sentences,
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         labelText: 'Topic',
         hintText: 'For example: Booking conflict',
       ),
@@ -1610,9 +1634,9 @@ class _NewTopicDialogState extends State<_NewTopicDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text('Cancel'),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Start')),
+      FilledButton(onPressed: _submit, child: Text('Start')),
     ],
   );
 
@@ -1636,12 +1660,12 @@ class _ChatHeading extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Icon(icon, color: Theme.of(context).colorScheme.primary),
-      const SizedBox(width: 10),
+      SizedBox(width: 10),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(title, style: TextStyle(fontWeight: FontWeight.w800)),
             Text(
               subtitle,
               style: TextStyle(
@@ -1668,8 +1692,8 @@ class _ConversationTopicLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.only(top: 4, bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: EdgeInsets.only(top: 4, bottom: 4),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: colors.primaryContainer.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
@@ -1678,19 +1702,19 @@ class _ConversationTopicLabel extends StatelessWidget {
       child: Row(
         children: [
           Icon(Icons.topic_outlined, size: 17, color: colors.primary),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Expanded(
             child: Text(
               subject,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
           IconButton(
             tooltip: 'Refresh conversation',
             onPressed: onRefresh,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: Icon(Icons.refresh_rounded),
             visualDensity: VisualDensity.compact,
           ),
         ],
@@ -1710,7 +1734,9 @@ class _MessageList extends StatefulWidget {
     required this.onActions,
     required this.direct,
     required this.reactions,
+    required this.onMessagesRendered,
   });
+  final ValueChanged<List<ChatMessage>> onMessagesRendered;
   final Stream<List<ChatMessage>> stream;
   final MessagingRepository repository;
   final String? currentUserId;
@@ -1725,9 +1751,11 @@ class _MessageList extends StatefulWidget {
 }
 
 class _MessageListState extends State<_MessageList> {
+  late final _messageStream = widget.stream;
+  late final _reactionStream = widget.reactions;
   final Map<String, ChatSenderProfile> _senderProfiles = {};
   final Set<String> _requestedSenderIds = {};
-  List<ChatMessage> _latestMessages = const [];
+  List<ChatMessage> _latestMessages = [];
   Timer? _profileRefreshTimer;
   bool _loadingProfiles = false;
   final int _avatarCacheVersion = DateTime.now().millisecondsSinceEpoch;
@@ -1735,11 +1763,19 @@ class _MessageListState extends State<_MessageList> {
   @override
   void initState() {
     super.initState();
-    _profileRefreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+    _profileRefreshTimer = Timer.periodic(Duration(minutes: 1), (_) {
       if (widget.active && _latestMessages.isNotEmpty) {
         unawaited(_loadSenderProfiles(_latestMessages, refresh: true));
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant _MessageList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active && _latestMessages.isNotEmpty) {
+      unawaited(_loadSenderProfiles(_latestMessages, refresh: true));
+    }
   }
 
   @override
@@ -1775,40 +1811,40 @@ class _MessageListState extends State<_MessageList> {
 
   @override
   Widget build(BuildContext context) => StreamBuilder<List<ChatMessage>>(
-    stream: widget.stream,
+    stream: _messageStream,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return const _ScrollableChatEmpty(
+        return _ScrollableChatEmpty(
           'Could not load messages. Pull to refresh and try again.',
         );
       }
       if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator.adaptive());
+        return Center(child: CircularProgressIndicator.adaptive());
       }
       final messages = snapshot.data!;
       _latestMessages = messages;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.active) widget.onMessagesRendered(messages);
+      });
       if (messages.isEmpty) {
-        return const _ScrollableChatEmpty(
-          'No messages yet. Start the conversation.',
-        );
+        return _ScrollableChatEmpty('No messages yet. Start the conversation.');
       }
       unawaited(_loadSenderProfiles(messages));
       return StreamBuilder<List<ChatReaction>>(
-        stream: widget.reactions,
+        stream: _reactionStream,
         builder: (context, reactionsSnapshot) {
           final reactionsByMessage = <String, List<ChatReaction>>{};
-          for (final reaction
-              in reactionsSnapshot.data ?? const <ChatReaction>[]) {
+          for (final reaction in reactionsSnapshot.data ?? <ChatReaction>[]) {
             reactionsByMessage
                 .putIfAbsent(reaction.messageId, () => <ChatReaction>[])
                 .add(reaction);
           }
           return ListView.separated(
             reverse: true,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            physics: AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.symmetric(vertical: 8),
             itemCount: messages.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            separatorBuilder: (_, _) => SizedBox(height: 8),
             itemBuilder: (context, reverseIndex) {
               final message = messages[messages.length - 1 - reverseIndex];
               final own = message.senderId == widget.currentUserId;
@@ -1827,7 +1863,7 @@ class _MessageListState extends State<_MessageList> {
                 onActions: () => widget.onActions(message, widget.direct),
                 repository: widget.repository,
                 direct: widget.direct,
-                reactions: reactionsByMessage[message.id] ?? const [],
+                reactions: reactionsByMessage[message.id] ?? [],
                 currentUserId: widget.currentUserId,
                 attachmentUrl: message.hasAttachment
                     ? widget.repository.attachmentUrl(message.attachmentPath)
@@ -1910,109 +1946,149 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Align(
-      alignment: own ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
-        ),
-        child: GestureDetector(
-          onLongPress: canManage ? onActions : null,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: own
-                  ? colors.primaryContainer
-                  : colors.surfaceContainerHigh,
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(18),
-                topRight: const Radius.circular(18),
-                bottomLeft: Radius.circular(own ? 18 : 6),
-                bottomRight: Radius.circular(own ? 6 : 18),
-              ),
-              border: Border.all(color: colors.outlineVariant),
+    final paper = own && UniTokens.isActive(context);
+    final bubbleTheme = paper
+        ? Theme.of(context).copyWith(
+            colorScheme: colors.copyWith(
+              onSurface: context.uniTokens.onPrimary,
+              onSurfaceVariant: context.uniTokens.onPrimaryMuted,
+              primary: context.uniTokens.onPrimary,
+              primaryContainer: context.uniTokens.primaryGradient.colors[1],
+              surface: context.uniTokens.primaryGradient.colors.first,
+              surfaceContainerHigh: context.uniTokens.primaryGradient.colors[1],
+              outlineVariant: context.uniTokens.onPrimaryMuted,
             ),
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(right: canManage ? 48 : 0),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _SenderAvatar(
-                              name: senderName,
-                              imageUrl: avatarUrl,
-                            ),
-                            const SizedBox(width: 7),
-                            Flexible(
-                              child: Text(
-                                senderName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+            textTheme: textTheme.apply(
+              bodyColor: context.uniTokens.onPrimary,
+              displayColor: context.uniTokens.onPrimary,
+            ),
+            iconTheme: IconThemeData(color: context.uniTokens.onPrimary),
+            iconButtonTheme: IconButtonThemeData(
+              style: IconButton.styleFrom(
+                foregroundColor: context.uniTokens.onPrimary,
+              ),
+            ),
+          )
+        : Theme.of(context);
+    return Theme(
+      data: bubbleTheme,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          color: paper ? context.uniTokens.onPrimary : colors.onSurface,
+        ),
+        child: Align(
+          alignment: own ? Alignment.centerRight : Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+            ),
+            child: GestureDetector(
+              onLongPress: canManage ? onActions : null,
+              child: UniChatBubble(
+                own: paper,
+                child: Stack(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(14, 10, 12, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(right: canManage ? 48 : 0),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _SenderAvatar(
+                                  name: senderName,
+                                  imageUrl: avatarUrl,
                                 ),
+                                SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    senderName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: bubbleTheme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                ),
+                                if (message.senderRole == 'admin') ...[
+                                  SizedBox(width: 4),
+                                  Tooltip(
+                                    message: 'Admin',
+                                    child: Icon(
+                                      Icons.verified_rounded,
+                                      size: 16,
+                                      color: bubbleTheme
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: canManage ? 22 : 4),
+                          if (message.hasAttachment)
+                            _ChatAttachmentView(
+                              message: message,
+                              repository: repository,
+                              url: attachmentUrl,
+                            )
+                          else
+                            Text(
+                              message.body,
+                              style: bubbleTheme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: paper
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
                               ),
                             ),
-                            if (message.senderRole == 'admin') ...[
-                              const SizedBox(width: 4),
-                              const Tooltip(
-                                message: 'Admin',
-                                child: Icon(
-                                  Icons.verified_rounded,
-                                  size: 16,
-                                  color: Color(0xFF1877F2),
+                          SizedBox(height: 6),
+                          Text(
+                            '${_messageTime(message.createdAt)}${message.wasEdited ? ' · edited' : ''}',
+                            style: bubbleTheme.textTheme.labelSmall?.copyWith(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: paper
+                                  ? context.uniTokens.onPrimaryMuted
+                                  : colors.onSurfaceVariant,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          ChatReactionTray(
+                            reactions: reactions,
+                            currentUserId: currentUserId,
+                            onReactionSelected: (emoji) =>
+                                repository.toggleReaction(
+                                  message.id,
+                                  emoji,
+                                  direct: direct,
                                 ),
-                              ),
-                            ],
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: canManage ? 22 : 4),
-                      if (message.hasAttachment)
-                        _ChatAttachmentView(
-                          message: message,
-                          repository: repository,
-                          url: attachmentUrl,
-                        )
-                      else
-                        Text(message.body, style: textTheme.bodyMedium),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${_messageTime(message.createdAt)}${message.wasEdited ? ' · edited' : ''}',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      ChatReactionTray(
-                        reactions: reactions,
-                        currentUserId: currentUserId,
-                        onReactionSelected: (emoji) => repository
-                            .toggleReaction(message.id, emoji, direct: direct),
-                      ),
-                    ],
-                  ),
-                ),
-                if (canManage)
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: IconButton(
-                      tooltip: 'Message actions',
-                      onPressed: onActions,
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
-                      ),
-                      icon: const Icon(Icons.more_horiz_rounded, size: 20),
                     ),
-                  ),
-              ],
+                    if (canManage)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: IconButton(
+                          tooltip: 'Message actions',
+                          onPressed: onActions,
+                          constraints: BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          icon: Icon(Icons.more_horiz_rounded, size: 20),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -2088,9 +2164,7 @@ class _ChatReactionTrayState extends State<ChatReactionTray> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
+    final duration = reduceMotion ? Duration.zero : Duration(milliseconds: 220);
     final counts = <String, int>{};
     for (final reaction in widget.reactions) {
       counts.update(reaction.emoji, (value) => value + 1, ifAbsent: () => 1);
@@ -2124,10 +2198,7 @@ class _ChatReactionTrayState extends State<ChatReactionTray> {
                   onPointerCancel: (_) => _dragging = false,
                   child: Container(
                     key: _pickerKey,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 2,
-                      vertical: 3,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 2, vertical: 3),
                     decoration: BoxDecoration(
                       color: colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(28),
@@ -2160,9 +2231,7 @@ class _ChatReactionTrayState extends State<ChatReactionTray> {
                                         child: Center(
                                           child: Text(
                                             _reactionEmoji[i],
-                                            style: const TextStyle(
-                                              fontSize: 24,
-                                            ),
+                                            style: TextStyle(fontSize: 24),
                                           ),
                                         ),
                                       ),
@@ -2184,7 +2253,7 @@ class _ChatReactionTrayState extends State<ChatReactionTray> {
                     for (final emoji in _reactionEmoji)
                       if (counts.containsKey(emoji))
                         ConstrainedBox(
-                          constraints: const BoxConstraints(
+                          constraints: BoxConstraints(
                             minHeight: AppComponentTokens.minimumTouchTarget,
                           ),
                           child: ActionChip(
@@ -2204,12 +2273,12 @@ class _ChatReactionTrayState extends State<ChatReactionTray> {
                                   : colors.outlineVariant,
                             ),
                             visualDensity: VisualDensity.standard,
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            padding: EdgeInsets.symmetric(horizontal: 3),
                             label: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(emoji),
-                                const SizedBox(width: 4),
+                                SizedBox(width: 4),
                                 AnimatedSwitcher(
                                   duration: duration,
                                   child: Text(
@@ -2226,8 +2295,8 @@ class _ChatReactionTrayState extends State<ChatReactionTray> {
                       onPressed: _submitting
                           ? null
                           : () => setState(() => _open = true),
-                      icon: const Icon(Icons.add_reaction_outlined, size: 19),
-                      constraints: const BoxConstraints(
+                      icon: Icon(Icons.add_reaction_outlined, size: 19),
+                      constraints: BoxConstraints(
                         minWidth: AppComponentTokens.minimumTouchTarget,
                         minHeight: AppComponentTokens.minimumTouchTarget,
                       ),
@@ -2261,7 +2330,7 @@ class _ChatAttachmentView extends StatelessWidget {
       );
       if (!context.mounted || savedPath == null) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Attachment saved.')));
+          .showSnackBar(SnackBar(content: Text('Attachment saved.')));
     } on MessagingFailure catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
@@ -2278,7 +2347,7 @@ class _ChatAttachmentView extends StatelessWidget {
           child: Image.network(
             imageUrl,
             fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const SizedBox(
+            errorBuilder: (_, _, _) => SizedBox(
               width: 220,
               height: 180,
               child: Center(child: Icon(Icons.broken_image_outlined)),
@@ -2292,7 +2361,7 @@ class _ChatAttachmentView extends StatelessWidget {
   Widget _downloadButton(BuildContext context) => IconButton(
     tooltip: 'Download attachment',
     onPressed: () => _download(context),
-    icon: const Icon(Icons.download_outlined),
+    icon: Icon(Icons.download_outlined),
   );
 
   @override
@@ -2303,7 +2372,7 @@ class _ChatAttachmentView extends StatelessWidget {
         future: url,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const SizedBox(
+            return SizedBox(
               width: 220,
               height: 160,
               child: Center(child: CircularProgressIndicator.adaptive()),
@@ -2314,7 +2383,7 @@ class _ChatAttachmentView extends StatelessWidget {
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.broken_image_outlined),
+                Icon(Icons.broken_image_outlined),
                 _downloadButton(context),
               ],
             );
@@ -2335,9 +2404,8 @@ class _ChatAttachmentView extends StatelessWidget {
                       child: Image.network(
                         value,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Icon(Icons.broken_image_outlined),
-                        ),
+                        errorBuilder: (_, _, _) =>
+                            Center(child: Icon(Icons.broken_image_outlined)),
                       ),
                     ),
                   ),
@@ -2346,7 +2414,7 @@ class _ChatAttachmentView extends StatelessWidget {
                     bottom: 4,
                     child: Material(
                       color: colors.surface.withValues(alpha: 0.92),
-                      shape: const CircleBorder(),
+                      shape: CircleBorder(),
                       child: _downloadButton(context),
                     ),
                   ),
@@ -2358,7 +2426,7 @@ class _ChatAttachmentView extends StatelessWidget {
       );
     }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.52),
         borderRadius: BorderRadius.circular(14),
@@ -2368,13 +2436,13 @@ class _ChatAttachmentView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.insert_drive_file_outlined, color: colors.primary),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Flexible(
             child: Text(
               message.attachmentName ?? 'Attachment',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
           _downloadButton(context),
@@ -2406,9 +2474,9 @@ class LiquidChatComposer extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      padding: EdgeInsets.only(top: 8, bottom: 8),
       child: Material(
-        color: colors.surfaceContainerHigh,
+        color: colors.surfaceContainerLow,
         shape:
             (Theme.of(context)
                         .extension<AppSemanticTokens>()
@@ -2418,23 +2486,23 @@ class LiquidChatComposer extends StatelessWidget {
             ? DirectionalCardBorder(
                 accent: Color.lerp(colors.primary, colors.secondary, .32)!,
                 strength: .7,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(32),
                 side: BorderSide(color: colors.outlineVariant),
               )
             : RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(32),
                 side: BorderSide(color: colors.outlineVariant),
               ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.all(4),
+          padding: EdgeInsets.all(4),
           child: Row(
             children: [
               IconButton(
                 tooltip: 'Add attachment',
                 onPressed: sending ? null : onAddAttachment,
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(Icons.add_rounded),
+                constraints: BoxConstraints(minWidth: 48, minHeight: 48),
+                icon: Icon(LucideIcons.plus),
               ),
               Expanded(
                 child: TextField(
@@ -2448,13 +2516,14 @@ class LiquidChatComposer extends StatelessWidget {
                   maxLength: 2000,
                   decoration: InputDecoration(
                     hintText: hint,
+                    hintMaxLines: 1,
                     counterText: '',
                     isDense: true,
                     filled: false,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
+                    contentPadding: EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 10,
                     ),
@@ -2467,17 +2536,20 @@ class LiquidChatComposer extends StatelessWidget {
                   final canSend = !sending && value.text.trim().isNotEmpty;
                   return IconButton.filled(
                     tooltip: 'Send message',
+                    style: UniTokens.isActive(context)
+                        ? IconButton.styleFrom(
+                            foregroundColor: context.uniTokens.onSelected,
+                            backgroundColor: context.uniTokens.selectedFill,
+                          )
+                        : null,
                     onPressed: canSend ? onSend : null,
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
+                    constraints: BoxConstraints(minWidth: 48, minHeight: 48),
                     icon: sending
-                        ? const SizedBox.square(
+                        ? SizedBox.square(
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.arrow_upward_rounded),
+                        : Icon(LucideIcons.arrowUp),
                   );
                 },
               ),
@@ -2501,7 +2573,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: Duration(milliseconds: 900),
   );
 
   @override
@@ -2524,27 +2596,23 @@ class _TypingIndicatorState extends State<TypingIndicator>
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return AnimatedSize(
-      duration: reducedMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 240),
+      duration: reducedMotion ? Duration.zero : Duration(milliseconds: 240),
       child: AnimatedOpacity(
         opacity: widget.name == null ? 0 : 1,
-        duration: reducedMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 220),
+        duration: reducedMotion ? Duration.zero : Duration(milliseconds: 220),
         child: widget.name == null
-            ? const SizedBox.shrink()
+            ? SizedBox.shrink()
             : Align(
                 alignment: Alignment.centerLeft,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: EdgeInsets.only(top: 6),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
+                      padding: EdgeInsets.symmetric(
                         horizontal: 13,
                         vertical: 8,
                       ),
@@ -2553,12 +2621,12 @@ class _TypingIndicatorState extends State<TypingIndicator>
                         children: [
                           Text(
                             '${widget.name} is typing',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           for (var index = 0; index < 3; index++) ...[
                             AnimatedBuilder(
                               animation: _controller,
@@ -2583,7 +2651,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
                                 ),
                               ),
                             ),
-                            if (index < 2) const SizedBox(width: 4),
+                            if (index < 2) SizedBox(width: 4),
                           ],
                         ],
                       ),
@@ -2617,7 +2685,7 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Edit message'),
+    title: Text('Edit message'),
     content: TextField(
       controller: _controller,
       onChanged: (_) => setState(() {}),
@@ -2625,18 +2693,18 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
       maxLines: 6,
       maxLength: 2000,
       autofocus: true,
-      decoration: const InputDecoration(labelText: 'Message'),
+      decoration: InputDecoration(labelText: 'Message'),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text('Cancel'),
       ),
       FilledButton(
         onPressed: _controller.text.trim().isEmpty
             ? null
             : () => Navigator.of(context).pop(_controller.text),
-        child: const Text('Save'),
+        child: Text('Save'),
       ),
     ],
   );
@@ -2650,7 +2718,7 @@ class _ScrollableChatEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: AlwaysScrollableScrollPhysics(),
       children: [
         SizedBox(height: constraints.maxHeight, child: _ChatEmpty(message)),
       ],
@@ -2665,7 +2733,7 @@ class _ChatEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(20),
       child: Text(
         message,
         textAlign: TextAlign.center,

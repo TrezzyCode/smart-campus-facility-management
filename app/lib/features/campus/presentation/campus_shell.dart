@@ -3,20 +3,22 @@ import 'dart:io' as io;
 import 'dart:math';
 import 'dart:ui';
 
+import '../../../core/theme/uni_icons.dart';
+
+import '../../../core/theme/uni_tokens.dart';
+import '../../../core/widgets/ink_paper.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/notifications/push_registration.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/edge_refresh.dart';
+import '../../../core/widgets/gradient_waves_backdrop.dart';
 import '../../../core/widgets/showcase_page_backdrop.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../../authentication/application/authentication_providers.dart';
@@ -26,9 +28,12 @@ import '../data/campus_service_repository.dart';
 import '../data/messaging_repository.dart';
 import 'account_workflow.dart';
 import 'attendance_scanner_preview.dart';
+import 'teacher_attendance_code_panel.dart';
 import 'announcement_workflow.dart';
 import 'booking_workflow.dart';
 import 'maintenance_workflow.dart';
+import 'journal_layout.dart';
+import 'atelier_layout.dart';
 import 'messaging_workflow.dart';
 import 'schedule_workflow.dart';
 import 'showcase_home.dart';
@@ -40,10 +45,12 @@ class CampusShell extends ConsumerStatefulWidget {
     super.key,
     required this.appearance,
     required this.onAppearanceChanged,
+    this.active = true,
   });
 
   final AppAppearance appearance;
   final ValueChanged<AppAppearance> onAppearanceChanged;
+  final bool active;
 
   @override
   ConsumerState<CampusShell> createState() => _CampusShellState();
@@ -65,7 +72,11 @@ class _CampusShellState extends ConsumerState<CampusShell> {
 
   void _openPushDestination() {
     final pending = PushRegistration.instance.openedKind.value;
-    if (!mounted || _profile == null || _restoringSession || pending == null) {
+    if (!mounted ||
+        !widget.active ||
+        _profile == null ||
+        _restoringSession ||
+        pending == null) {
       return;
     }
     PushRegistration.instance.openedKind.value = null;
@@ -75,12 +86,20 @@ class _CampusShellState extends ConsumerState<CampusShell> {
     });
   }
 
+  @override
+  void didUpdateWidget(covariant CampusShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _openPushDestination(),
+      );
+    }
+  }
+
   Future<void> _refreshOverview() async {
     final repository = ref.read(messagingRepositoryProvider);
     if (repository != null) {
-      await repository.notifications().first.timeout(
-        const Duration(seconds: 12),
-      );
+      await repository.refreshNotifications();
     }
     if (mounted) setState(() => _overviewRefreshEpoch++);
   }
@@ -101,6 +120,11 @@ class _CampusShellState extends ConsumerState<CampusShell> {
   @override
   Widget build(BuildContext context) {
     final repository = ref.watch(authenticationRepositoryProvider);
+    // Do not expose the guest/legacy navigation while restoring a signed-in
+    // profile. The shell is now prewarmed behind the cold-start screen.
+    if (_restoringSession || !widget.active) {
+      return Scaffold(body: _SessionLoadingPage());
+    }
     final signedInProfile = _profile;
     if (signedInProfile != null && !_restoringSession) {
       final role = signedInProfile.canUse(CampusPortal.student)
@@ -128,9 +152,11 @@ class _CampusShellState extends ConsumerState<CampusShell> {
             index: _tab.clamp(0, 3),
             children: [
               _RoleHome(
+                active: _tab == 0,
                 key: ValueKey(
-                  'home-${signedInProfile.id}-$_overviewRefreshEpoch',
+                  'home-${signedInProfile.id}-${AppTheme.atelierLayoutEnabled.value ? 'atelier' : _overviewRefreshEpoch}',
                 ),
+                refreshEpoch: _overviewRefreshEpoch,
                 role: role,
                 profile: signedInProfile,
                 appearance: widget.appearance,
@@ -142,9 +168,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
                 onRefresh: _refreshOverview,
               ),
               _RoleServicesPage(
-                key: ValueKey(
-                  'services-${signedInProfile.id}-$_overviewRefreshEpoch',
-                ),
+                key: ValueKey('services-${signedInProfile.id}'),
                 role: role,
                 profile: signedInProfile,
                 appearance: widget.appearance,
@@ -154,21 +178,21 @@ class _CampusShellState extends ConsumerState<CampusShell> {
                 onRefresh: _refreshOverview,
               ),
               Scaffold(
-                appBar: AppBar(title: const Text('Messages')),
+                appBar: AppBar(title: Text('Messages')),
                 body: ShowcasePageBackdrop(
                   child: SafeArea(
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 960),
+                        constraints: BoxConstraints(maxWidth: 960),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: EdgeInsets.symmetric(horizontal: 16),
                           child: _hasOpenedInbox
                               ? CampusMessagingWorkflow(
                                   key: ValueKey(signedInProfile.id),
                                   profile: signedInProfile,
                                   active: _tab == 2,
                                 )
-                              : const SizedBox.shrink(),
+                              : SizedBox.shrink(),
                         ),
                       ),
                     ),
@@ -185,11 +209,14 @@ class _CampusShellState extends ConsumerState<CampusShell> {
                   AccountWorkflow(
                     profile: signedInProfile,
                     onChanged: onProfileChanged,
+                    appearance: widget.appearance,
+                    onAppearanceChanged: widget.onAppearanceChanged,
                   ),
-                  OutlinedButton.icon(
+                  UniOutlineButton(
+                    label: 'Sign out',
                     onPressed: _signOut,
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Sign out'),
+                    icon: LucideIcons.logOut,
+                    destructive: true,
                   ),
                 ],
               ),
@@ -197,13 +224,35 @@ class _CampusShellState extends ConsumerState<CampusShell> {
           ),
           bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
               ? null
-              : CampusDockNavigationBar(
-                  selectedIndex: _tab,
-                  destinations: _signedInNavigationDestinations,
-                  onSelected: (index) => setState(() {
-                    _tab = index;
-                    if (index == 2) _hasOpenedInbox = true;
-                  }),
+              : ValueListenableBuilder<bool>(
+                  valueListenable: AppTheme.atelierLayoutEnabled,
+                  builder: (context, atelier, _) => atelier
+                      ? _AtelierNavigationBar(
+                          selectedIndex: _tab,
+                          onSelected: (index) => setState(() {
+                            _tab = index;
+                            if (index == 2) _hasOpenedInbox = true;
+                          }),
+                        )
+                      : ValueListenableBuilder<bool>(
+                          valueListenable: AppTheme.journalLayoutEnabled,
+                          builder: (context, journal, _) => journal
+                              ? _JournalNavigationBar(
+                                  selectedIndex: _tab,
+                                  onSelected: (index) => setState(() {
+                                    _tab = index;
+                                    if (index == 2) _hasOpenedInbox = true;
+                                  }),
+                                )
+                              : CampusDockNavigationBar(
+                                  selectedIndex: _tab,
+                                  destinations: _signedInNavigationDestinations,
+                                  onSelected: (index) => setState(() {
+                                    _tab = index;
+                                    if (index == 2) _hasOpenedInbox = true;
+                                  }),
+                                ),
+                        ),
                 ),
         ),
       );
@@ -220,7 +269,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
         },
       ),
       _restoringSession
-          ? const _SessionLoadingPage()
+          ? _SessionLoadingPage()
           : studentSignedIn
           ? _RoleHome(
               role: CampusRole.student,
@@ -246,7 +295,7 @@ class _CampusShellState extends ConsumerState<CampusShell> {
               onForgotPassword: _sendPasswordReset,
             ),
       _restoringSession
-          ? const _SessionLoadingPage()
+          ? _SessionLoadingPage()
           : staffSignedIn
           ? _RoleHome(
               role: CampusRole.staff,
@@ -386,7 +435,7 @@ class _SessionLoadingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator.adaptive());
+      Center(child: CircularProgressIndicator.adaptive());
 }
 
 class CampusDockDestination {
@@ -408,6 +457,91 @@ const _signedInNavigationDestinations = [
   CampusDockDestination(Icons.forum_outlined, 'Inbox'),
   CampusDockDestination(Icons.person_outline_rounded, 'Account'),
 ];
+
+class _JournalNavigationBar extends StatelessWidget {
+  const _JournalNavigationBar({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: colors.outlineVariant)),
+          ),
+          padding: EdgeInsets.fromLTRB(12, 5, 12, 4),
+          child: Row(
+            children: [
+              for (
+                var index = 0;
+                index < _signedInNavigationDestinations.length;
+                index++
+              )
+                Expanded(
+                  child: Semantics(
+                    selected: selectedIndex == index,
+                    button: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => onSelected(index),
+                      child: SizedBox(
+                        height: 56,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _signedInNavigationDestinations[index].icon,
+                              size: 21,
+                              color: selectedIndex == index
+                                  ? colors.primary
+                                  : colors.onSurfaceVariant,
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              _signedInNavigationDestinations[index].label,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: selectedIndex == index
+                                        ? colors.primary
+                                        : colors.onSurfaceVariant,
+                                    fontWeight: selectedIndex == index
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AtelierNavigationBar extends StatelessWidget {
+  const _AtelierNavigationBar({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  @override
+  Widget build(BuildContext context) =>
+      UniFloatingNav(selected: selectedIndex, onSelected: onSelected);
+}
 
 class CampusDockNavigationBar extends StatefulWidget {
   const CampusDockNavigationBar({
@@ -445,7 +579,7 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
     _dragIndex = _fromIndex;
     _indicatorController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
+      duration: Duration(milliseconds: 420),
     );
   }
 
@@ -485,7 +619,7 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
     }
     _indicatorController.animateWith(
       SpringSimulation(
-        const SpringDescription(mass: 1, stiffness: 380, damping: 39),
+        SpringDescription(mass: 1, stiffness: 380, damping: 39),
         0,
         1,
         0,
@@ -539,7 +673,7 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
           : (releaseVelocity / remaining).clamp(-2.5, 2.5);
       _indicatorController.animateWith(
         SpringSimulation(
-          const SpringDescription(mass: 1, stiffness: 420, damping: 42),
+          SpringDescription(mass: 1, stiffness: 420, damping: 42),
           0,
           1,
           springVelocity,
@@ -600,7 +734,7 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
     final clean = AppTheme.isClean(context);
     final highContrast = MediaQuery.highContrastOf(context);
     return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+      minimum: EdgeInsets.fromLTRB(18, 0, 18, 10),
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
@@ -674,7 +808,7 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     if (constraints.maxWidth <= 12) {
-                      return const SizedBox(height: 64);
+                      return SizedBox(height: 64);
                     }
                     return MouseRegion(
                       onHover: (event) => _setMagnifyX(event.localPosition.dx),
@@ -757,7 +891,7 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
                                           -1.5 * selectedMagnification,
                                         ),
                                         child: Transform.scale(
-                                          key: const Key('dock-selected-pill'),
+                                          key: Key('dock-selected-pill'),
                                           alignment: Alignment.center,
                                           scaleX:
                                               stretch *
@@ -803,10 +937,7 @@ class _CampusDockNavigationBarState extends State<CampusDockNavigationBar>
                                                                     : 0.22,
                                                               ),
                                                           blurRadius: 14,
-                                                          offset: const Offset(
-                                                            0,
-                                                            5,
-                                                          ),
+                                                          offset: Offset(0, 5),
                                                         ),
                                                       ],
                                               ),
@@ -982,10 +1113,7 @@ class _NavItem extends StatelessWidget {
               InkWell(
                 onTap: onTap,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 4,
-                    horizontal: 6,
-                  ),
+                  padding: EdgeInsets.symmetric(vertical: 4, horizontal: 6),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1004,7 +1132,7 @@ class _NavItem extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      SizedBox(height: 3),
                       Text(
                         label,
                         style: Theme.of(context).textTheme.labelMedium
@@ -1062,10 +1190,7 @@ class _HomePage extends StatelessWidget {
                 : 'Your campus services are ready when you are.',
             icon: Icons.apartment_rounded,
           ),
-        const _SectionHeading(
-          'Choose your space',
-          trailing: 'PERSONALIZED ACCESS',
-        ),
+        _SectionHeading('Choose your space', trailing: 'PERSONALIZED ACCESS'),
         _RoleCard(
           icon: Icons.school_outlined,
           title: 'Student',
@@ -1078,8 +1203,8 @@ class _HomePage extends StatelessWidget {
           subtitle: 'Manage facilities, schedules & student support',
           onTap: () => onSelectRole(CampusRole.staff),
         ),
-        const _SectionHeading('Campus at a glance', trailing: 'TODAY'),
-        const _InfoCard(
+        _SectionHeading('Campus at a glance', trailing: 'TODAY'),
+        _InfoCard(
           icon: Icons.event_available_outlined,
           title: 'Your day, simplified',
           body:
@@ -1093,6 +1218,8 @@ class _HomePage extends StatelessWidget {
 class _RoleHome extends ConsumerWidget {
   const _RoleHome({
     super.key,
+    this.refreshEpoch = 0,
+    this.active = true,
     required this.role,
     required this.profile,
     required this.appearance,
@@ -1103,6 +1230,8 @@ class _RoleHome extends ConsumerWidget {
     required this.onProfileChanged,
     this.onRefresh,
   });
+  final int refreshEpoch;
+  final bool active;
   final CampusRole role;
   final CampusProfile profile;
   final AppAppearance appearance;
@@ -1122,9 +1251,14 @@ class _RoleHome extends ConsumerWidget {
     final messaging = ref.watch(messagingRepositoryProvider);
     final avatarUrl = authentication?.avatarUrl(profile.avatarPath);
     return _NotificationHost(
+      refreshEpoch: refreshEpoch,
       repository: messaging,
       onOpen: (notification) {
-        unawaited(messaging?.markNotificationRead(notification.id));
+        unawaited(
+          messaging
+              ?.markNotificationRead(notification.id)
+              .catchError((Object _) {}),
+        );
         if (notification.kind == 'announcement' ||
             notification.kind == 'booking_reminder') {
           final action = actions.firstWhere(
@@ -1148,9 +1282,91 @@ class _RoleHome extends ConsumerWidget {
           onOpenMessages();
         }
       },
-      builder: (counts) => ValueListenableBuilder<bool>(
-        valueListenable: AppTheme.showcaseLayoutEnabled,
-        builder: (context, showcase, _) {
+      builder: (counts) => AnimatedBuilder(
+        animation: Listenable.merge([
+          AppTheme.showcaseLayoutEnabled,
+          AppTheme.journalLayoutEnabled,
+          AppTheme.atelierLayoutEnabled,
+        ]),
+        builder: (context, _) {
+          if (AppTheme.atelierLayoutEnabled.value) {
+            return AtelierHome(
+              active: active,
+              name: profile.fullName.split(' ').first,
+              isStudent: isStudent,
+              messageCount: counts.messages,
+              announcementCount: counts.announcements,
+              avatar: _AvatarBadge(
+                label: profile.role == CampusAccountRole.admin
+                    ? 'AD'
+                    : isStudent
+                    ? 'ST'
+                    : 'SF',
+                imageUrl: avatarUrl,
+              ),
+              logo: _CampusLogo(size: 38),
+              onOpenAccount: onOpenAccount,
+              onOpenServices: onOpenServices,
+              onOpenMessages: onOpenMessages,
+              onRefresh: onRefresh,
+              onAction: (kind) {
+                if (kind == 'messages') {
+                  onOpenMessages();
+                  return;
+                }
+                final action = actions.firstWhere((item) => item.kind == kind);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => _ServicePage(
+                      action: action,
+                      role: role,
+                      profile: profile,
+                      onProfileChanged: onProfileChanged,
+                    ),
+                  ),
+                );
+              },
+            );
+          }
+          if (AppTheme.journalLayoutEnabled.value) {
+            return JournalHome(
+              name: profile.fullName.split(' ').first,
+              isStudent: isStudent,
+              messageCount: counts.messages,
+              announcementCount: counts.announcements,
+              avatar: _AvatarBadge(
+                label: profile.role == CampusAccountRole.admin
+                    ? 'AD'
+                    : isStudent
+                    ? 'ST'
+                    : 'SF',
+                imageUrl: avatarUrl,
+              ),
+              logo: _CampusLogo(size: 38),
+              onOpenAccount: onOpenAccount,
+              onOpenServices: onOpenServices,
+              onOpenMessages: onOpenMessages,
+              onRefresh: onRefresh,
+              onAction: (kind) {
+                if (kind == 'messages') {
+                  onOpenMessages();
+                  return;
+                }
+                final action = actions.firstWhere((item) => item.kind == kind);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => _ServicePage(
+                      action: action,
+                      role: role,
+                      profile: profile,
+                      onProfileChanged: onProfileChanged,
+                    ),
+                  ),
+                );
+              },
+            );
+          }
+          final showcase = AppTheme.showcaseLayoutEnabled.value;
           if (showcase) {
             return ShowcaseHome(
               name: profile.fullName.split(' ').first,
@@ -1165,7 +1381,7 @@ class _RoleHome extends ConsumerWidget {
                     : 'SF',
                 imageUrl: avatarUrl,
               ),
-              logo: const _CampusLogo(size: 44),
+              logo: _CampusLogo(size: 44),
               onOpenAccount: onOpenAccount,
               onOpenServices: onOpenServices,
               onOpenMessages: onOpenMessages,
@@ -1239,17 +1455,12 @@ class _RoleHome extends ConsumerWidget {
                   );
                 },
               ),
-              const _SectionHeading('Quick actions', trailing: ''),
+              _SectionHeading('Quick actions', trailing: ''),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final quickKinds = isStudent
-                      ? const [
-                          'booking',
-                          'attendance',
-                          'maintenance',
-                          'messages',
-                        ]
-                      : const [
+                      ? ['booking', 'attendance', 'maintenance', 'messages']
+                      : [
                           'maintenance',
                           'schedule',
                           'announcements',
@@ -1290,18 +1501,18 @@ class _RoleHome extends ConsumerWidget {
                   );
                 },
               ),
-              const _SectionHeading('More services', trailing: ''),
+              _SectionHeading('More services', trailing: ''),
               ...actions
                   .where(
                     (action) =>
                         !(isStudent
-                                ? const [
+                                ? [
                                     'booking',
                                     'attendance',
                                     'maintenance',
                                     'messages',
                                   ]
-                                : const [
+                                : [
                                     'maintenance',
                                     'schedule',
                                     'announcements',
@@ -1348,11 +1559,11 @@ class _TodaySummaryCard extends StatelessWidget {
     final hasMessages = messageCount > 0;
     return Card(
       clipBehavior: Clip.antiAlias,
-      color: clean ? const Color(0xFF3A332D) : colors.primaryContainer,
+      color: clean ? Color(0xFF3A332D) : colors.primaryContainer,
       child: InkWell(
         onTap: onOpen,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1363,7 +1574,7 @@ class _TodaySummaryCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               Text(
                 hasMessages
                     ? '$messageCount unread ${messageCount == 1 ? 'message' : 'messages'}'
@@ -1373,7 +1584,7 @@ class _TodaySummaryCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Text(
                 announcementCount > 0
                     ? '$announcementCount new ${announcementCount == 1 ? 'announcement' : 'announcements'}'
@@ -1382,7 +1593,7 @@ class _TodaySummaryCard extends StatelessWidget {
                   color: clean ? Colors.white : colors.onPrimaryContainer,
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               Text(
                 hasMessages
                     ? 'Open inbox  →'
@@ -1423,9 +1634,9 @@ class _QuickActionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 96),
+          constraints: BoxConstraints(minHeight: 96),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1440,7 +1651,7 @@ class _QuickActionCard extends StatelessWidget {
                         : colors.primary,
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 Text(
                   action.title,
                   style: Theme.of(context).textTheme.titleSmall
@@ -1486,44 +1697,93 @@ class _RoleServicesPage extends ConsumerWidget {
         ? _studentActions
         : _staffActions;
     final repository = ref.watch(messagingRepositoryProvider);
-    return StreamBuilder<List<AppNotification>>(
-      stream: repository?.notifications(),
-      builder: (context, snapshot) {
-        final unread =
-            snapshot.data?.where((item) => !item.isRead) ??
-            const Iterable<AppNotification>.empty();
-        return _PageFrame(
-          title: 'Services',
-          subtitle: profile.role == CampusAccountRole.admin
-              ? 'Campus administration'
-              : role == CampusRole.student
-              ? 'Find the campus service you need.'
-              : 'Manage campus requests and schedules.',
-          appearance: appearance,
-          onAppearanceChanged: onAppearanceChanged,
-          onRefresh: onRefresh,
-          children: actions
-              .where((action) => action.kind != 'account')
-              .map(
-                (action) => _ServiceCard(
-                  action: action,
-                  role: role,
-                  profile: profile,
-                  onProfileChanged: onProfileChanged,
-                  onOpenMessages: onOpenMessages,
-                  unreadCount: unread.where((item) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        AppTheme.journalLayoutEnabled,
+        AppTheme.atelierLayoutEnabled,
+      ]),
+      builder: (context, _) => StreamBuilder<List<AppNotification>>(
+        stream: repository?.notifications(),
+        builder: (context, snapshot) {
+          final unread =
+              snapshot.data?.where((item) => !item.isRead) ??
+              Iterable<AppNotification>.empty();
+          if (AppTheme.journalLayoutEnabled.value ||
+              AppTheme.atelierLayoutEnabled.value) {
+            final items = actions
+                .where((action) => action.kind != 'account')
+                .map((action) {
+                  final unreadCount = unread.where((item) {
                     if (action.kind == 'messages') {
                       return item.kind == 'community_message' ||
                           item.kind == 'direct_message';
                     }
                     return action.kind == 'announcements' &&
                         item.kind == 'announcement';
-                  }).length,
-                ),
-              )
-              .toList(),
-        );
-      },
+                  }).length;
+                  return JournalServiceItem(
+                    title: action.title,
+                    description: action.description,
+                    kind: action.kind,
+                    icon: action.icon,
+                    unreadCount: unreadCount,
+                    onTap: () {
+                      if (action.kind == 'messages') {
+                        onOpenMessages();
+                      } else {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => _ServicePage(
+                              action: action,
+                              role: role,
+                              profile: profile,
+                              onProfileChanged: onProfileChanged,
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  );
+                })
+                .toList();
+            if (AppTheme.atelierLayoutEnabled.value) {
+              return AtelierServices(onRefresh: onRefresh, items: items);
+            }
+            return JournalServices(onRefresh: onRefresh, items: items);
+          }
+          return _PageFrame(
+            title: 'Services',
+            subtitle: profile.role == CampusAccountRole.admin
+                ? 'Campus administration'
+                : role == CampusRole.student
+                ? 'Find the campus service you need.'
+                : 'Manage campus requests and schedules.',
+            appearance: appearance,
+            onAppearanceChanged: onAppearanceChanged,
+            onRefresh: onRefresh,
+            children: actions
+                .where((action) => action.kind != 'account')
+                .map(
+                  (action) => _ServiceCard(
+                    action: action,
+                    role: role,
+                    profile: profile,
+                    onProfileChanged: onProfileChanged,
+                    onOpenMessages: onOpenMessages,
+                    unreadCount: unread.where((item) {
+                      if (action.kind == 'messages') {
+                        return item.kind == 'community_message' ||
+                            item.kind == 'direct_message';
+                      }
+                      return action.kind == 'announcements' &&
+                          item.kind == 'announcement';
+                    }).length,
+                  ),
+                )
+                .toList(),
+          );
+        },
+      ),
     );
   }
 }
@@ -1536,11 +1796,13 @@ class _UnreadCounts {
 
 class _NotificationHost extends StatefulWidget {
   const _NotificationHost({
+    this.refreshEpoch = 0,
     required this.repository,
     required this.builder,
     required this.onOpen,
   });
 
+  final int refreshEpoch;
   final MessagingRepository? repository;
   final Widget Function(_UnreadCounts counts) builder;
   final ValueChanged<AppNotification> onOpen;
@@ -1553,9 +1815,11 @@ class _NotificationHostState extends State<_NotificationHost> {
   StreamSubscription<List<AppNotification>>? _subscription;
   OverlayEntry? _banner;
   Timer? _bannerTimer;
-  Set<String> _known = const {};
-  _UnreadCounts _counts = const _UnreadCounts();
+  Set<String> _known = {};
+  _UnreadCounts _counts = _UnreadCounts();
   bool _initialSnapshot = true;
+  String? _bannerNotificationId;
+  Set<String> _currentUnreadIds = {};
 
   @override
   void initState() {
@@ -1566,13 +1830,16 @@ class _NotificationHostState extends State<_NotificationHost> {
   @override
   void didUpdateWidget(covariant _NotificationHost oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.repository != widget.repository) _listen();
+    if (oldWidget.repository != widget.repository) {
+      _listen();
+    }
   }
 
   void _listen() {
     _subscription?.cancel();
     _dismissBanner();
-    _known = const {};
+    _known = {};
+    _counts = _UnreadCounts();
     _initialSnapshot = true;
     final repository = widget.repository;
     if (repository == null) return;
@@ -1586,6 +1853,11 @@ class _NotificationHostState extends State<_NotificationHost> {
 
   void _handleNotifications(List<AppNotification> notifications) {
     final unread = notifications.where((item) => !item.isRead).toList();
+    _currentUnreadIds = unread.map((item) => item.id).toSet();
+    if (_bannerNotificationId != null &&
+        !_currentUnreadIds.contains(_bannerNotificationId)) {
+      _dismissBanner();
+    }
     final counts = _UnreadCounts(
       messages: unread
           .where(
@@ -1609,7 +1881,9 @@ class _NotificationHostState extends State<_NotificationHost> {
   }
 
   void _showBanner(AppNotification notification) {
+    if (!_currentUnreadIds.contains(notification.id)) return;
     _dismissBanner();
+    _bannerNotificationId = notification.id;
     final entry = OverlayEntry(
       builder: (overlayContext) => Positioned(
         top: MediaQuery.paddingOf(overlayContext).top + 12,
@@ -1618,13 +1892,15 @@ class _NotificationHostState extends State<_NotificationHost> {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+            constraints: BoxConstraints(maxWidth: 520),
             child: NotificationToast(
               notification: notification,
               onOpen: () {
                 _dismissBanner();
                 unawaited(
-                  widget.repository?.markNotificationRead(notification.id),
+                  widget.repository
+                      ?.markNotificationRead(notification.id)
+                      .catchError((Object _) {}),
                 );
                 widget.onOpen(notification);
               },
@@ -1636,10 +1912,11 @@ class _NotificationHostState extends State<_NotificationHost> {
     );
     _banner = entry;
     Overlay.of(context, rootOverlay: true).insert(entry);
-    _bannerTimer = Timer(const Duration(seconds: 6), _dismissBanner);
+    _bannerTimer = Timer(Duration(seconds: 6), _dismissBanner);
   }
 
   void _dismissBanner() {
+    _bannerNotificationId = null;
     _bannerTimer?.cancel();
     _bannerTimer = null;
     _banner?.remove();
@@ -1709,9 +1986,7 @@ class _NotificationToastState extends State<NotificationToast> {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 220),
+      duration: reduceMotion ? Duration.zero : Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       builder: (context, progress, child) => Opacity(
         opacity: progress,
@@ -1737,7 +2012,7 @@ class _NotificationToastState extends State<NotificationToast> {
         child: AnimatedContainer(
           duration: _dragging || reduceMotion
               ? Duration.zero
-              : const Duration(milliseconds: 160),
+              : Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
           transform: Matrix4.translationValues(_dragOffset, 0, 0),
           child: DecoratedBox(
@@ -1747,7 +2022,7 @@ class _NotificationToastState extends State<NotificationToast> {
                 BoxShadow(
                   color: colors.shadow.withValues(alpha: dark ? 0.34 : 0.17),
                   blurRadius: 28,
-                  offset: const Offset(0, 12),
+                  offset: Offset(0, 12),
                 ),
               ],
             ),
@@ -1790,7 +2065,7 @@ class _NotificationToastState extends State<NotificationToast> {
                     child: InkWell(
                       onTap: widget.onOpen,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                        padding: EdgeInsets.fromLTRB(14, 12, 6, 12),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1807,7 +2082,7 @@ class _NotificationToastState extends State<NotificationToast> {
                                 size: 22,
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1821,7 +2096,7 @@ class _NotificationToastState extends State<NotificationToast> {
                                           fontWeight: FontWeight.w700,
                                         ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  SizedBox(height: 2),
                                   Text(
                                     widget.notification.title,
                                     maxLines: 1,
@@ -1831,7 +2106,7 @@ class _NotificationToastState extends State<NotificationToast> {
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  const SizedBox(height: 3),
+                                  SizedBox(height: 3),
                                   Text(
                                     widget.notification.body,
                                     maxLines: 2,
@@ -1846,8 +2121,8 @@ class _NotificationToastState extends State<NotificationToast> {
                             IconButton(
                               tooltip: 'Dismiss notification',
                               onPressed: widget.onDismiss,
-                              icon: const Icon(Icons.close_rounded, size: 20),
-                              constraints: const BoxConstraints(
+                              icon: Icon(Icons.close_rounded, size: 20),
+                              constraints: BoxConstraints(
                                 minWidth: 48,
                                 minHeight: 48,
                               ),
@@ -1927,7 +2202,7 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
         ),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1936,13 +2211,13 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                   enabled: !_submitting && !_resettingPassword,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Campus email',
                     hintText: 'name@campus.edu',
                     prefixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 TextField(
                   controller: _password,
                   enabled: !_submitting && !_resettingPassword,
@@ -1952,7 +2227,7 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                   },
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    prefixIcon: Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
                       tooltip: _obscurePassword
                           ? 'Show password'
@@ -1970,7 +2245,7 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final compact = constraints.maxWidth < 300;
@@ -2001,7 +2276,7 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                                   ),
                           ),
                         ),
-                        const Text('Remember me'),
+                        Text('Remember me'),
                       ],
                     );
 
@@ -2019,11 +2294,11 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                     }
 
                     return Row(
-                      children: [rememberMe, const Spacer(), forgotPassword],
+                      children: [rememberMe, Spacer(), forgotPassword],
                     );
                   },
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 _PrimaryAction(
                   label: _submitting
                       ? 'Signing in…'
@@ -2034,7 +2309,7 @@ class _RoleLoginPageState extends State<_RoleLoginPage> {
                       ? _continue
                       : null,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Text(
                   widget.backendConfigured
                       ? 'Secure sign-in is connected to the campus database.'
@@ -2220,7 +2495,7 @@ class _ServiceCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             onTap: () => _open(context),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.all(14),
               child: Row(
                 children: [
                   Stack(
@@ -2242,9 +2517,9 @@ class _ServiceCard extends StatelessWidget {
                           right: -7,
                           top: -7,
                           child: Container(
-                            constraints: const BoxConstraints(minWidth: 22),
+                            constraints: BoxConstraints(minWidth: 22),
                             height: 22,
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            padding: EdgeInsets.symmetric(horizontal: 6),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: colors.error,
@@ -2266,7 +2541,7 @@ class _ServiceCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(width: 13),
+                  SizedBox(width: 13),
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -2279,7 +2554,7 @@ class _ServiceCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(height: 3),
+                        SizedBox(height: 3),
                         Text(
                           action.description,
                           maxLines: 2,
@@ -2290,7 +2565,7 @@ class _ServiceCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  SizedBox(width: 6),
                   Icon(
                     Icons.chevron_right_rounded,
                     color: clean ? colors.onSurfaceVariant : colors.primary,
@@ -2347,39 +2622,17 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   bool _submitted = false;
   bool _scannerActive = false;
   bool _attendanceSubmitting = false;
-  String? _attendanceCode;
-  String? _attendanceSessionId;
-  DateTime? _attendanceExpiresAt;
-  String? _attendanceLocation;
-  String? _attendanceSchedule;
-  String? _attendanceScheduleId;
-  bool _attendanceOptionsLoading = false;
-  String? _attendanceOptionsError;
-  List<CampusSchedule> _attendanceSchedules = const [];
   String _deviceName = 'This device';
   String _deviceIp = 'Unavailable';
   String? _studentSessionLocation;
   String? _studentSessionSchedule;
-  int _secondsRemaining = 900;
-  Timer? _attendanceTimer;
   bool get isStudent => widget.role == CampusRole.student;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.action.kind == 'attendance' && !isStudent) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _loadAttendanceOptions(),
-      );
-    }
-  }
 
   @override
   void dispose() {
     for (final controller in _controllers.values) {
       controller.dispose();
     }
-    _attendanceTimer?.cancel();
     super.dispose();
   }
 
@@ -2392,11 +2645,12 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
         child: LayoutBuilder(
           builder: (context, constraints) => Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
+              constraints: BoxConstraints(maxWidth: 760),
               child: ListView(
                 padding: EdgeInsets.all(constraints.maxWidth > 700 ? 28 : 18),
                 children: [
-                  if (widget.action.kind != 'booking' &&
+                  if (!AppTheme.journalLayoutEnabled.value &&
+                      widget.action.kind != 'booking' &&
                       widget.action.kind != 'schedule') ...[
                     _GradientPanel(
                       eyebrow: isStudent
@@ -2406,7 +2660,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
                       body: _pageDescription,
                       icon: widget.action.icon,
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
                   ],
                   if (_submitted)
                     _SuccessPanel(title: _successTitle, body: _successBody),
@@ -2502,16 +2756,16 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
   List<Widget> _buildWorkflow(BuildContext context, ColorScheme colors) {
     switch (widget.action.kind) {
       case 'booking':
-        return const [CampusBookingWorkflow()];
+        return [CampusBookingWorkflow()];
       case 'attendance':
         if (isStudent) {
           return [
             OutlinedButton.icon(
               onPressed: _showAttendanceToday,
-              icon: const Icon(Icons.fact_check_outlined),
-              label: const Text('Attendance today'),
+              icon: Icon(Icons.fact_check_outlined),
+              label: Text('Attendance today'),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(26),
@@ -2521,7 +2775,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
                         BoxShadow(
                           color: colors.primary.withValues(alpha: 0.12),
                           blurRadius: 20,
-                          offset: const Offset(0, 6),
+                          offset: Offset(0, 6),
                         ),
                       ],
               ),
@@ -2587,11 +2841,11 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
                             ),
                           ],
                         )
-                      : const AttendanceScannerPreview(),
+                      : AttendanceScannerPreview(),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => setState(() => _scannerActive = !_scannerActive),
               icon: Icon(
@@ -2603,26 +2857,26 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
                 _scannerActive ? 'Close camera scanner' : 'Open camera scanner',
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: 24),
             Text(
               'Enter your attendance code',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             Text(
               'Enter the 6-digit code shared by your staff member.',
               textAlign: TextAlign.center,
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: 18),
             _AttendanceCodePad(
               code: _valueFor('Session code'),
               onDigit: _appendAttendanceDigit,
               onBackspace: _removeAttendanceDigit,
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             _PrimaryAction(
               label: _attendanceSubmitting ? 'Checking in…' : 'Check in',
               onPressed:
@@ -2634,146 +2888,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
             ),
           ];
         }
-        return [
-          const _SectionHeading('Session setup', trailing: 'STAFF ONLY'),
-          if (_attendanceOptionsLoading)
-            const Center(child: CircularProgressIndicator.adaptive()),
-          if (_attendanceOptionsError != null) ...[
-            _InfoCard(
-              icon: Icons.cloud_off_outlined,
-              title: 'Attendance setup unavailable',
-              body: _attendanceOptionsError!,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _loadAttendanceOptions,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
-            ),
-          ],
-          if (!_attendanceOptionsLoading && _attendanceOptionsError == null)
-            DropdownButtonFormField<String>(
-              initialValue: _attendanceScheduleId,
-              decoration: const InputDecoration(
-                labelText: 'Select your scheduled class',
-                prefixIcon: Icon(Icons.schedule_outlined),
-              ),
-              items: _attendanceSchedules
-                  .map(
-                    (item) => DropdownMenuItem<String>(
-                      value: item.id,
-                      child: Text(
-                        '${item.title} · ${item.timeLabel} · ${item.roomCode}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() {
-                _attendanceScheduleId = value;
-                _attendanceLocation = null;
-                _attendanceSchedule = null;
-              }),
-            ),
-          if (!_attendanceOptionsLoading &&
-              _attendanceOptionsError == null &&
-              _attendanceScheduleId != null) ...[
-            const SizedBox(height: 12),
-            Builder(
-              builder: (context) {
-                final selected = _attendanceSchedules.firstWhere(
-                  (item) => item.id == _attendanceScheduleId,
-                );
-                return _InfoCard(
-                  icon: Icons.auto_awesome_outlined,
-                  title: selected.locationLabel,
-                  body:
-                      '${selected.timeLabel}\nTeacher · ${selected.teacherName}\nLocation and time are taken from the schedule automatically.',
-                );
-              },
-            ),
-          ],
-          const SizedBox(height: 16),
-          _PrimaryAction(
-            label: _attendanceCode == null
-                ? 'Generate code'
-                : 'Generate new code',
-            onPressed:
-                _attendanceScheduleId == null || _attendanceOptionsLoading
-                ? null
-                : _generateAttendanceCode,
-          ),
-          if (_attendanceCode == null) ...[
-            const SizedBox(height: 14),
-            const _InfoCard(
-              icon: Icons.qr_code_2_rounded,
-              title: 'No active attendance session',
-              body: 'Select a scheduled class before sharing a code with its enrolled students.',
-            ),
-          ] else ...[
-            const SizedBox(height: 16),
-            _InfoCard(
-              icon: Icons.link_rounded,
-              title: _attendanceLocation!,
-              body:
-                  '${_attendanceSchedule!}\nThis code is linked to this session.',
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: colors.outlineVariant),
-              ),
-              child: Column(
-                children: [
-                  QrImageView(
-                    data: _attendanceCode!,
-                    version: QrVersions.auto,
-                    size: 148,
-                    backgroundColor: Colors.white,
-                    semanticsLabel: 'Attendance code $_attendanceCode',
-                  ),
-                  Text(
-                    '${_attendanceCode!.substring(0, 3)} ${_attendanceCode!.substring(3)}',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      letterSpacing: 8,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text('Expires in ${_formatCountdown(_secondsRemaining)}'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _copyAttendanceCode,
-                    icon: const Icon(Icons.copy_rounded),
-                    label: const Text('Copy code'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _refreshAttendanceCode,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('New code'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _PrimaryAction(
-              label: 'End session',
-              onPressed: _endAttendanceSession,
-            ),
-          ],
-        ];
+        return [const TeacherAttendanceCodePanel()];
       case 'maintenance':
         return [CampusMaintenanceWorkflow(isStaff: !isStudent)];
       case 'schedule':
@@ -2823,17 +2938,27 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
         return;
       }
       try {
-        final result = await repository.checkInAttendance(
-          code: enteredCode,
-          deviceName: _deviceName,
-          localIp: _deviceIp,
-        );
+        final result = await repository
+            .checkInAttendance(
+              code: enteredCode,
+              deviceName: _deviceName,
+              localIp: _deviceIp,
+            )
+            .timeout(Duration(seconds: 20));
         _studentSessionLocation = result.location;
         _studentSessionSchedule = result.schedule;
       } on CampusServiceFailure catch (error) {
         if (mounted) {
           setState(() => _attendanceSubmitting = false);
           _showMessage(error.message);
+        }
+        return;
+      } catch (_) {
+        if (mounted) {
+          setState(() => _attendanceSubmitting = false);
+          _showMessage(
+            'Check-in could not be confirmed. Check your connection, then retry or view Attendance today.',
+          );
         }
         return;
       }
@@ -2859,94 +2984,20 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
     setState(() {});
   }
 
-  String _formatCountdown(int seconds) =>
-      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
-
-  Future<void> _loadAttendanceOptions() async {
-    final repository = ref.read(campusServiceRepositoryProvider);
-    if (repository == null) {
-      setState(() {
-        _attendanceOptionsLoading = false;
-        _attendanceOptionsError = 'Supabase is not configured for this run.';
-      });
-      return;
-    }
-    setState(() {
-      _attendanceOptionsLoading = true;
-      _attendanceOptionsError = null;
-    });
-    try {
-      final schedules = await repository.schedules();
-      if (!mounted) return;
-      setState(() {
-        _attendanceSchedules = schedules
-            .where((schedule) => schedule.canManage)
-            .toList();
-        _attendanceOptionsLoading = false;
-      });
-    } on CampusServiceFailure catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _attendanceOptionsLoading = false;
-        _attendanceOptionsError = error.message;
-      });
-    }
-  }
-
-  Future<void> _generateAttendanceCode() async {
-    if (_attendanceScheduleId == null) return;
-    final repository = ref.read(campusServiceRepositoryProvider);
-    if (repository == null) {
-      _showMessage('Supabase is not configured for this run.');
-      return;
-    }
-    try {
-      final session = await repository.createAttendanceSession(
-        scheduleId: _attendanceScheduleId!,
-      );
-      if (!mounted) return;
-      setState(() {
-        _attendanceSessionId = session.id;
-        _attendanceCode = session.code;
-        _attendanceExpiresAt = session.expiresAt;
-        _attendanceLocation = session.location;
-        _attendanceSchedule = session.schedule;
-        _secondsRemaining = max(
-          0,
-          session.expiresAt.difference(DateTime.now().toUtc()).inSeconds,
-        );
-      });
-    } on CampusServiceFailure catch (error) {
-      if (mounted) _showMessage(error.message);
-      return;
-    }
-    _attendanceTimer?.cancel();
-    _attendanceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _attendanceCode == null) return;
-      final remaining = _attendanceExpiresAt
-          ?.difference(DateTime.now().toUtc())
-          .inSeconds;
-      if (remaining == null || remaining <= 0) {
-        unawaited(_endAttendanceSession(showMessage: true));
-      } else {
-        setState(() => _secondsRemaining = remaining);
-      }
-    });
-    _showMessage('Attendance code generated for $_attendanceLocation.');
-  }
-
   Future<void> _showAttendanceToday() async {
     final repository = ref.read(campusServiceRepositoryProvider);
     if (repository == null) return;
     try {
-      final items = await repository.attendanceToday();
+      final items = await repository.attendanceToday().timeout(
+        Duration(seconds: 20),
+      );
       if (!mounted) return;
       await showModalBottomSheet<void>(
         context: context,
         useSafeArea: true,
         showDragHandle: true,
         builder: (context) => Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2956,9 +3007,9 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               if (items.isEmpty)
-                const _InfoCard(
+                _InfoCard(
                   icon: Icons.event_available_outlined,
                   title: 'No classes today',
                   body: 'There are no enrolled classes scheduled for today.',
@@ -2968,7 +3019,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => SizedBox(height: 10),
                     itemBuilder: (context, index) =>
                         _AttendanceTodayTile(item: items[index]),
                   ),
@@ -2977,33 +3028,15 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
           ),
         ),
       );
-    } on CampusServiceFailure catch (error) {
-      if (mounted) _showMessage(error.message);
-    }
-  }
-
-  Future<void> _refreshAttendanceCode() => _generateAttendanceCode();
-
-  Future<void> _endAttendanceSession({bool showMessage = true}) async {
-    _attendanceTimer?.cancel();
-    _attendanceTimer = null;
-    final sessionId = _attendanceSessionId;
-    final repository = ref.read(campusServiceRepositoryProvider);
-    if (sessionId != null && repository != null) {
-      try {
-        await repository.endAttendanceSession(sessionId);
-      } on CampusServiceFailure catch (error) {
-        if (showMessage && mounted) _showMessage(error.message);
+    } catch (error) {
+      if (mounted) {
+        _showMessage(
+          error is CampusServiceFailure
+              ? error.message
+              : 'Could not load attendance. Check your connection and retry.',
+        );
       }
     }
-    if (!mounted) return;
-    setState(() {
-      _attendanceCode = null;
-      _attendanceSessionId = null;
-      _attendanceExpiresAt = null;
-      _secondsRemaining = 900;
-    });
-    if (showMessage) _showMessage('Attendance session ended.');
   }
 
   Future<void> _loadDeviceIdentity() async {
@@ -3017,7 +3050,7 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
       final interfaces = await io.NetworkInterface.list(
         includeLoopback: false,
         type: io.InternetAddressType.IPv4,
-      );
+      ).timeout(Duration(seconds: 3));
       for (final networkInterface in interfaces) {
         for (final address in networkInterface.addresses) {
           if (!address.isLoopback &&
@@ -3043,20 +3076,14 @@ class _ServicePageState extends ConsumerState<_ServicePage> {
     for (final barcode in capture.barcodes) {
       final rawValue = barcode.rawValue;
       if (rawValue == null) continue;
-      final code = rawValue.replaceAll(RegExp(r'\D'), '');
-      if (RegExp(r'^\d{6}$').hasMatch(code)) {
+      final code = parseAttendanceCode(rawValue);
+      if (code != null) {
         _controllerFor('Session code').text = code;
         setState(() => _scannerActive = false);
         _submit();
         return;
       }
     }
-  }
-
-  void _copyAttendanceCode() {
-    if (_attendanceCode == null) return;
-    Clipboard.setData(ClipboardData(text: _attendanceCode!));
-    _showMessage('Session code copied.');
   }
 
   void _showMessage(String message) =>
@@ -3088,7 +3115,7 @@ class _AttendanceCodePad extends StatelessWidget {
               final active = index == code.length;
               return Expanded(
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
+                  duration: Duration(milliseconds: 150),
                   height: 54,
                   margin: EdgeInsets.only(right: index == 5 ? 0 : 8),
                   alignment: Alignment.center,
@@ -3116,13 +3143,13 @@ class _AttendanceCodePad extends StatelessWidget {
               );
             }),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
+            constraints: BoxConstraints(maxWidth: 320),
             child: GridView.builder(
               shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              physics: NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 mainAxisExtent: 58,
                 crossAxisSpacing: 14,
@@ -3130,12 +3157,12 @@ class _AttendanceCodePad extends StatelessWidget {
               ),
               itemCount: 12,
               itemBuilder: (context, index) {
-                if (index == 9) return const SizedBox.shrink();
+                if (index == 9) return SizedBox.shrink();
                 if (index == 11) {
                   return IconButton(
                     tooltip: 'Delete last digit',
                     onPressed: code.isEmpty ? null : onBackspace,
-                    icon: const Icon(Icons.backspace_outlined),
+                    icon: Icon(Icons.backspace_outlined),
                   );
                 }
                 final digit = index == 10 ? '0' : '${index + 1}';
@@ -3171,7 +3198,7 @@ class _AttendanceNumberKey extends StatelessWidget {
     child: TextButton(
       onPressed: enabled ? onPressed : null,
       style: TextButton.styleFrom(
-        minimumSize: const Size(58, 52),
+        minimumSize: Size(58, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       child: Text(
@@ -3191,14 +3218,22 @@ class _AttendanceTodayTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final color = item.attended ? context.appTokens.positive : colors.error;
+    final color = switch (item.status) {
+      AttendanceStatus.attended => context.appTokens.positive,
+      AttendanceStatus.absent => colors.error,
+      _ => colors.onSurfaceVariant,
+    };
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: color.withValues(alpha: 0.12),
           child: Icon(
-            item.attended ? Icons.check_rounded : Icons.close_rounded,
+            item.attended
+                ? Icons.check_rounded
+                : item.status == AttendanceStatus.absent
+                ? Icons.close_rounded
+                : Icons.schedule_outlined,
             color: color,
           ),
         ),
@@ -3206,7 +3241,7 @@ class _AttendanceTodayTile extends StatelessWidget {
         subtitle: Text('${item.timeLabel}\n${item.locationLabel}'),
         isThreeLine: true,
         trailing: Text(
-          item.attended ? 'ATTENDED' : 'NOT TAKEN',
+          item.status.label,
           style: TextStyle(
             color: color,
             fontSize: 10,
@@ -3274,7 +3309,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
 
   void _scheduleTouchReset() {
     _touchResetTimer?.cancel();
-    _touchResetTimer = Timer(const Duration(milliseconds: 450), _reset);
+    _touchResetTimer = Timer(Duration(milliseconds: 450), _reset);
   }
 
   @override
@@ -3310,7 +3345,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                 tween: Tween(begin: 0, end: _reducedMotion ? 0 : 1),
                 duration: _reducedMotion
                     ? Duration.zero
-                    : const Duration(milliseconds: 180),
+                    : Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
                 builder: (context, _, child) {
                   final transform = Matrix4.identity()
@@ -3342,7 +3377,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                       BoxShadow(
                         color: widget.accent.withValues(alpha: 0.12),
                         blurRadius: 18,
-                        offset: const Offset(0, 8),
+                        offset: Offset(0, 8),
                       ),
                     ],
                   ),
@@ -3353,7 +3388,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                         child: IgnorePointer(
                           child: AnimatedOpacity(
                             opacity: _engaged && !_reducedMotion ? 1 : 0,
-                            duration: const Duration(milliseconds: 150),
+                            duration: Duration(milliseconds: 150),
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: RadialGradient(
@@ -3373,7 +3408,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.all(18),
+                        padding: EdgeInsets.all(18),
                         child: Row(
                           children: [
                             Container(
@@ -3385,7 +3420,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                               ),
                               child: Icon(widget.icon, color: widget.accent),
                             ),
-                            const SizedBox(width: 14),
+                            SizedBox(width: 14),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -3402,7 +3437,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                                           letterSpacing: 0.5,
                                         ),
                                   ),
-                                  const SizedBox(height: 5),
+                                  SizedBox(height: 5),
                                   Text(
                                     widget.title,
                                     style: Theme.of(context)
@@ -3410,7 +3445,7 @@ class _TiltScheduleCardState extends State<_TiltScheduleCard> {
                                         .titleMedium
                                         ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
-                                  const SizedBox(height: 3),
+                                  SizedBox(height: 3),
                                   Text(
                                     widget.location,
                                     maxLines: 1,
@@ -3467,17 +3502,17 @@ class _PageFrame extends StatelessWidget {
             ? 32.0
             : constraints.maxWidth >= 600
             ? 24.0
-            : 18.0;
+            : 20.0;
         final page = SafeArea(
           bottom: false,
-          minimum: const EdgeInsets.only(top: 4),
+          minimum: EdgeInsets.only(top: 4),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
+              constraints: BoxConstraints(maxWidth: 1120),
               child: CampusEdgeRefresh(
                 onRefresh: onRefresh,
                 child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
+                  physics: AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(
@@ -3493,24 +3528,16 @@ class _PageFrame extends StatelessWidget {
                             Row(
                               children: [
                                 _CampusLogo(size: 34),
-                                const SizedBox(width: 10),
+                                SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     'UniServe',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          fontWeight: AppTheme.isClean(context)
-                                              ? FontWeight.w600
-                                              : FontWeight.w800,
-                                          letterSpacing: -0.3,
-                                        ),
+                                    style: context.uniTokens.heading(22),
                                   ),
                                 ),
                                 if (trailing != null) ...[
                                   trailing!,
-                                  const SizedBox(width: 4),
+                                  SizedBox(width: 4),
                                 ],
                                 _ThemeModeButton(
                                   appearance: appearance,
@@ -3529,28 +3556,26 @@ class _PageFrame extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        title,
-                                        style:
-                                            (AppTheme.isClean(context)
-                                                    ? Theme.of(context)
-                                                          .textTheme
-                                                          .headlineMedium
-                                                    : Theme.of(context)
-                                                          .textTheme
-                                                          .headlineSmall)
-                                                ?.copyWith(
-                                                  fontWeight:
-                                                      AppTheme.isClean(context)
-                                                      ? FontWeight.w600
-                                                      : FontWeight.w800,
-                                                  letterSpacing:
-                                                      AppTheme.isClean(context)
-                                                      ? -0.7
-                                                      : -0.5,
+                                      Text.rich(
+                                        TextSpan(
+                                          children: [
+                                            TextSpan(
+                                              text: title == 'My account'
+                                                  ? 'My '
+                                                  : title,
+                                            ),
+                                            if (title == 'My account')
+                                              TextSpan(
+                                                text: 'account',
+                                                style: TextStyle(
+                                                  fontStyle: FontStyle.italic,
                                                 ),
+                                              ),
+                                          ],
+                                        ),
+                                        style: context.uniTokens.heading(40),
                                       ),
-                                      const SizedBox(height: 4),
+                                      SizedBox(height: 4),
                                       Text(
                                         subtitle,
                                         style: Theme.of(context)
@@ -3581,9 +3606,7 @@ class _PageFrame extends StatelessWidget {
                       sliver: SliverList(
                         delegate: SliverChildListDelegate(
                           children
-                              .expand(
-                                (child) => [child, const SizedBox(height: 14)],
-                              )
+                              .expand((child) => [child, SizedBox(height: 14)])
                               .toList(),
                         ),
                       ),
@@ -3594,355 +3617,49 @@ class _PageFrame extends StatelessWidget {
             ),
           ),
         );
+        if (GradientWavesBackdrop.isActive(context) ||
+            AppTheme.journalLayoutEnabled.value ||
+            AppTheme.atelierLayoutEnabled.value) {
+          return page;
+        }
         if (context.appTokens.showcaseEffects) {
           return ShowcasePageBackdrop(child: page);
         }
-        if (appearance != AppAppearance.uniserve &&
-            appearance != AppAppearance.roseGold) {
-          return page;
-        }
-        final roseGold = appearance == AppAppearance.roseGold;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: roseGold
-                  ? const [
-                      Color(0xFF0B0B0E),
-                      Color(0xFF2A1D1F),
-                      Color(0xFF0B0B0E),
-                    ]
-                  : const [
-                      AppPrimitives.brandBlack,
-                      Color(0xFF1A1407),
-                      Color(0xFF08080A),
-                    ],
-              stops: const [0, 0.5, 1],
-            ),
-          ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const IgnorePointer(child: _UniServeBackdropGlow()),
-              page,
-            ],
-          ),
-        );
+        return page;
       },
     );
   }
 }
 
-class _UniServeBackdropGlow extends StatelessWidget {
-  const _UniServeBackdropGlow();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Stack(
-      children: [
-        Positioned(
-          top: -120,
-          right: -100,
-          child: Container(
-            width: 310,
-            height: 310,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: colors.primary.withValues(alpha: 0.24),
-                  blurRadius: 150,
-                  spreadRadius: 34,
-                ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          top: 360,
-          left: -140,
-          child: Container(
-            width: 280,
-            height: 280,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: colors.secondary.withValues(alpha: 0.12),
-                  blurRadius: 130,
-                  spreadRadius: 20,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CampusLogo extends StatefulWidget {
+class _CampusLogo extends StatelessWidget {
   const _CampusLogo({this.size = 48});
-
   final double size;
-
-  @override
-  State<_CampusLogo> createState() => _CampusLogoState();
-}
-
-class _CampusLogoState extends State<_CampusLogo> {
-  int _tapCount = 0;
-  Timer? _resetTimer;
-
-  @override
-  void dispose() {
-    _resetTimer?.cancel();
-    super.dispose();
-  }
-
-  void _handleTap() {
-    _resetTimer?.cancel();
-    _tapCount++;
-    _resetTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _tapCount = 0);
-    });
-    if (_tapCount >= 10) {
-      _tapCount = 0;
-      unawaited(_showBetaThemeUnlockDialog());
-    }
-  }
-
-  Future<void> _showBetaThemeUnlockDialog() async {
-    final code = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => _BetaThemeUnlockDialog(
-        onCancel: () => Navigator.of(dialogContext).pop(),
-      ),
-    );
-    final normalizedCode = code?.trim().toLowerCase();
-    if (!mounted ||
-        (normalizedCode != 'rose' &&
-            normalizedCode != 'clean' &&
-            normalizedCode != 'vista')) {
-      return;
-    }
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sign in before unlocking the beta theme.'),
-        ),
-      );
-      return;
-    }
-    final preferences = await SharedPreferences.getInstance();
-    if (normalizedCode == 'vista') {
-      if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
-        return;
-      }
-      final enabled = !AppTheme.showcaseLayoutEnabled.value;
-      await preferences.setBool(
-        AppTheme.accountKey(AppTheme.showcaseLayoutKey, userId),
-        enabled,
-      );
-      if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
-        return;
-      }
-      AppTheme.showcaseLayoutEnabled.value = enabled;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Showcase Beta ${enabled ? 'enabled' : 'disabled'}.'),
-        ),
-      );
-      return;
-    }
-    final clean = normalizedCode == 'clean';
-    if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
-      return;
-    }
-    await preferences.setBool(
-      AppTheme.accountKey(
-        clean ? AppTheme.cleanUnlockKey : AppTheme.roseGoldUnlockKey,
-        userId,
-      ),
-      true,
-    );
-    if (!mounted || Supabase.instance.client.auth.currentUser?.id != userId) {
-      return;
-    }
-    if (clean) {
-      AppTheme.cleanUnlocked.value = true;
-    } else {
-      AppTheme.roseGoldUnlocked.value = true;
-    }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${clean ? 'Clean' : 'Rose Gold'} Beta theme unlocked.'),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'UniServe logo. Tap ten times for beta options.',
-    child: GestureDetector(
-      onTap: _handleTap,
-      child: Container(
-        width: widget.size,
-        height: widget.size,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(widget.size * 0.26),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: const AppBrandLogo(),
-      ),
-    ),
-  );
-}
-
-class _BetaThemeUnlockDialog extends StatefulWidget {
-  const _BetaThemeUnlockDialog({required this.onCancel});
-  final VoidCallback onCancel;
-
-  @override
-  State<_BetaThemeUnlockDialog> createState() => _BetaThemeUnlockDialogState();
-}
-
-class _BetaThemeUnlockDialogState extends State<_BetaThemeUnlockDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    Navigator.of(context).pop(_controller.text);
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Beta access'),
-    content: TextField(
-      controller: _controller,
-      autofocus: true,
-      autocorrect: false,
-      textCapitalization: TextCapitalization.none,
-      decoration: const InputDecoration(
-        labelText: 'Unlock code',
-        hintText: 'Enter code',
-      ),
-      onSubmitted: (_) => _submit(),
-    ),
-    actions: [
-      TextButton(onPressed: widget.onCancel, child: const Text('Cancel')),
-      FilledButton(onPressed: _submit, child: const Text('Unlock')),
-    ],
+    label: 'UniServe logo',
+    child: SizedBox.square(dimension: size, child: AppBrandLogo()),
   );
 }
 
 class _ThemeModeButton extends StatelessWidget {
   const _ThemeModeButton({required this.appearance, required this.onChanged});
-
   final AppAppearance appearance;
   final ValueChanged<AppAppearance> onChanged;
-
-  IconData get _icon => switch (appearance) {
-    AppAppearance.light => Icons.light_mode_outlined,
-    AppAppearance.dark => Icons.dark_mode_outlined,
-    AppAppearance.system => Icons.brightness_auto_outlined,
-    AppAppearance.uniserve => Icons.auto_awesome_outlined,
-    AppAppearance.roseGold => Icons.palette_outlined,
-    AppAppearance.clean => Icons.blur_on_outlined,
-  };
-
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([
-      AppTheme.roseGoldUnlocked,
-      AppTheme.cleanUnlocked,
-    ]),
-    builder: (context, _) {
-      final colors = Theme.of(context).colorScheme;
-      return PopupMenuButton<AppAppearance>(
-        tooltip: 'Change appearance',
-        initialValue: appearance,
-        onSelected: onChanged,
-        icon: Icon(_icon, color: colors.onSurfaceVariant),
-        itemBuilder: (context) => [
-          _appearanceItem(
-            context,
-            AppAppearance.system,
-            Icons.brightness_auto_outlined,
-            'Follow system',
-          ),
-          _appearanceItem(
-            context,
-            AppAppearance.light,
-            Icons.light_mode_outlined,
-            'Light',
-          ),
-          _appearanceItem(
-            context,
-            AppAppearance.dark,
-            Icons.dark_mode_outlined,
-            'Dark',
-          ),
-          _appearanceItem(
-            context,
-            AppAppearance.uniserve,
-            Icons.auto_awesome_outlined,
-            'UniServe',
-          ),
-          if (AppTheme.roseGoldUnlocked.value)
-            _appearanceItem(
-              context,
-              AppAppearance.roseGold,
-              Icons.palette_outlined,
-              'Rose Gold · Beta',
-            ),
-          if (AppTheme.cleanUnlocked.value)
-            _appearanceItem(
-              context,
-              AppAppearance.clean,
-              Icons.blur_on_outlined,
-              'Clean · Beta',
-            ),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => PopupMenuButton<AppAppearance>(
+    tooltip: 'Change appearance',
+    initialValue: appearance,
+    onSelected: onChanged,
+    icon: Icon(Icons.brightness_6_outlined),
+    itemBuilder: (_) => [
+      for (final mode in AppAppearance.values)
+        CheckedPopupMenuItem(
+          value: mode,
+          checked: mode == appearance,
+          child: Text(mode.label),
+        ),
+    ],
   );
-
-  PopupMenuItem<AppAppearance> _appearanceItem(
-    BuildContext context,
-    AppAppearance value,
-    IconData icon,
-    String label,
-  ) {
-    return PopupMenuItem<AppAppearance>(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 12),
-          Expanded(child: Text(label)),
-          if (value == appearance) const Icon(Icons.check_rounded, size: 18),
-        ],
-      ),
-    );
-  }
 }
 
 class _GradientPanel extends StatelessWidget {
@@ -3959,12 +3676,36 @@ class _GradientPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (UniTokens.isActive(context)) {
+      return UniCard(
+        enso: true,
+        warmLight: true,
+        radius: UniTokens.heroRadius,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(eyebrow, style: context.uniTokens.caption),
+            SizedBox(height: 14),
+            Text(title, style: context.uniTokens.heading(28)),
+            SizedBox(height: 10),
+            Text(
+              body,
+              style: TextStyle(
+                color: context.uniTokens.muted,
+                fontSize: 15,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final signature = context.appTokens.signature;
     final showcase = context.appTokens.showcaseEffects;
     return GlassSurface(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(24),
       radius: 28,
       gradient: showcase
           ? AppShowcaseMaterial.heroGradient(
@@ -3976,21 +3717,13 @@ class _GradientPanel extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: signature
                   ? [
-                      const Color(0xD908080A),
+                      Color(0xD908080A),
                       colors.primary.withValues(alpha: 0.28),
-                      const Color(0xA6111114),
+                      Color(0xA6111114),
                     ]
                   : dark
-                  ? [
-                      const Color(0xFF07111F),
-                      colors.primary,
-                      const Color(0xFF2B435E),
-                    ]
-                  : [
-                      const Color(0xFF111F34),
-                      const Color(0xFF415C80),
-                      const Color(0xFF7D91AA),
-                    ],
+                  ? [Color(0xFF07111F), colors.primary, Color(0xFF2B435E)]
+                  : [Color(0xFF111F34), Color(0xFF415C80), Color(0xFF7D91AA)],
             ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -4007,7 +3740,7 @@ class _GradientPanel extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 13),
+              SizedBox(height: 13),
               Text(
                 title,
                 style:
@@ -4021,9 +3754,9 @@ class _GradientPanel extends StatelessWidget {
                           letterSpacing: -0.6,
                         ),
               ),
-              const SizedBox(height: 9),
+              SizedBox(height: 9),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
+                constraints: BoxConstraints(maxWidth: 480),
                 child: Text(
                   body,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -4037,7 +3770,7 @@ class _GradientPanel extends StatelessWidget {
           if (!wide) {
             return Stack(
               children: [
-                Padding(padding: const EdgeInsets.only(right: 24), child: copy),
+                Padding(padding: EdgeInsets.only(right: 24), child: copy),
                 Positioned(
                   right: 0,
                   top: 0,
@@ -4053,7 +3786,7 @@ class _GradientPanel extends StatelessWidget {
           return Row(
             children: [
               Expanded(child: copy),
-              const SizedBox(width: 24),
+              SizedBox(width: 24),
               Icon(icon, color: Colors.white.withValues(alpha: 0.2), size: 76),
             ],
           );
@@ -4069,7 +3802,7 @@ class _SectionHeading extends StatelessWidget {
   final String trailing;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4, bottom: 2),
+    padding: EdgeInsets.only(top: 4, bottom: 2),
     child: Row(
       children: [
         Expanded(
@@ -4115,7 +3848,7 @@ class _RoleCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(17),
+              padding: EdgeInsets.all(17),
               child: Row(
                 children: [
                   Container(
@@ -4127,7 +3860,7 @@ class _RoleCard extends StatelessWidget {
                     ),
                     child: Icon(icon, color: colors.onPrimaryContainer),
                   ),
-                  const SizedBox(width: 14),
+                  SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -4137,7 +3870,7 @@ class _RoleCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(height: 3),
+                        SizedBox(height: 3),
                         Text(
                           subtitle,
                           style: Theme.of(context).textTheme.bodySmall
@@ -4171,12 +3904,12 @@ class _InfoCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return GlassSurface(
       radius: 20,
-      padding: const EdgeInsets.all(17),
+      padding: EdgeInsets.all(17),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: colors.primary),
-          const SizedBox(width: 13),
+          SizedBox(width: 13),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -4186,7 +3919,7 @@ class _InfoCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 5),
+                SizedBox(height: 5),
                 Text(
                   body,
                   style: Theme.of(context).textTheme.bodySmall
@@ -4223,7 +3956,7 @@ class _SuccessPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(22),
@@ -4235,7 +3968,7 @@ class _SuccessPanel extends StatelessWidget {
             color: colors.primary,
             size: 30,
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -4245,7 +3978,7 @@ class _SuccessPanel extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
                 Text(body, style: Theme.of(context).textTheme.bodyMedium),
               ],
             ),

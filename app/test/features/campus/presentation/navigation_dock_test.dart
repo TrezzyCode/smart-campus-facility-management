@@ -16,7 +16,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.uniserve, home: const _DockTestHost()),
+        MaterialApp(theme: AppTheme.dark, home: const _DockTestHost()),
       );
 
       final student = find.byKey(const Key('dock-icon-Student'));
@@ -43,7 +43,7 @@ void main() {
 
   testWidgets('ordinary tap still selects its tab', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.clean, home: const _DockTestHost()),
+      MaterialApp(theme: AppTheme.light, home: const _DockTestHost()),
     );
     await tester.tap(find.byKey(const Key('dock-icon-Student')));
     await tester.pumpAndSettle();
@@ -54,7 +54,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.uniserve, home: const _DockTestHost()),
+      MaterialApp(theme: AppTheme.dark, home: const _DockTestHost()),
     );
     final student = find.byKey(const Key('dock-icon-Student'));
     final home = find.byKey(const Key('dock-icon-Home'));
@@ -75,7 +75,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.uniserve,
+        theme: AppTheme.dark,
         home: const MediaQuery(
           data: MediaQueryData(disableAnimations: true),
           child: _DockTestHost(),
@@ -103,7 +103,7 @@ void main() {
     int? chosen;
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.clean,
+        theme: AppTheme.light,
         home: Scaffold(
           bottomNavigationBar: CampusDockNavigationBar(
             selectedIndex: 0,
@@ -127,7 +127,7 @@ void main() {
   testWidgets('dock tolerates a transient zero-width layout', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.uniserve,
+        theme: AppTheme.dark,
         home: Scaffold(
           body: Center(
             child: SizedBox(

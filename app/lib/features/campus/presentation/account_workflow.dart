@@ -1,4 +1,11 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/uni_tokens.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/ink_paper.dart';
+
+import '../../../core/theme/uni_icons.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -13,9 +20,13 @@ class AccountWorkflow extends ConsumerStatefulWidget {
     super.key,
     required this.profile,
     required this.onChanged,
+    this.appearance = AppAppearance.system,
+    this.onAppearanceChanged,
   });
   final CampusProfile profile;
   final ValueChanged<CampusProfile> onChanged;
+  final AppAppearance appearance;
+  final ValueChanged<AppAppearance>? onAppearanceChanged;
 
   @override
   ConsumerState<AccountWorkflow> createState() => _AccountWorkflowState();
@@ -47,21 +58,40 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              CircleAvatar(
-                radius: 52,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                foregroundImage: avatar == null
-                    ? null
-                    : NetworkImage('$avatar?v=$_avatarVersion'),
-                child: avatar == null
-                    ? Text(
-                        _profile.fullName.characters.first.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      )
-                    : null,
+              Padding(
+                padding: EdgeInsets.all(5),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: context.uniTokens.avatarRim,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.all(3),
+                    child: CircleAvatar(
+                      radius: 40,
+                      foregroundColor: context.uniTokens.onSelected,
+                      backgroundColor: context.uniTokens.selectedFill,
+                      foregroundImage: avatar == null
+                          ? null
+                          : NetworkImage('$avatar?v=$_avatarVersion'),
+                      child: avatar == null
+                          ? Text(
+                              (_profile.fullName.trim().isEmpty
+                                  ? '?'
+                                  : _profile.fullName
+                                        .trim()
+                                        .characters
+                                        .first
+                                        .toUpperCase()),
+                              style: context.uniTokens.heading(
+                                42,
+                                color: context.uniTokens.onSelected,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
               ),
               Positioned(
                 right: -4,
@@ -69,68 +99,102 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
                 child: SpringPressable(
                   enabled: !_saving,
                   child: IconButton.filled(
+                    style: IconButton.styleFrom(
+                      foregroundColor: context.uniTokens.onSelected,
+                      backgroundColor: context.uniTokens.selectedFill,
+                    ),
                     tooltip: 'Choose profile photo',
                     onPressed: _saving ? null : _chooseAvatar,
-                    icon: const Icon(Icons.photo_library_outlined),
+                    icon: Icon(LucideIcons.image, size: 19),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 24),
-        TextField(
+        SizedBox(height: 24),
+        UniTextField(
           controller: _name,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Full name',
-            prefixIcon: Icon(Icons.person_outline_rounded),
-          ),
+          label: 'Full name',
+          capitalization: TextCapitalization.words,
+          icon: LucideIcons.user,
         ),
-        const SizedBox(height: 12),
-        TextFormField(
+        SizedBox(height: 12),
+        UniTextField(
           initialValue: _profile.email,
           readOnly: true,
-          decoration: const InputDecoration(
-            labelText: 'Signed-in email',
-            prefixIcon: Icon(Icons.mail_outline_rounded),
-            helperText: 'Detected from your authenticated campus account.',
-          ),
+          label: 'Signed-in email',
+          icon: Icons.mail_outline_rounded,
+          helper: 'Detected from your authenticated campus account.',
         ),
         if (_error != null) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
             _error!,
             textAlign: TextAlign.center,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ],
-        const SizedBox(height: 18),
-        FilledButton.icon(
+        SizedBox(height: 18),
+        UniPrimaryButton(
           onPressed: _saving ? null : _saveName,
-          icon: const Icon(Icons.check_rounded),
-          label: Text(_saving ? 'Saving…' : 'Save profile'),
+          icon: LucideIcons.check,
+          label: _saving ? 'Saving…' : 'Save profile',
         ),
-        const SizedBox(height: 24),
-        const Divider(),
-        const SizedBox(height: 12),
-        Text(
-          'Password',
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
+        SizedBox(height: 24),
+        Divider(),
+        SizedBox(height: 12),
+        if (widget.onAppearanceChanged != null) ...[
+          Text('Appearance', style: context.uniTokens.heading(24)),
+          SizedBox(height: 8),
+          Text(
+            'Choose a theme, or follow your device.',
+            style: TextStyle(color: context.uniTokens.muted),
+          ),
+          SizedBox(height: 12),
+          LayoutBuilder(
+            key: Key('appearance_selector'),
+            builder: (context, constraints) {
+              final rows =
+                  constraints.maxWidth < 380 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 18
+                  ? [
+                      AppAppearance.values.take(2).toList(),
+                      AppAppearance.values.skip(2).toList(),
+                    ]
+                  : [AppAppearance.values];
+              return Column(
+                children: [
+                  for (var index = 0; index < rows.length; index++) ...[
+                    if (index > 0) const SizedBox(height: 8),
+                    UniSegmented<AppAppearance>(
+                      values: rows[index],
+                      labels: rows[index].map((mode) => mode.label).toList(),
+                      selected: widget.appearance,
+                      onSelected: widget.onAppearanceChanged!,
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+          SizedBox(height: 24),
+          Divider(),
+          SizedBox(height: 12),
+        ],
+        Text('Password', style: context.uniTokens.heading(24)),
+        SizedBox(height: 6),
         Text(
           'Choose a new password for this signed-in campus account.',
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _saving ? null : _changePassword,
-          icon: const Icon(Icons.lock_reset_rounded),
-          label: const Text('Change password'),
+          icon: Icon(Icons.lock_reset_rounded),
+          label: Text('Change password'),
         ),
       ],
     );
@@ -152,7 +216,7 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
       });
       widget.onChanged(updated);
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Profile updated.')));
+          .showSnackBar(SnackBar(content: Text('Profile updated.')));
     } on CampusAuthFailure catch (error) {
       if (mounted) {
         setState(() {
@@ -226,7 +290,7 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
   Future<void> _changePassword() async {
     final result = await showDialog<String>(
       context: context,
-      builder: (_) => const _ChangePasswordDialog(),
+      builder: (_) => _ChangePasswordDialog(),
     );
     if (result == null || !mounted) return;
     final repository = ref.read(authenticationRepositoryProvider);
@@ -239,9 +303,9 @@ class _AccountWorkflowState extends ConsumerState<AccountWorkflow> {
       await repository.updateSignedInPassword(result);
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password updated successfully.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Password updated successfully.')));
     } on CampusAuthFailure catch (error) {
       if (mounted) {
         setState(() {
@@ -275,14 +339,14 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Change password'),
+    title: Text('Change password'),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         TextField(
           controller: _password,
           obscureText: _obscure,
-          autofillHints: const [AutofillHints.newPassword],
+          autofillHints: [AutofillHints.newPassword],
           decoration: InputDecoration(
             labelText: 'New password',
             suffixIcon: IconButton(
@@ -296,15 +360,15 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         TextField(
           controller: _confirmation,
           obscureText: _obscure,
-          autofillHints: const [AutofillHints.newPassword],
-          decoration: const InputDecoration(labelText: 'Confirm new password'),
+          autofillHints: [AutofillHints.newPassword],
+          decoration: InputDecoration(labelText: 'Confirm new password'),
         ),
         if (_error != null) ...[
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Text(
             _error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -315,9 +379,9 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text('Cancel'),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Update password')),
+      FilledButton(onPressed: _submit, child: Text('Update password')),
     ],
   );
 

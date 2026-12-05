@@ -45,8 +45,10 @@ dependencies:
   qr_flutter: ^4.1.0
   shared_preferences: ^2.5.6
   supabase_flutter: ^2.18.3
+  google_fonts: ^9.0.0
 
 dev_dependencies:
+  http: ^1.6.0
   flutter_test:
     sdk: flutter
 
@@ -74,9 +76,16 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  shaders:
+    - shaders/gradient_waves.frag
+
   assets:
-    - assets/uniserve_logo_transparent.png
-    - assets/uniserve_logo_rose_gold.svg
+    - assets/fonts/
+    - assets/textures/
+    - docs/licenses/LUCIDE_LICENSE.txt
+    - docs/licenses/REACT_BITS_LICENSE.md
+    - assets/brand/uniserve_mark.png
+    - assets/brand/uniserve_full_transparent.png
     - assets/showcase_campus.png
     - assets/showcase_cap.png
 
@@ -110,3 +119,28 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+  fonts:
+    - family: UniLucide
+      fonts:
+        - asset: assets/fonts/lucide.ttf
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader-Regular.ttf
+        - asset: assets/fonts/Newsreader-Italic.ttf
+          style: italic
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: NotoSansSC
+      fonts:
+        - asset: assets/fonts/NotoSansSC-Regular.ttf
+    - family: NotoSerifSC
+      fonts:
+        - asset: assets/fonts/NotoSerifSC-Regular.ttf

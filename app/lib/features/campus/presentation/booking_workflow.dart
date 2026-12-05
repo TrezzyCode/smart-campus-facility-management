@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_time_picker.dart';
 import '../../../core/widgets/inline_date_calendar.dart';
 import '../../../core/widgets/interactive_surface.dart';
+import '../../../core/widgets/card_tilt_surface.dart';
 import '../../../core/widgets/pearl_action_button.dart';
 import '../data/campus_service_repository.dart';
 
@@ -55,6 +56,10 @@ class _CampusBookingWorkflowState extends ConsumerState<CampusBookingWorkflow> {
           );
         }
         final rooms = snapshot.data ?? const <CampusRoom>[];
+        if (AppTheme.journalLayoutEnabled.value ||
+            AppTheme.atelierLayoutEnabled.value) {
+          return _journalRooms(rooms);
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -108,6 +113,140 @@ class _CampusBookingWorkflowState extends ConsumerState<CampusBookingWorkflow> {
           ],
         );
       },
+    );
+  }
+
+  Widget _journalRooms(List<CampusRoom> rooms) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                selected: true,
+                child: Container(
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    'Browse rooms',
+                    style: TextStyle(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _showMyBookings,
+                child: const Text('My bookings'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Choose a room, then select the date and time.',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: colors.onSurfaceVariant),
+        ),
+        const SizedBox(height: 15),
+        for (final block in _blocks) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    block,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(
+                  '${rooms.where((room) => room.block == block).length} rooms',
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: colors.primary),
+                ),
+              ],
+            ),
+          ),
+          if (rooms.every((room) => room.block != block))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'No rooms in this block.',
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
+            )
+          else
+            for (final room in rooms.where((room) => room.block == block))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: CardTiltSurface(
+                  radius: 13,
+                  child: Material(
+                    color: AppTheme.atelierLayoutEnabled.value
+                        ? colors.surfaceContainer
+                        : colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      side: BorderSide(color: colors.outlineVariant),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(13),
+                      onTap: () => _showRoomStatus(block, [room]),
+                      child: Padding(
+                        padding: const EdgeInsets.all(15),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${room.code} · ${room.name}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Capacity ${room.capacity} · Check availability',
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              color: colors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          const SizedBox(height: 9),
+        ],
+      ],
     );
   }
 

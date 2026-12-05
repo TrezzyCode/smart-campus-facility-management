@@ -17,7 +17,10 @@ class DashboardPage extends StatelessWidget {
             padding: const EdgeInsets.only(right: 16),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: const AppBrandLogo(fit: BoxFit.cover),
+              child: const SizedBox.square(
+                dimension: 36,
+                child: AppBrandLogo(fit: BoxFit.contain),
+              ),
             ),
           ),
         ],

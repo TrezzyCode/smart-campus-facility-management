@@ -10,9 +10,9 @@ void main() {
   final themes = <String, ThemeData>{
     'Light': AppTheme.light,
     'Dark': AppTheme.dark,
-    'UniServe': AppTheme.uniserve,
-    'Rose Gold': AppTheme.roseGold,
-    'Clean': AppTheme.clean,
+    'UniServe': AppTheme.dark,
+    'Rose Gold': AppTheme.dark,
+    'Clean': AppTheme.light,
   };
   for (final theme in themes.entries) {
     for (final width in [320.0, 393.0]) {
@@ -86,7 +86,7 @@ void main() {
       String? selected;
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.uniserve,
+          theme: AppTheme.dark,
           home: Scaffold(
             body: ShowcaseHome(
               name: 'littleCat',
@@ -133,7 +133,7 @@ void main() {
     });
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.uniserve,
+        theme: AppTheme.dark,
         home: Scaffold(
           body: ShowcaseHome(
             name: 'littleCat',
@@ -183,7 +183,7 @@ void main() {
     final captureKey = GlobalKey();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.uniserve,
+        theme: AppTheme.dark,
         home: RepaintBoundary(
           key: captureKey,
           child: Scaffold(

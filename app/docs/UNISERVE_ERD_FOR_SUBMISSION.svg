@@ -1,0 +1,1017 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="2817" viewBox="0 0 1460 2817" role="img" aria-labelledby="title desc">
+<title id="title">UniServe public schema ERD</title><desc id="desc">Supabase Schema Visualizer inspired ERD with 27 public tables, 227 columns and 50 declared foreign keys. auth.users is an external target.</desc>
+<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.1" fill="#424942" opacity=".40"/></pattern></defs>
+<rect width="1460" height="2817" fill="#101312"/><rect width="1460" height="2817" fill="url(#dots)"/>
+<rect x="34" y="22" width="135" height="38" rx="8" fill="#1C201E" stroke="#343B36"/><text x="51" y="46" fill="#DFE6DF" font-family="Segoe UI,Arial,sans-serif" font-size="13.5">schema <tspan font-weight="700">public</tspan></text>
+<text x="188" y="46" fill="#A7B0A8" font-family="Segoe UI,Arial,sans-serif" font-size="12.5">UniServe  ·  27 tables  ·  50 foreign keys</text>
+<path d="M35 79H1425" stroke="#343B36" stroke-width="1"/>
+<g id="relationships"><g class="relationship" data-from="public.profiles.id" data-to="auth.users.id"><title>public.profiles.id → auth.users.id</title><path d="M35 172.5 H20 V107 H53" fill="none" stroke="#A8B2AA" stroke-opacity=".6" stroke-width="1.1"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.audit_logs.actor_id" data-to="public.profiles.id"><title>public.audit_logs.actor_id → public.profiles.id</title><path d="M35 2269.5 H25 V172.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="2269.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.room_bookings.room_id" data-to="public.campus_rooms.id"><title>public.room_bookings.room_id → public.campus_rooms.id</title><path d="M35 765.5 H15 V506.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="765.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="506.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.room_bookings.user_id" data-to="public.profiles.id"><title>public.room_bookings.user_id → public.profiles.id</title><path d="M35 790.5 H20 V172.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="790.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.attendance_sessions.created_by" data-to="public.profiles.id"><title>public.attendance_sessions.created_by → public.profiles.id</title><path d="M35 1492.5 H25 V172.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1492.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.attendance_sessions.room_id" data-to="public.campus_rooms.id"><title>public.attendance_sessions.room_id → public.campus_rooms.id</title><path d="M35 1667.5 H15 V506.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1667.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="506.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.attendance_sessions.schedule_id" data-to="public.class_schedules.id"><title>public.attendance_sessions.schedule_id → public.class_schedules.id</title><path d="M35 1692.5 H20 V974.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1692.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="974.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.attendance_records.session_id" data-to="public.attendance_sessions.id"><title>public.attendance_records.session_id → public.attendance_sessions.id</title><path d="M35 1801.5 H25 V1442.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1801.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="1442.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.attendance_records.student_id" data-to="public.profiles.id"><title>public.attendance_records.student_id → public.profiles.id</title><path d="M35 1826.5 H15 V172.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1826.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.class_schedules.room_id" data-to="public.campus_rooms.id"><title>public.class_schedules.room_id → public.campus_rooms.id</title><path d="M35 1024.5 H20 V506.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1024.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="506.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.class_schedules.created_by" data-to="public.profiles.id"><title>public.class_schedules.created_by → public.profiles.id</title><path d="M35 1124.5 H25 V172.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1124.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.announcements.created_by" data-to="public.profiles.id"><title>public.announcements.created_by → public.profiles.id</title><path d="M520 272.5 H483 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="272.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.announcement_reads.announcement_id" data-to="public.announcements.id"><title>public.announcement_reads.announcement_id → public.announcements.id</title><path d="M940 481.5 H961 V172.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="940" cy="481.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.announcement_reads.user_id" data-to="public.profiles.id"><title>public.announcement_reads.user_id → public.profiles.id</title><path d="M520 506.5 H483 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="506.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.class_enrollments.schedule_id" data-to="public.class_schedules.id"><title>public.class_enrollments.schedule_id → public.class_schedules.id</title><path d="M35 1283.5 H15 V974.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1283.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="974.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.class_enrollments.student_id" data-to="public.profiles.id"><title>public.class_enrollments.student_id → public.profiles.id</title><path d="M35 1308.5 H20 V172.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1308.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.class_enrollments.enrolled_by" data-to="public.profiles.id"><title>public.class_enrollments.enrolled_by → public.profiles.id</title><path d="M35 1333.5 H25 V172.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="1333.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.maintenance_requests.student_id" data-to="public.profiles.id"><title>public.maintenance_requests.student_id → public.profiles.id</title><path d="M35 2010.5 H15 V172.5 H35" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="2010.5" r="2" fill="#C8D0C9"/><circle cx="35" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.community_messages.sender_id" data-to="public.profiles.id"><title>public.community_messages.sender_id → public.profiles.id</title><path d="M520 640.5 H490 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="640.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.direct_conversations.student_id" data-to="public.profiles.id"><title>public.direct_conversations.student_id → public.profiles.id</title><path d="M520 974.5 H483 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="974.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.direct_conversations.staff_id" data-to="public.profiles.id"><title>public.direct_conversations.staff_id → public.profiles.id</title><path d="M520 999.5 H490 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="999.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.direct_messages.conversation_id" data-to="public.direct_conversations.id"><title>public.direct_messages.conversation_id → public.direct_conversations.id</title><path d="M940 1308.5 H961 V949.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="940" cy="1308.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="949.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.direct_messages.sender_id" data-to="public.profiles.id"><title>public.direct_messages.sender_id → public.profiles.id</title><path d="M520 1333.5 H490 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="1333.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.in_app_notifications.recipient_id" data-to="public.profiles.id"><title>public.in_app_notifications.recipient_id → public.profiles.id</title><path d="M520 2085.5 H483 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="2085.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.conversation_summaries.conversation_id" data-to="public.direct_conversations.id"><title>public.conversation_summaries.conversation_id → public.direct_conversations.id</title><path d="M940 1617.5 H961 V949.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="940" cy="1617.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="949.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.conversation_summaries.last_message_id" data-to="public.direct_messages.id"><title>public.conversation_summaries.last_message_id → public.direct_messages.id</title><path d="M940 1667.5 H967 V1283.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="940" cy="1667.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="1283.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_workflow_config.model_id" data-to="public.ai_model_registry.id"><title>public.ai_workflow_config.model_id → public.ai_model_registry.id</title><path d="M1425 456.5 H1443 V172.5 H1425" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1425" cy="456.5" r="2" fill="#C8D0C9"/><circle cx="1425" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_jobs.conversation_id" data-to="public.direct_conversations.id"><title>public.ai_jobs.conversation_id → public.direct_conversations.id</title><path d="M1005 740.5 H968 V949.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="740.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="949.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_jobs.source_message_id" data-to="public.direct_messages.id"><title>public.ai_jobs.source_message_id → public.direct_messages.id</title><path d="M1005 765.5 H975 V1283.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="765.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="1283.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_jobs.requested_by" data-to="public.profiles.id"><title>public.ai_jobs.requested_by → public.profiles.id</title><path d="M1005 790.5 H973 V89 H486 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="790.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_jobs.assigned_staff_id" data-to="public.profiles.id"><title>public.ai_jobs.assigned_staff_id → public.profiles.id</title><path d="M1005 815.5 H973 V92 H486 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="815.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_reply_drafts.job_id" data-to="public.ai_jobs.id"><title>public.ai_reply_drafts.job_id → public.ai_jobs.id</title><path d="M1425 1099.5 H1453 V690.5 H1425" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1425" cy="1099.5" r="2" fill="#C8D0C9"/><circle cx="1425" cy="690.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_reply_drafts.conversation_id" data-to="public.direct_conversations.id"><title>public.ai_reply_drafts.conversation_id → public.direct_conversations.id</title><path d="M1005 1124.5 H975 V949.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="1124.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="949.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_reply_drafts.source_message_id" data-to="public.direct_messages.id"><title>public.ai_reply_drafts.source_message_id → public.direct_messages.id</title><path d="M1005 1149.5 H968 V1283.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="1149.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="1283.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_reply_drafts.assigned_staff_id" data-to="public.profiles.id"><title>public.ai_reply_drafts.assigned_staff_id → public.profiles.id</title><path d="M1005 1174.5 H973 V104 H486 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="1174.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_reply_drafts.reviewed_by" data-to="public.profiles.id"><title>public.ai_reply_drafts.reviewed_by → public.profiles.id</title><path d="M1005 1349.5 H973 V89 H486 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="1349.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_review_feedback.draft_id" data-to="public.ai_reply_drafts.id"><title>public.ai_review_feedback.draft_id → public.ai_reply_drafts.id</title><path d="M1425 1558.5 H1448 V1074.5 H1425" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1425" cy="1558.5" r="2" fill="#C8D0C9"/><circle cx="1425" cy="1074.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_review_feedback.reviewer_id" data-to="public.profiles.id"><title>public.ai_review_feedback.reviewer_id → public.profiles.id</title><path d="M1005 1583.5 H973 V95 H486 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="1583.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_audit_logs.actor_id" data-to="public.profiles.id"><title>public.ai_audit_logs.actor_id → public.profiles.id</title><path d="M1005 1817.5 H973 V98 H486 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="1817.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_audit_logs.conversation_id" data-to="public.direct_conversations.id"><title>public.ai_audit_logs.conversation_id → public.direct_conversations.id</title><path d="M1005 1842.5 H968 V949.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="1842.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="949.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_audit_logs.draft_id" data-to="public.ai_reply_drafts.id"><title>public.ai_audit_logs.draft_id → public.ai_reply_drafts.id</title><path d="M1425 1867.5 H1453 V1074.5 H1425" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1425" cy="1867.5" r="2" fill="#C8D0C9"/><circle cx="1425" cy="1074.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_knowledge_articles.created_by" data-to="public.profiles.id"><title>public.ai_knowledge_articles.created_by → public.profiles.id</title><path d="M1005 2385.5 H973 V89 H486 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="2385.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.ai_knowledge_articles.updated_by" data-to="public.profiles.id"><title>public.ai_knowledge_articles.updated_by → public.profiles.id</title><path d="M1005 2410.5 H973 V92 H486 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="1005" cy="2410.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.push_device_tokens.recipient_id" data-to="public.profiles.id"><title>public.push_device_tokens.recipient_id → public.profiles.id</title><path d="M520 2369.5 H483 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="2369.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.notification_push_queue.notification_id" data-to="public.in_app_notifications.id"><title>public.notification_push_queue.notification_id → public.in_app_notifications.id</title><path d="M940 2503.5 H955 V2060.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="940" cy="2503.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="2060.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.notification_push_queue.recipient_id" data-to="public.profiles.id"><title>public.notification_push_queue.recipient_id → public.profiles.id</title><path d="M520 2528.5 H483 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="2528.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.chat_reactions.community_message_id" data-to="public.community_messages.id"><title>public.chat_reactions.community_message_id → public.community_messages.id</title><path d="M940 1826.5 H967 V615.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="940" cy="1826.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="615.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.chat_reactions.direct_message_id" data-to="public.direct_messages.id"><title>public.chat_reactions.direct_message_id → public.direct_messages.id</title><path d="M940 1851.5 H955 V1283.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="940" cy="1851.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="1283.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.chat_reactions.conversation_id" data-to="public.direct_conversations.id"><title>public.chat_reactions.conversation_id → public.direct_conversations.id</title><path d="M940 1876.5 H961 V949.5 H940" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="940" cy="1876.5" r="2" fill="#C8D0C9"/><circle cx="940" cy="949.5" r="2" fill="#C8D0C9"/></g><g class="relationship" data-from="public.chat_reactions.user_id" data-to="public.profiles.id"><title>public.chat_reactions.user_id → public.profiles.id</title><path d="M520 1926.5 H483 V172.5 H455" fill="none" stroke="#A8B2AA" stroke-opacity=".53" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="1926.5" r="2" fill="#C8D0C9"/><circle cx="455" cy="172.5" r="2" fill="#C8D0C9"/></g></g>
+<g><rect x="53" y="94" width="146" height="23" rx="5" fill="#232A26" stroke="#4B554D"/><text x="64" y="110" fill="#CFD7CF" font-family="Consolas,monospace" font-size="11">auth.users · external</text></g>
+<g class="table" data-table="public.profiles"><title>public.profiles</title><rect x="35" y="124" width="420" height="316" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="125" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 160H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="135" width="13" height="12" rx="1"/><path d="M47 139H60 M52 139V147"/></g><text x="69" y="147" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">profiles</text><g fill="#818D82"><circle cx="437" cy="137" r="1.1"/><circle cx="437" cy="142" r="1.1"/><circle cx="437" cy="147" r="1.1"/></g>
+<g class="field" data-field="public.profiles.id"><title>public.profiles.id : uuid · primary key · foreign key · required</title><path d="M50 172.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="171.2" r="2.5"/><path d="M68 173.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="176.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="441" y="176" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 185H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.email"><title>public.profiles.email : text · required</title><path d="M50 197.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="201.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">email</text><text x="441" y="201" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 210H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.full_name"><title>public.profiles.full_name : text · required</title><path d="M50 222.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="226.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">full_name</text><text x="441" y="226" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 235H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.role"><title>public.profiles.role : campus_role · required</title><path d="M50 247.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="251.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">role</text><text x="441" y="251" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">campus_role</text>
+<path d="M46 260H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.student_id"><title>public.profiles.student_id : text · nullable</title><path d="M50 272.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="79" y="276.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">student_id</text><text x="441" y="276" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 285H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.staff_id"><title>public.profiles.staff_id : text · nullable</title><path d="M50 297.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="79" y="301.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">staff_id</text><text x="441" y="301" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 310H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.department"><title>public.profiles.department : text · nullable</title><path d="M50 322.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="79" y="326.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">department</text><text x="441" y="326" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 335H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.avatar_path"><title>public.profiles.avatar_path : text · nullable</title><path d="M50 347.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="79" y="351.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">avatar_path</text><text x="441" y="351" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 360H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.is_active"><title>public.profiles.is_active : boolean · required</title><path d="M50 372.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="376.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_active</text><text x="441" y="376" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M46 385H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.created_at"><title>public.profiles.created_at : timestamptz · required</title><path d="M50 397.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="401.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="441" y="401" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 410H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.profiles.updated_at"><title>public.profiles.updated_at : timestamptz · required</title><path d="M50 422.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="426.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="441" y="426" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.campus_rooms"><title>public.campus_rooms</title><rect x="35" y="458" width="420" height="216" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="459" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 494H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="469" width="13" height="12" rx="1"/><path d="M47 473H60 M52 473V481"/></g><text x="69" y="481" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">campus_rooms</text><g fill="#818D82"><circle cx="437" cy="471" r="1.1"/><circle cx="437" cy="476" r="1.1"/><circle cx="437" cy="481" r="1.1"/></g>
+<g class="field" data-field="public.campus_rooms.id"><title>public.campus_rooms.id : text · primary key · required</title><path d="M50 506.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="505.2" r="2.5"/><path d="M68 507.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="510.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="441" y="510" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 519H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.campus_rooms.block"><title>public.campus_rooms.block : text · required</title><path d="M50 531.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="535.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">block</text><text x="441" y="535" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 544H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.campus_rooms.code"><title>public.campus_rooms.code : text · required</title><path d="M50 556.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="560.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">code</text><text x="441" y="560" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 569H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.campus_rooms.name"><title>public.campus_rooms.name : text · required</title><path d="M50 581.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="585.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">name</text><text x="441" y="585" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 594H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.campus_rooms.capacity"><title>public.campus_rooms.capacity : integer · required</title><path d="M50 606.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="610.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">capacity</text><text x="441" y="610" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">integer</text>
+<path d="M46 619H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.campus_rooms.is_active"><title>public.campus_rooms.is_active : boolean · required</title><path d="M50 631.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="635.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_active</text><text x="441" y="635" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M46 644H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.campus_rooms.created_at"><title>public.campus_rooms.created_at : timestamptz · required</title><path d="M50 656.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="660.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="441" y="660" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.room_bookings"><title>public.room_bookings</title><rect x="35" y="692" width="420" height="216" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="693" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 728H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="703" width="13" height="12" rx="1"/><path d="M47 707H60 M52 707V715"/></g><text x="69" y="715" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">room_bookings</text><g fill="#818D82"><circle cx="437" cy="705" r="1.1"/><circle cx="437" cy="710" r="1.1"/><circle cx="437" cy="715" r="1.1"/></g>
+<g class="field" data-field="public.room_bookings.id"><title>public.room_bookings.id : uuid · primary key · required</title><path d="M50 740.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="739.2" r="2.5"/><path d="M68 741.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="744.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="441" y="744" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 753H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.room_bookings.room_id"><title>public.room_bookings.room_id : text · foreign key · required</title><path d="M50 765.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="765.5" r="2" fill="#667C6B"/>
+<text x="79" y="769.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">room_id</text><text x="441" y="769" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 778H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.room_bookings.user_id"><title>public.room_bookings.user_id : uuid · foreign key · required</title><path d="M50 790.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="790.5" r="2" fill="#667C6B"/>
+<text x="79" y="794.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">user_id</text><text x="441" y="794" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 803H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.room_bookings.starts_at"><title>public.room_bookings.starts_at : timestamptz · required</title><path d="M50 815.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="819.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">starts_at</text><text x="441" y="819" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 828H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.room_bookings.ends_at"><title>public.room_bookings.ends_at : timestamptz · required</title><path d="M50 840.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="844.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">ends_at</text><text x="441" y="844" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 853H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.room_bookings.status"><title>public.room_bookings.status : booking_status · required</title><path d="M50 865.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="869.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">status</text><text x="441" y="869" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">booking_status</text>
+<path d="M46 878H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.room_bookings.created_at"><title>public.room_bookings.created_at : timestamptz · required</title><path d="M50 890.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="894.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="441" y="894" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.class_schedules"><title>public.class_schedules</title><rect x="35" y="926" width="420" height="291" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="927" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 962H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="937" width="13" height="12" rx="1"/><path d="M47 941H60 M52 941V949"/></g><text x="69" y="949" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">class_schedules</text><g fill="#818D82"><circle cx="437" cy="939" r="1.1"/><circle cx="437" cy="944" r="1.1"/><circle cx="437" cy="949" r="1.1"/></g>
+<g class="field" data-field="public.class_schedules.id"><title>public.class_schedules.id : uuid · primary key · required</title><path d="M50 974.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="973.2" r="2.5"/><path d="M68 975.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="978.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="441" y="978" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 987H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.title"><title>public.class_schedules.title : text · required</title><path d="M50 999.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1003.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">title</text><text x="441" y="1003" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 1012H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.room_id"><title>public.class_schedules.room_id : text · foreign key · required</title><path d="M50 1024.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="1024.5" r="2" fill="#667C6B"/>
+<text x="79" y="1028.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">room_id</text><text x="441" y="1028" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 1037H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.weekday"><title>public.class_schedules.weekday : smallint · required</title><path d="M50 1049.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1053.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">weekday</text><text x="441" y="1053" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">smallint</text>
+<path d="M46 1062H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.starts_at"><title>public.class_schedules.starts_at : time · required</title><path d="M50 1074.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1078.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">starts_at</text><text x="441" y="1078" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">time</text>
+<path d="M46 1087H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.ends_at"><title>public.class_schedules.ends_at : time · required</title><path d="M50 1099.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1103.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">ends_at</text><text x="441" y="1103" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">time</text>
+<path d="M46 1112H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.created_by"><title>public.class_schedules.created_by : uuid · foreign key · required</title><path d="M50 1124.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="1124.5" r="2" fill="#667C6B"/>
+<text x="79" y="1128.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_by</text><text x="441" y="1128" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1137H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.is_active"><title>public.class_schedules.is_active : boolean · required</title><path d="M50 1149.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1153.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_active</text><text x="441" y="1153" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M46 1162H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.created_at"><title>public.class_schedules.created_at : timestamptz · required</title><path d="M50 1174.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1178.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="441" y="1178" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 1187H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_schedules.updated_at"><title>public.class_schedules.updated_at : timestamptz · required</title><path d="M50 1199.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1203.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="441" y="1203" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.class_enrollments"><title>public.class_enrollments</title><rect x="35" y="1235" width="420" height="141" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="1236" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 1271H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="1246" width="13" height="12" rx="1"/><path d="M47 1250H60 M52 1250V1258"/></g><text x="69" y="1258" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">class_enrollments</text><g fill="#818D82"><circle cx="437" cy="1248" r="1.1"/><circle cx="437" cy="1253" r="1.1"/><circle cx="437" cy="1258" r="1.1"/></g>
+<g class="field" data-field="public.class_enrollments.schedule_id"><title>public.class_enrollments.schedule_id : uuid · primary key · foreign key · required</title><path d="M50 1283.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="1282.2" r="2.5"/><path d="M68 1284.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="1287.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">schedule_id</text><text x="441" y="1287" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1296H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_enrollments.student_id"><title>public.class_enrollments.student_id : uuid · primary key · foreign key · required</title><path d="M50 1308.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="1307.2" r="2.5"/><path d="M68 1309.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="1312.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">student_id</text><text x="441" y="1312" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1321H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_enrollments.enrolled_by"><title>public.class_enrollments.enrolled_by : uuid · foreign key · required</title><path d="M50 1333.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="1333.5" r="2" fill="#667C6B"/>
+<text x="79" y="1337.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">enrolled_by</text><text x="441" y="1337" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1346H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.class_enrollments.created_at"><title>public.class_enrollments.created_at : timestamptz · required</title><path d="M50 1358.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1362.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="441" y="1362" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.attendance_sessions"><title>public.attendance_sessions</title><rect x="35" y="1394" width="420" height="316" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="1395" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 1430H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="1405" width="13" height="12" rx="1"/><path d="M47 1409H60 M52 1409V1417"/></g><text x="69" y="1417" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">attendance_sessions</text><g fill="#818D82"><circle cx="437" cy="1407" r="1.1"/><circle cx="437" cy="1412" r="1.1"/><circle cx="437" cy="1417" r="1.1"/></g>
+<g class="field" data-field="public.attendance_sessions.id"><title>public.attendance_sessions.id : uuid · primary key · required</title><path d="M50 1442.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="1441.2" r="2.5"/><path d="M68 1443.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="1446.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="441" y="1446" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1455H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.code"><title>public.attendance_sessions.code : text · required</title><path d="M50 1467.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1471.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">code</text><text x="441" y="1471" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 1480H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.created_by"><title>public.attendance_sessions.created_by : uuid · foreign key · required</title><path d="M50 1492.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="1492.5" r="2" fill="#667C6B"/>
+<text x="79" y="1496.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_by</text><text x="441" y="1496" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1505H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.location"><title>public.attendance_sessions.location : text · required</title><path d="M50 1517.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1521.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">location</text><text x="441" y="1521" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 1530H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.schedule_label"><title>public.attendance_sessions.schedule_label : text · required</title><path d="M50 1542.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1546.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">schedule_label</text><text x="441" y="1546" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 1555H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.starts_at"><title>public.attendance_sessions.starts_at : timestamptz · required</title><path d="M50 1567.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1571.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">starts_at</text><text x="441" y="1571" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 1580H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.expires_at"><title>public.attendance_sessions.expires_at : timestamptz · required</title><path d="M50 1592.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1596.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">expires_at</text><text x="441" y="1596" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 1605H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.ended_at"><title>public.attendance_sessions.ended_at : timestamptz · nullable</title><path d="M50 1617.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="79" y="1621.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">ended_at</text><text x="441" y="1621" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 1630H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.created_at"><title>public.attendance_sessions.created_at : timestamptz · required</title><path d="M50 1642.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1646.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="441" y="1646" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 1655H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.room_id"><title>public.attendance_sessions.room_id : text · foreign key · nullable</title><path d="M50 1667.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="67" cy="1667.5" r="2" fill="#667C6B"/>
+<text x="79" y="1671.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">room_id</text><text x="441" y="1671" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 1680H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_sessions.schedule_id"><title>public.attendance_sessions.schedule_id : uuid · foreign key · nullable</title><path d="M50 1692.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="67" cy="1692.5" r="2" fill="#667C6B"/>
+<text x="79" y="1696.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">schedule_id</text><text x="441" y="1696" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+</g>
+</g>
+<g class="table" data-table="public.attendance_records"><title>public.attendance_records</title><rect x="35" y="1728" width="420" height="191" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="1729" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 1764H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="1739" width="13" height="12" rx="1"/><path d="M47 1743H60 M52 1743V1751"/></g><text x="69" y="1751" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">attendance_records</text><g fill="#818D82"><circle cx="437" cy="1741" r="1.1"/><circle cx="437" cy="1746" r="1.1"/><circle cx="437" cy="1751" r="1.1"/></g>
+<g class="field" data-field="public.attendance_records.id"><title>public.attendance_records.id : uuid · primary key · required</title><path d="M50 1776.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="1775.2" r="2.5"/><path d="M68 1777.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="1780.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="441" y="1780" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1789H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_records.session_id"><title>public.attendance_records.session_id : uuid · foreign key · required</title><path d="M50 1801.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="1801.5" r="2" fill="#667C6B"/>
+<text x="79" y="1805.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">session_id</text><text x="441" y="1805" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1814H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_records.student_id"><title>public.attendance_records.student_id : uuid · foreign key · required</title><path d="M50 1826.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="1826.5" r="2" fill="#667C6B"/>
+<text x="79" y="1830.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">student_id</text><text x="441" y="1830" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1839H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_records.device_name"><title>public.attendance_records.device_name : text · required</title><path d="M50 1851.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1855.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">device_name</text><text x="441" y="1855" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 1864H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_records.local_ip"><title>public.attendance_records.local_ip : inet · nullable</title><path d="M50 1876.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="79" y="1880.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">local_ip</text><text x="441" y="1880" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">inet</text>
+<path d="M46 1889H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.attendance_records.checked_in_at"><title>public.attendance_records.checked_in_at : timestamptz · required</title><path d="M50 1901.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="1905.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">checked_in_at</text><text x="441" y="1905" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.maintenance_requests"><title>public.maintenance_requests</title><rect x="35" y="1937" width="420" height="241" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="1938" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 1973H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="1948" width="13" height="12" rx="1"/><path d="M47 1952H60 M52 1952V1960"/></g><text x="69" y="1960" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">maintenance_requests</text><g fill="#818D82"><circle cx="437" cy="1950" r="1.1"/><circle cx="437" cy="1955" r="1.1"/><circle cx="437" cy="1960" r="1.1"/></g>
+<g class="field" data-field="public.maintenance_requests.id"><title>public.maintenance_requests.id : uuid · primary key · required</title><path d="M50 1985.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="1984.2" r="2.5"/><path d="M68 1986.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="1989.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="441" y="1989" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 1998H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.maintenance_requests.student_id"><title>public.maintenance_requests.student_id : uuid · foreign key · required</title><path d="M50 2010.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="67" cy="2010.5" r="2" fill="#667C6B"/>
+<text x="79" y="2014.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">student_id</text><text x="441" y="2014" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 2023H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.maintenance_requests.location"><title>public.maintenance_requests.location : text · required</title><path d="M50 2035.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="2039.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">location</text><text x="441" y="2039" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 2048H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.maintenance_requests.description"><title>public.maintenance_requests.description : text · required</title><path d="M50 2060.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="2064.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">description</text><text x="441" y="2064" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 2073H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.maintenance_requests.photo_path"><title>public.maintenance_requests.photo_path : text · nullable</title><path d="M50 2085.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="79" y="2089.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">photo_path</text><text x="441" y="2089" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 2098H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.maintenance_requests.status"><title>public.maintenance_requests.status : text · required</title><path d="M50 2110.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="2114.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">status</text><text x="441" y="2114" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 2123H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.maintenance_requests.created_at"><title>public.maintenance_requests.created_at : timestamptz · required</title><path d="M50 2135.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="2139.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="441" y="2139" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M46 2148H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.maintenance_requests.updated_at"><title>public.maintenance_requests.updated_at : timestamptz · required</title><path d="M50 2160.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="2164.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="441" y="2164" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.audit_logs"><title>public.audit_logs</title><rect x="35" y="2196" width="420" height="191" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="36" y="2197" width="418" height="35" rx="4" fill="#191E1A"/><path d="M35 2232H455" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="47" y="2207" width="13" height="12" rx="1"/><path d="M47 2211H60 M52 2211V2219"/></g><text x="69" y="2219" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">audit_logs</text><g fill="#818D82"><circle cx="437" cy="2209" r="1.1"/><circle cx="437" cy="2214" r="1.1"/><circle cx="437" cy="2219" r="1.1"/></g>
+<g class="field" data-field="public.audit_logs.id"><title>public.audit_logs.id : bigint · primary key · required</title><path d="M50 2244.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="66" cy="2243.2" r="2.5"/><path d="M68 2245.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="79" y="2248.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="441" y="2248" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">bigint</text>
+<path d="M46 2257H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.audit_logs.actor_id"><title>public.audit_logs.actor_id : uuid · foreign key · nullable</title><path d="M50 2269.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="67" cy="2269.5" r="2" fill="#667C6B"/>
+<text x="79" y="2273.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">actor_id</text><text x="441" y="2273" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 2282H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.audit_logs.action"><title>public.audit_logs.action : text · required</title><path d="M50 2294.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="2298.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">action</text><text x="441" y="2298" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 2307H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.audit_logs.entity_type"><title>public.audit_logs.entity_type : text · required</title><path d="M50 2319.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="2323.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">entity_type</text><text x="441" y="2323" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M46 2332H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.audit_logs.entity_id"><title>public.audit_logs.entity_id : uuid · nullable</title><path d="M50 2344.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="79" y="2348.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">entity_id</text><text x="441" y="2348" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M46 2357H444" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.audit_logs.created_at"><title>public.audit_logs.created_at : timestamptz · required</title><path d="M50 2369.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="79" y="2373.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="441" y="2373" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.announcements"><title>public.announcements</title><rect x="520" y="124" width="420" height="291" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="125" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 160H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="135" width="13" height="12" rx="1"/><path d="M532 139H545 M537 139V147"/></g><text x="554" y="147" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">announcements</text><g fill="#818D82"><circle cx="922" cy="137" r="1.1"/><circle cx="922" cy="142" r="1.1"/><circle cx="922" cy="147" r="1.1"/></g>
+<g class="field" data-field="public.announcements.id"><title>public.announcements.id : uuid · primary key · required</title><path d="M535 172.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="171.2" r="2.5"/><path d="M553 173.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="176.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="926" y="176" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 185H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.title"><title>public.announcements.title : text · required</title><path d="M535 197.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="201.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">title</text><text x="926" y="201" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 210H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.message"><title>public.announcements.message : text · required</title><path d="M535 222.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="226.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">message</text><text x="926" y="226" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 235H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.priority"><title>public.announcements.priority : text · required</title><path d="M535 247.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="251.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">priority</text><text x="926" y="251" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 260H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.created_by"><title>public.announcements.created_by : uuid · foreign key · required</title><path d="M535 272.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="272.5" r="2" fill="#667C6B"/>
+<text x="564" y="276.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_by</text><text x="926" y="276" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 285H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.published_at"><title>public.announcements.published_at : timestamptz · required</title><path d="M535 297.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="301.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">published_at</text><text x="926" y="301" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 310H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.expires_at"><title>public.announcements.expires_at : timestamptz · nullable</title><path d="M535 322.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="326.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">expires_at</text><text x="926" y="326" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 335H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.is_active"><title>public.announcements.is_active : boolean · required</title><path d="M535 347.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="351.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_active</text><text x="926" y="351" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M531 360H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.created_at"><title>public.announcements.created_at : timestamptz · required</title><path d="M535 372.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="376.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="926" y="376" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 385H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcements.updated_at"><title>public.announcements.updated_at : timestamptz · required</title><path d="M535 397.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="401.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="926" y="401" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.announcement_reads"><title>public.announcement_reads</title><rect x="520" y="433" width="420" height="116" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="434" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 469H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="444" width="13" height="12" rx="1"/><path d="M532 448H545 M537 448V456"/></g><text x="554" y="456" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">announcement_reads</text><g fill="#818D82"><circle cx="922" cy="446" r="1.1"/><circle cx="922" cy="451" r="1.1"/><circle cx="922" cy="456" r="1.1"/></g>
+<g class="field" data-field="public.announcement_reads.announcement_id"><title>public.announcement_reads.announcement_id : uuid · primary key · foreign key · required</title><path d="M535 481.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="480.2" r="2.5"/><path d="M553 482.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="485.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">announcement_id</text><text x="926" y="485" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 494H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcement_reads.user_id"><title>public.announcement_reads.user_id : uuid · primary key · foreign key · required</title><path d="M535 506.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="505.2" r="2.5"/><path d="M553 507.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="510.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">user_id</text><text x="926" y="510" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 519H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.announcement_reads.read_at"><title>public.announcement_reads.read_at : timestamptz · required</title><path d="M535 531.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="535.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">read_at</text><text x="926" y="535" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.community_messages"><title>public.community_messages</title><rect x="520" y="567" width="420" height="316" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="568" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 603H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="578" width="13" height="12" rx="1"/><path d="M532 582H545 M537 582V590"/></g><text x="554" y="590" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">community_messages</text><g fill="#818D82"><circle cx="922" cy="580" r="1.1"/><circle cx="922" cy="585" r="1.1"/><circle cx="922" cy="590" r="1.1"/></g>
+<g class="field" data-field="public.community_messages.id"><title>public.community_messages.id : uuid · primary key · required</title><path d="M535 615.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="614.2" r="2.5"/><path d="M553 616.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="619.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="926" y="619" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 628H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.sender_id"><title>public.community_messages.sender_id : uuid · foreign key · required</title><path d="M535 640.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="640.5" r="2" fill="#667C6B"/>
+<text x="564" y="644.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">sender_id</text><text x="926" y="644" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 653H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.sender_name"><title>public.community_messages.sender_name : text · required</title><path d="M535 665.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="669.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">sender_name</text><text x="926" y="669" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 678H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.body"><title>public.community_messages.body : text · required</title><path d="M535 690.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="694.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">body</text><text x="926" y="694" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 703H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.created_at"><title>public.community_messages.created_at : timestamptz · required</title><path d="M535 715.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="719.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="926" y="719" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 728H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.updated_at"><title>public.community_messages.updated_at : timestamptz · required</title><path d="M535 740.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="744.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="926" y="744" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 753H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.attachment_path"><title>public.community_messages.attachment_path : text · nullable</title><path d="M535 765.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="769.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attachment_path</text><text x="926" y="769" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 778H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.attachment_name"><title>public.community_messages.attachment_name : text · nullable</title><path d="M535 790.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="794.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attachment_name</text><text x="926" y="794" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 803H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.attachment_type"><title>public.community_messages.attachment_type : text · nullable</title><path d="M535 815.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="819.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attachment_type</text><text x="926" y="819" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 828H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.attachment_size"><title>public.community_messages.attachment_size : bigint · nullable</title><path d="M535 840.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="844.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attachment_size</text><text x="926" y="844" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">bigint</text>
+<path d="M531 853H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.community_messages.sender_role"><title>public.community_messages.sender_role : text · required</title><path d="M535 865.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="869.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">sender_role</text><text x="926" y="869" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+</g>
+</g>
+<g class="table" data-table="public.direct_conversations"><title>public.direct_conversations</title><rect x="520" y="901" width="420" height="316" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="902" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 937H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="912" width="13" height="12" rx="1"/><path d="M532 916H545 M537 916V924"/></g><text x="554" y="924" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">direct_conversations</text><g fill="#818D82"><circle cx="922" cy="914" r="1.1"/><circle cx="922" cy="919" r="1.1"/><circle cx="922" cy="924" r="1.1"/></g>
+<g class="field" data-field="public.direct_conversations.id"><title>public.direct_conversations.id : uuid · primary key · required</title><path d="M535 949.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="948.2" r="2.5"/><path d="M553 950.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="953.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="926" y="953" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 962H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.student_id"><title>public.direct_conversations.student_id : uuid · foreign key · required</title><path d="M535 974.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="974.5" r="2" fill="#667C6B"/>
+<text x="564" y="978.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">student_id</text><text x="926" y="978" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 987H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.staff_id"><title>public.direct_conversations.staff_id : uuid · foreign key · required</title><path d="M535 999.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="999.5" r="2" fill="#667C6B"/>
+<text x="564" y="1003.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">staff_id</text><text x="926" y="1003" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1012H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.created_at"><title>public.direct_conversations.created_at : timestamptz · required</title><path d="M535 1024.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1028.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="926" y="1028" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 1037H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.subject"><title>public.direct_conversations.subject : text · required</title><path d="M535 1049.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1053.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">subject</text><text x="926" y="1053" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1062H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.category"><title>public.direct_conversations.category : text · required</title><path d="M535 1074.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1078.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">category</text><text x="926" y="1078" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1087H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.status"><title>public.direct_conversations.status : text · required</title><path d="M535 1099.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1103.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">status</text><text x="926" y="1103" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1112H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.opened_at"><title>public.direct_conversations.opened_at : timestamptz · required</title><path d="M535 1124.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1128.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">opened_at</text><text x="926" y="1128" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 1137H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.resolved_at"><title>public.direct_conversations.resolved_at : timestamptz · nullable</title><path d="M535 1149.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="1153.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">resolved_at</text><text x="926" y="1153" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 1162H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.last_message_at"><title>public.direct_conversations.last_message_at : timestamptz · nullable</title><path d="M535 1174.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="1178.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">last_message_at</text><text x="926" y="1178" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 1187H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_conversations.context_version"><title>public.direct_conversations.context_version : integer · required</title><path d="M535 1199.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1203.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">context_version</text><text x="926" y="1203" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">integer</text>
+</g>
+</g>
+<g class="table" data-table="public.direct_messages"><title>public.direct_messages</title><rect x="520" y="1235" width="420" height="316" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="1236" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 1271H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="1246" width="13" height="12" rx="1"/><path d="M532 1250H545 M537 1250V1258"/></g><text x="554" y="1258" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">direct_messages</text><g fill="#818D82"><circle cx="922" cy="1248" r="1.1"/><circle cx="922" cy="1253" r="1.1"/><circle cx="922" cy="1258" r="1.1"/></g>
+<g class="field" data-field="public.direct_messages.id"><title>public.direct_messages.id : uuid · primary key · required</title><path d="M535 1283.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="1282.2" r="2.5"/><path d="M553 1284.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="1287.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="926" y="1287" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1296H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.conversation_id"><title>public.direct_messages.conversation_id : uuid · foreign key · required</title><path d="M535 1308.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="1308.5" r="2" fill="#667C6B"/>
+<text x="564" y="1312.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">conversation_id</text><text x="926" y="1312" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1321H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.sender_id"><title>public.direct_messages.sender_id : uuid · foreign key · required</title><path d="M535 1333.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="1333.5" r="2" fill="#667C6B"/>
+<text x="564" y="1337.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">sender_id</text><text x="926" y="1337" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1346H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.sender_name"><title>public.direct_messages.sender_name : text · required</title><path d="M535 1358.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1362.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">sender_name</text><text x="926" y="1362" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1371H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.body"><title>public.direct_messages.body : text · required</title><path d="M535 1383.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1387.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">body</text><text x="926" y="1387" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1396H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.created_at"><title>public.direct_messages.created_at : timestamptz · required</title><path d="M535 1408.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1412.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="926" y="1412" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 1421H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.updated_at"><title>public.direct_messages.updated_at : timestamptz · required</title><path d="M535 1433.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1437.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="926" y="1437" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 1446H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.attachment_path"><title>public.direct_messages.attachment_path : text · nullable</title><path d="M535 1458.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="1462.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attachment_path</text><text x="926" y="1462" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1471H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.attachment_name"><title>public.direct_messages.attachment_name : text · nullable</title><path d="M535 1483.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="1487.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attachment_name</text><text x="926" y="1487" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1496H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.attachment_type"><title>public.direct_messages.attachment_type : text · nullable</title><path d="M535 1508.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="1512.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attachment_type</text><text x="926" y="1512" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1521H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.direct_messages.attachment_size"><title>public.direct_messages.attachment_size : bigint · nullable</title><path d="M535 1533.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="1537.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attachment_size</text><text x="926" y="1537" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">bigint</text>
+</g>
+</g>
+<g class="table" data-table="public.conversation_summaries"><title>public.conversation_summaries</title><rect x="520" y="1569" width="420" height="166" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="1570" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 1605H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="1580" width="13" height="12" rx="1"/><path d="M532 1584H545 M537 1584V1592"/></g><text x="554" y="1592" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">conversation_summaries</text><g fill="#818D82"><circle cx="922" cy="1582" r="1.1"/><circle cx="922" cy="1587" r="1.1"/><circle cx="922" cy="1592" r="1.1"/></g>
+<g class="field" data-field="public.conversation_summaries.conversation_id"><title>public.conversation_summaries.conversation_id : uuid · primary key · foreign key · required</title><path d="M535 1617.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="1616.2" r="2.5"/><path d="M553 1618.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="1621.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">conversation_id</text><text x="926" y="1621" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1630H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.conversation_summaries.summary"><title>public.conversation_summaries.summary : text · required</title><path d="M535 1642.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1646.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">summary</text><text x="926" y="1646" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1655H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.conversation_summaries.last_message_id"><title>public.conversation_summaries.last_message_id : uuid · foreign key · nullable</title><path d="M535 1667.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="552" cy="1667.5" r="2" fill="#667C6B"/>
+<text x="564" y="1671.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">last_message_id</text><text x="926" y="1671" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1680H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.conversation_summaries.message_count"><title>public.conversation_summaries.message_count : integer · required</title><path d="M535 1692.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1696.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">message_count</text><text x="926" y="1696" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">integer</text>
+<path d="M531 1705H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.conversation_summaries.updated_at"><title>public.conversation_summaries.updated_at : timestamptz · required</title><path d="M535 1717.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1721.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="926" y="1721" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.chat_reactions"><title>public.chat_reactions</title><rect x="520" y="1753" width="420" height="241" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="1754" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 1789H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="1764" width="13" height="12" rx="1"/><path d="M532 1768H545 M537 1768V1776"/></g><text x="554" y="1776" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">chat_reactions</text><g fill="#818D82"><circle cx="922" cy="1766" r="1.1"/><circle cx="922" cy="1771" r="1.1"/><circle cx="922" cy="1776" r="1.1"/></g>
+<g class="field" data-field="public.chat_reactions.id"><title>public.chat_reactions.id : uuid · primary key · required</title><path d="M535 1801.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="1800.2" r="2.5"/><path d="M553 1802.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="1805.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="926" y="1805" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1814H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.chat_reactions.community_message_id"><title>public.chat_reactions.community_message_id : uuid · foreign key · nullable</title><path d="M535 1826.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="552" cy="1826.5" r="2" fill="#667C6B"/>
+<text x="564" y="1830.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">community_message_id</text><text x="926" y="1830" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1839H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.chat_reactions.direct_message_id"><title>public.chat_reactions.direct_message_id : uuid · foreign key · nullable</title><path d="M535 1851.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="552" cy="1851.5" r="2" fill="#667C6B"/>
+<text x="564" y="1855.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">direct_message_id</text><text x="926" y="1855" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1864H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.chat_reactions.conversation_id"><title>public.chat_reactions.conversation_id : uuid · foreign key · nullable</title><path d="M535 1876.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="552" cy="1876.5" r="2" fill="#667C6B"/>
+<text x="564" y="1880.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">conversation_id</text><text x="926" y="1880" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1889H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.chat_reactions.scope"><title>public.chat_reactions.scope : text · nullable</title><path d="M535 1901.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="1905.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">scope</text><text x="926" y="1905" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1914H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.chat_reactions.user_id"><title>public.chat_reactions.user_id : uuid · foreign key · required</title><path d="M535 1926.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="1926.5" r="2" fill="#667C6B"/>
+<text x="564" y="1930.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">user_id</text><text x="926" y="1930" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 1939H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.chat_reactions.emoji"><title>public.chat_reactions.emoji : text · required</title><path d="M535 1951.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1955.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">emoji</text><text x="926" y="1955" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 1964H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.chat_reactions.created_at"><title>public.chat_reactions.created_at : timestamptz · required</title><path d="M535 1976.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="1980.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="926" y="1980" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.in_app_notifications"><title>public.in_app_notifications</title><rect x="520" y="2012" width="420" height="266" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="2013" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 2048H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="2023" width="13" height="12" rx="1"/><path d="M532 2027H545 M537 2027V2035"/></g><text x="554" y="2035" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">in_app_notifications</text><g fill="#818D82"><circle cx="922" cy="2025" r="1.1"/><circle cx="922" cy="2030" r="1.1"/><circle cx="922" cy="2035" r="1.1"/></g>
+<g class="field" data-field="public.in_app_notifications.id"><title>public.in_app_notifications.id : uuid · primary key · required</title><path d="M535 2060.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="2059.2" r="2.5"/><path d="M553 2061.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="2064.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="926" y="2064" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 2073H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.in_app_notifications.recipient_id"><title>public.in_app_notifications.recipient_id : uuid · foreign key · required</title><path d="M535 2085.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="2085.5" r="2" fill="#667C6B"/>
+<text x="564" y="2089.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">recipient_id</text><text x="926" y="2089" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 2098H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.in_app_notifications.kind"><title>public.in_app_notifications.kind : text · required</title><path d="M535 2110.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2114.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">kind</text><text x="926" y="2114" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 2123H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.in_app_notifications.title"><title>public.in_app_notifications.title : text · required</title><path d="M535 2135.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2139.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">title</text><text x="926" y="2139" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 2148H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.in_app_notifications.body"><title>public.in_app_notifications.body : text · required</title><path d="M535 2160.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2164.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">body</text><text x="926" y="2164" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 2173H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.in_app_notifications.entity_id"><title>public.in_app_notifications.entity_id : uuid · required</title><path d="M535 2185.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2189.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">entity_id</text><text x="926" y="2189" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 2198H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.in_app_notifications.conversation_id"><title>public.in_app_notifications.conversation_id : uuid · nullable</title><path d="M535 2210.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="2214.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">conversation_id</text><text x="926" y="2214" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 2223H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.in_app_notifications.is_read"><title>public.in_app_notifications.is_read : boolean · required</title><path d="M535 2235.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2239.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_read</text><text x="926" y="2239" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M531 2248H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.in_app_notifications.created_at"><title>public.in_app_notifications.created_at : timestamptz · required</title><path d="M535 2260.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2264.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="926" y="2264" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.push_device_tokens"><title>public.push_device_tokens</title><rect x="520" y="2296" width="420" height="141" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="2297" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 2332H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="2307" width="13" height="12" rx="1"/><path d="M532 2311H545 M537 2311V2319"/></g><text x="554" y="2319" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">push_device_tokens</text><g fill="#818D82"><circle cx="922" cy="2309" r="1.1"/><circle cx="922" cy="2314" r="1.1"/><circle cx="922" cy="2319" r="1.1"/></g>
+<g class="field" data-field="public.push_device_tokens.token"><title>public.push_device_tokens.token : text · primary key · required</title><path d="M535 2344.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="2343.2" r="2.5"/><path d="M553 2345.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="2348.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">token</text><text x="926" y="2348" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 2357H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.push_device_tokens.recipient_id"><title>public.push_device_tokens.recipient_id : uuid · foreign key · required</title><path d="M535 2369.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="2369.5" r="2" fill="#667C6B"/>
+<text x="564" y="2373.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">recipient_id</text><text x="926" y="2373" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 2382H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.push_device_tokens.platform"><title>public.push_device_tokens.platform : text · required</title><path d="M535 2394.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2398.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">platform</text><text x="926" y="2398" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 2407H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.push_device_tokens.updated_at"><title>public.push_device_tokens.updated_at : timestamptz · required</title><path d="M535 2419.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2423.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="926" y="2423" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.notification_push_queue"><title>public.notification_push_queue</title><rect x="520" y="2455" width="420" height="266" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="521" y="2456" width="418" height="35" rx="4" fill="#191E1A"/><path d="M520 2491H940" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="532" y="2466" width="13" height="12" rx="1"/><path d="M532 2470H545 M537 2470V2478"/></g><text x="554" y="2478" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">notification_push_queue</text><g fill="#818D82"><circle cx="922" cy="2468" r="1.1"/><circle cx="922" cy="2473" r="1.1"/><circle cx="922" cy="2478" r="1.1"/></g>
+<g class="field" data-field="public.notification_push_queue.notification_id"><title>public.notification_push_queue.notification_id : uuid · primary key · foreign key · required</title><path d="M535 2503.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="551" cy="2502.2" r="2.5"/><path d="M553 2504.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="564" y="2507.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">notification_id</text><text x="926" y="2507" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 2516H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.notification_push_queue.recipient_id"><title>public.notification_push_queue.recipient_id : uuid · foreign key · required</title><path d="M535 2528.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="552" cy="2528.5" r="2" fill="#667C6B"/>
+<text x="564" y="2532.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">recipient_id</text><text x="926" y="2532" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M531 2541H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.notification_push_queue.attempts"><title>public.notification_push_queue.attempts : integer · required</title><path d="M535 2553.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2557.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attempts</text><text x="926" y="2557" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">integer</text>
+<path d="M531 2566H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.notification_push_queue.next_attempt_at"><title>public.notification_push_queue.next_attempt_at : timestamptz · required</title><path d="M535 2578.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2582.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">next_attempt_at</text><text x="926" y="2582" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 2591H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.notification_push_queue.claimed_until"><title>public.notification_push_queue.claimed_until : timestamptz · nullable</title><path d="M535 2603.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="2607.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">claimed_until</text><text x="926" y="2607" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 2616H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.notification_push_queue.delivered_at"><title>public.notification_push_queue.delivered_at : timestamptz · nullable</title><path d="M535 2628.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="2632.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">delivered_at</text><text x="926" y="2632" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M531 2641H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.notification_push_queue.delivered_tokens"><title>public.notification_push_queue.delivered_tokens : text[] · required</title><path d="M535 2653.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2657.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">delivered_tokens</text><text x="926" y="2657" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text[]</text>
+<path d="M531 2666H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.notification_push_queue.last_error"><title>public.notification_push_queue.last_error : text · nullable</title><path d="M535 2678.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="564" y="2682.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">last_error</text><text x="926" y="2682" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M531 2691H929" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.notification_push_queue.created_at"><title>public.notification_push_queue.created_at : timestamptz · required</title><path d="M535 2703.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="564" y="2707.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="926" y="2707" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_model_registry"><title>public.ai_model_registry</title><rect x="1005" y="124" width="420" height="241" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="1006" y="125" width="418" height="35" rx="4" fill="#191E1A"/><path d="M1005 160H1425" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="1017" y="135" width="13" height="12" rx="1"/><path d="M1017 139H1030 M1022 139V147"/></g><text x="1039" y="147" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">ai_model_registry</text><g fill="#818D82"><circle cx="1407" cy="137" r="1.1"/><circle cx="1407" cy="142" r="1.1"/><circle cx="1407" cy="147" r="1.1"/></g>
+<g class="field" data-field="public.ai_model_registry.id"><title>public.ai_model_registry.id : uuid · primary key · required</title><path d="M1020 172.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="1036" cy="171.2" r="2.5"/><path d="M1038 173.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="1049" y="176.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="1411" y="176" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 185H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_model_registry.provider"><title>public.ai_model_registry.provider : text · required</title><path d="M1020 197.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="201.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">provider</text><text x="1411" y="201" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 210H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_model_registry.model_key"><title>public.ai_model_registry.model_key : text · required</title><path d="M1020 222.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="226.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">model_key</text><text x="1411" y="226" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 235H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_model_registry.display_name"><title>public.ai_model_registry.display_name : text · required</title><path d="M1020 247.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="251.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">display_name</text><text x="1411" y="251" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 260H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_model_registry.is_free_tier"><title>public.ai_model_registry.is_free_tier : boolean · required</title><path d="M1020 272.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="276.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_free_tier</text><text x="1411" y="276" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M1016 285H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_model_registry.is_enabled"><title>public.ai_model_registry.is_enabled : boolean · required</title><path d="M1020 297.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="301.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_enabled</text><text x="1411" y="301" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M1016 310H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_model_registry.created_at"><title>public.ai_model_registry.created_at : timestamptz · required</title><path d="M1020 322.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="326.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="1411" y="326" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M1016 335H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_model_registry.updated_at"><title>public.ai_model_registry.updated_at : timestamptz · required</title><path d="M1020 347.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="351.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="1411" y="351" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_workflow_config"><title>public.ai_workflow_config</title><rect x="1005" y="383" width="420" height="241" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="1006" y="384" width="418" height="35" rx="4" fill="#191E1A"/><path d="M1005 419H1425" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="1017" y="394" width="13" height="12" rx="1"/><path d="M1017 398H1030 M1022 398V406"/></g><text x="1039" y="406" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">ai_workflow_config</text><g fill="#818D82"><circle cx="1407" cy="396" r="1.1"/><circle cx="1407" cy="401" r="1.1"/><circle cx="1407" cy="406" r="1.1"/></g>
+<g class="field" data-field="public.ai_workflow_config.workflow_key"><title>public.ai_workflow_config.workflow_key : text · primary key · required</title><path d="M1020 431.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="1036" cy="430.2" r="2.5"/><path d="M1038 432.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="1049" y="435.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">workflow_key</text><text x="1411" y="435" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 444H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_workflow_config.model_id"><title>public.ai_workflow_config.model_id : uuid · foreign key · required</title><path d="M1020 456.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="456.5" r="2" fill="#667C6B"/>
+<text x="1049" y="460.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">model_id</text><text x="1411" y="460" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 469H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_workflow_config.prompt_version"><title>public.ai_workflow_config.prompt_version : text · required</title><path d="M1020 481.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="485.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">prompt_version</text><text x="1411" y="485" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 494H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_workflow_config.temperature"><title>public.ai_workflow_config.temperature : numeric · required</title><path d="M1020 506.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="510.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">temperature</text><text x="1411" y="510" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">numeric</text>
+<path d="M1016 519H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_workflow_config.max_output_tokens"><title>public.ai_workflow_config.max_output_tokens : integer · required</title><path d="M1020 531.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="535.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">max_output_tokens</text><text x="1411" y="535" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">integer</text>
+<path d="M1016 544H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_workflow_config.is_enabled"><title>public.ai_workflow_config.is_enabled : boolean · required</title><path d="M1020 556.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="560.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_enabled</text><text x="1411" y="560" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M1016 569H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_workflow_config.fallback_workflow"><title>public.ai_workflow_config.fallback_workflow : text · required</title><path d="M1020 581.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="585.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">fallback_workflow</text><text x="1411" y="585" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 594H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_workflow_config.updated_at"><title>public.ai_workflow_config.updated_at : timestamptz · required</title><path d="M1020 606.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="610.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="1411" y="610" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_jobs"><title>public.ai_jobs</title><rect x="1005" y="642" width="420" height="366" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="1006" y="643" width="418" height="35" rx="4" fill="#191E1A"/><path d="M1005 678H1425" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="1017" y="653" width="13" height="12" rx="1"/><path d="M1017 657H1030 M1022 657V665"/></g><text x="1039" y="665" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">ai_jobs</text><g fill="#818D82"><circle cx="1407" cy="655" r="1.1"/><circle cx="1407" cy="660" r="1.1"/><circle cx="1407" cy="665" r="1.1"/></g>
+<g class="field" data-field="public.ai_jobs.id"><title>public.ai_jobs.id : uuid · primary key · required</title><path d="M1020 690.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="1036" cy="689.2" r="2.5"/><path d="M1038 691.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="1049" y="694.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="1411" y="694" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 703H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.workflow_key"><title>public.ai_jobs.workflow_key : text · required</title><path d="M1020 715.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="719.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">workflow_key</text><text x="1411" y="719" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 728H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.conversation_id"><title>public.ai_jobs.conversation_id : uuid · foreign key · required</title><path d="M1020 740.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="740.5" r="2" fill="#667C6B"/>
+<text x="1049" y="744.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">conversation_id</text><text x="1411" y="744" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 753H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.source_message_id"><title>public.ai_jobs.source_message_id : uuid · foreign key · required</title><path d="M1020 765.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="765.5" r="2" fill="#667C6B"/>
+<text x="1049" y="769.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">source_message_id</text><text x="1411" y="769" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 778H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.requested_by"><title>public.ai_jobs.requested_by : uuid · foreign key · required</title><path d="M1020 790.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="790.5" r="2" fill="#667C6B"/>
+<text x="1049" y="794.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">requested_by</text><text x="1411" y="794" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 803H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.assigned_staff_id"><title>public.ai_jobs.assigned_staff_id : uuid · foreign key · required</title><path d="M1020 815.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="815.5" r="2" fill="#667C6B"/>
+<text x="1049" y="819.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">assigned_staff_id</text><text x="1411" y="819" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 828H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.status"><title>public.ai_jobs.status : text · required</title><path d="M1020 840.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="844.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">status</text><text x="1411" y="844" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 853H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.error_code"><title>public.ai_jobs.error_code : text · nullable</title><path d="M1020 865.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="869.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">error_code</text><text x="1411" y="869" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 878H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.error_message"><title>public.ai_jobs.error_message : text · nullable</title><path d="M1020 890.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="894.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">error_message</text><text x="1411" y="894" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 903H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.attempts"><title>public.ai_jobs.attempts : integer · required</title><path d="M1020 915.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="919.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">attempts</text><text x="1411" y="919" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">integer</text>
+<path d="M1016 928H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.created_at"><title>public.ai_jobs.created_at : timestamptz · required</title><path d="M1020 940.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="944.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="1411" y="944" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M1016 953H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.started_at"><title>public.ai_jobs.started_at : timestamptz · nullable</title><path d="M1020 965.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="969.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">started_at</text><text x="1411" y="969" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M1016 978H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_jobs.completed_at"><title>public.ai_jobs.completed_at : timestamptz · nullable</title><path d="M1020 990.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="994.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">completed_at</text><text x="1411" y="994" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_reply_drafts"><title>public.ai_reply_drafts</title><rect x="1005" y="1026" width="420" height="441" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="1006" y="1027" width="418" height="35" rx="4" fill="#191E1A"/><path d="M1005 1062H1425" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="1017" y="1037" width="13" height="12" rx="1"/><path d="M1017 1041H1030 M1022 1041V1049"/></g><text x="1039" y="1049" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">ai_reply_drafts</text><g fill="#818D82"><circle cx="1407" cy="1039" r="1.1"/><circle cx="1407" cy="1044" r="1.1"/><circle cx="1407" cy="1049" r="1.1"/></g>
+<g class="field" data-field="public.ai_reply_drafts.id"><title>public.ai_reply_drafts.id : uuid · primary key · required</title><path d="M1020 1074.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="1036" cy="1073.2" r="2.5"/><path d="M1038 1075.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="1049" y="1078.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="1411" y="1078" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1087H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.job_id"><title>public.ai_reply_drafts.job_id : uuid · foreign key · required</title><path d="M1020 1099.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="1099.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1103.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">job_id</text><text x="1411" y="1103" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1112H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.conversation_id"><title>public.ai_reply_drafts.conversation_id : uuid · foreign key · required</title><path d="M1020 1124.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="1124.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1128.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">conversation_id</text><text x="1411" y="1128" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1137H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.source_message_id"><title>public.ai_reply_drafts.source_message_id : uuid · foreign key · required</title><path d="M1020 1149.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="1149.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1153.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">source_message_id</text><text x="1411" y="1153" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1162H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.assigned_staff_id"><title>public.ai_reply_drafts.assigned_staff_id : uuid · foreign key · required</title><path d="M1020 1174.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="1174.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1178.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">assigned_staff_id</text><text x="1411" y="1178" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1187H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.draft_text"><title>public.ai_reply_drafts.draft_text : text · required</title><path d="M1020 1199.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1203.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">draft_text</text><text x="1411" y="1203" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1212H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.provider"><title>public.ai_reply_drafts.provider : text · required</title><path d="M1020 1224.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1228.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">provider</text><text x="1411" y="1228" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1237H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.model_key"><title>public.ai_reply_drafts.model_key : text · required</title><path d="M1020 1249.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1253.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">model_key</text><text x="1411" y="1253" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1262H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.prompt_version"><title>public.ai_reply_drafts.prompt_version : text · required</title><path d="M1020 1274.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1278.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">prompt_version</text><text x="1411" y="1278" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1287H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.confidence"><title>public.ai_reply_drafts.confidence : numeric · nullable</title><path d="M1020 1299.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="1303.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">confidence</text><text x="1411" y="1303" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">numeric</text>
+<path d="M1016 1312H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.status"><title>public.ai_reply_drafts.status : text · required</title><path d="M1020 1324.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1328.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">status</text><text x="1411" y="1328" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1337H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.reviewed_by"><title>public.ai_reply_drafts.reviewed_by : uuid · foreign key · nullable</title><path d="M1020 1349.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="1037" cy="1349.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1353.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">reviewed_by</text><text x="1411" y="1353" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1362H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.reviewed_at"><title>public.ai_reply_drafts.reviewed_at : timestamptz · nullable</title><path d="M1020 1374.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="1378.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">reviewed_at</text><text x="1411" y="1378" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M1016 1387H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.final_text"><title>public.ai_reply_drafts.final_text : text · nullable</title><path d="M1020 1399.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="1403.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">final_text</text><text x="1411" y="1403" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1412H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.created_at"><title>public.ai_reply_drafts.created_at : timestamptz · required</title><path d="M1020 1424.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1428.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="1411" y="1428" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M1016 1437H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.updated_at"><title>public.ai_reply_drafts.updated_at : timestamptz · required</title><path d="M1020 1449.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1453.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="1411" y="1453" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_review_feedback"><title>public.ai_review_feedback</title><rect x="1005" y="1485" width="420" height="241" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="1006" y="1486" width="418" height="35" rx="4" fill="#191E1A"/><path d="M1005 1521H1425" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="1017" y="1496" width="13" height="12" rx="1"/><path d="M1017 1500H1030 M1022 1500V1508"/></g><text x="1039" y="1508" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">ai_review_feedback</text><g fill="#818D82"><circle cx="1407" cy="1498" r="1.1"/><circle cx="1407" cy="1503" r="1.1"/><circle cx="1407" cy="1508" r="1.1"/></g>
+<g class="field" data-field="public.ai_review_feedback.id"><title>public.ai_review_feedback.id : uuid · primary key · required</title><path d="M1020 1533.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="1036" cy="1532.2" r="2.5"/><path d="M1038 1534.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="1049" y="1537.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="1411" y="1537" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1546H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_review_feedback.draft_id"><title>public.ai_review_feedback.draft_id : uuid · foreign key · required</title><path d="M1020 1558.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="1558.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1562.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">draft_id</text><text x="1411" y="1562" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1571H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_review_feedback.reviewer_id"><title>public.ai_review_feedback.reviewer_id : uuid · foreign key · required</title><path d="M1020 1583.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<circle cx="1037" cy="1583.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1587.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">reviewer_id</text><text x="1411" y="1587" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1596H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_review_feedback.action"><title>public.ai_review_feedback.action : text · required</title><path d="M1020 1608.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1612.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">action</text><text x="1411" y="1612" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1621H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_review_feedback.original_text"><title>public.ai_review_feedback.original_text : text · required</title><path d="M1020 1633.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1637.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">original_text</text><text x="1411" y="1637" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1646H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_review_feedback.final_text"><title>public.ai_review_feedback.final_text : text · nullable</title><path d="M1020 1658.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="1662.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">final_text</text><text x="1411" y="1662" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1671H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_review_feedback.reviewer_note"><title>public.ai_review_feedback.reviewer_note : text · nullable</title><path d="M1020 1683.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<text x="1049" y="1687.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">reviewer_note</text><text x="1411" y="1687" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1696H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_review_feedback.created_at"><title>public.ai_review_feedback.created_at : timestamptz · required</title><path d="M1020 1708.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1712.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="1411" y="1712" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_audit_logs"><title>public.ai_audit_logs</title><rect x="1005" y="1744" width="420" height="191" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="1006" y="1745" width="418" height="35" rx="4" fill="#191E1A"/><path d="M1005 1780H1425" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="1017" y="1755" width="13" height="12" rx="1"/><path d="M1017 1759H1030 M1022 1759V1767"/></g><text x="1039" y="1767" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">ai_audit_logs</text><g fill="#818D82"><circle cx="1407" cy="1757" r="1.1"/><circle cx="1407" cy="1762" r="1.1"/><circle cx="1407" cy="1767" r="1.1"/></g>
+<g class="field" data-field="public.ai_audit_logs.id"><title>public.ai_audit_logs.id : bigint · primary key · required</title><path d="M1020 1792.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="1036" cy="1791.2" r="2.5"/><path d="M1038 1793.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="1049" y="1796.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="1411" y="1796" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">bigint</text>
+<path d="M1016 1805H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_audit_logs.actor_id"><title>public.ai_audit_logs.actor_id : uuid · foreign key · nullable</title><path d="M1020 1817.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="1037" cy="1817.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1821.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">actor_id</text><text x="1411" y="1821" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1830H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_audit_logs.conversation_id"><title>public.ai_audit_logs.conversation_id : uuid · foreign key · nullable</title><path d="M1020 1842.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="1037" cy="1842.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1846.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">conversation_id</text><text x="1411" y="1846" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1855H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_audit_logs.draft_id"><title>public.ai_audit_logs.draft_id : uuid · foreign key · nullable</title><path d="M1020 1867.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="1037" cy="1867.5" r="2" fill="#667C6B"/>
+<text x="1049" y="1871.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">draft_id</text><text x="1411" y="1871" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 1880H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_audit_logs.event_type"><title>public.ai_audit_logs.event_type : text · required</title><path d="M1020 1892.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1896.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">event_type</text><text x="1411" y="1896" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 1905H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_audit_logs.created_at"><title>public.ai_audit_logs.created_at : timestamptz · required</title><path d="M1020 1917.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="1921.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="1411" y="1921" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_prompt_templates"><title>public.ai_prompt_templates</title><rect x="1005" y="1953" width="420" height="216" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="1006" y="1954" width="418" height="35" rx="4" fill="#191E1A"/><path d="M1005 1989H1425" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="1017" y="1964" width="13" height="12" rx="1"/><path d="M1017 1968H1030 M1022 1968V1976"/></g><text x="1039" y="1976" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">ai_prompt_templates</text><g fill="#818D82"><circle cx="1407" cy="1966" r="1.1"/><circle cx="1407" cy="1971" r="1.1"/><circle cx="1407" cy="1976" r="1.1"/></g>
+<g class="field" data-field="public.ai_prompt_templates.id"><title>public.ai_prompt_templates.id : uuid · primary key · required</title><path d="M1020 2001.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="1036" cy="2000.2" r="2.5"/><path d="M1038 2002.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="1049" y="2005.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="1411" y="2005" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 2014H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.workflow_key"><title>public.ai_prompt_templates.workflow_key : text · required</title><path d="M1020 2026.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2030.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">workflow_key</text><text x="1411" y="2030" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 2039H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.version"><title>public.ai_prompt_templates.version : text · required</title><path d="M1020 2051.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2055.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">version</text><text x="1411" y="2055" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 2064H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.system_prompt"><title>public.ai_prompt_templates.system_prompt : text · required</title><path d="M1020 2076.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2080.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">system_prompt</text><text x="1411" y="2080" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 2089H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.is_active"><title>public.ai_prompt_templates.is_active : boolean · required</title><path d="M1020 2101.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2105.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">is_active</text><text x="1411" y="2105" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">boolean</text>
+<path d="M1016 2114H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.created_at"><title>public.ai_prompt_templates.created_at : timestamptz · required</title><path d="M1020 2126.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2130.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="1411" y="2130" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M1016 2139H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.updated_at"><title>public.ai_prompt_templates.updated_at : timestamptz · required</title><path d="M1020 2151.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2155.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="1411" y="2155" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_knowledge_articles"><title>public.ai_knowledge_articles</title><rect x="1005" y="2187" width="420" height="291" rx="5" fill="#171B18" stroke="#363D37" stroke-width="1"/><rect x="1006" y="2188" width="418" height="35" rx="4" fill="#191E1A"/><path d="M1005 2223H1425" stroke="#343B36"/><g stroke="#9BA89D" stroke-width="1" fill="none"><rect x="1017" y="2198" width="13" height="12" rx="1"/><path d="M1017 2202H1030 M1022 2202V2210"/></g><text x="1039" y="2210" fill="#ECEFEC" font-family="Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="600">ai_knowledge_articles</text><g fill="#818D82"><circle cx="1407" cy="2200" r="1.1"/><circle cx="1407" cy="2205" r="1.1"/><circle cx="1407" cy="2210" r="1.1"/></g>
+<g class="field" data-field="public.ai_knowledge_articles.id"><title>public.ai_knowledge_articles.id : uuid · primary key · required</title><path d="M1020 2235.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<g stroke="#AAB4AC" stroke-width="1" fill="none"><circle cx="1036" cy="2234.2" r="2.5"/><path d="M1038 2236.5l3 3m-1.5-1.5l2-2"/></g>
+<text x="1049" y="2239.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="600">id</text><text x="1411" y="2239" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 2248H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.title"><title>public.ai_knowledge_articles.title : text · required</title><path d="M1020 2260.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2264.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">title</text><text x="1411" y="2264" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 2273H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.category"><title>public.ai_knowledge_articles.category : text · required</title><path d="M1020 2285.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2289.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">category</text><text x="1411" y="2289" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 2298H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.content"><title>public.ai_knowledge_articles.content : text · required</title><path d="M1020 2310.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2314.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">content</text><text x="1411" y="2314" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 2323H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.keywords"><title>public.ai_knowledge_articles.keywords : text[] · required</title><path d="M1020 2335.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2339.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">keywords</text><text x="1411" y="2339" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text[]</text>
+<path d="M1016 2348H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.status"><title>public.ai_knowledge_articles.status : text · required</title><path d="M1020 2360.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2364.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">status</text><text x="1411" y="2364" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">text</text>
+<path d="M1016 2373H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.created_by"><title>public.ai_knowledge_articles.created_by : uuid · foreign key · nullable</title><path d="M1020 2385.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="1037" cy="2385.5" r="2" fill="#667C6B"/>
+<text x="1049" y="2389.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_by</text><text x="1411" y="2389" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 2398H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.updated_by"><title>public.ai_knowledge_articles.updated_by : uuid · foreign key · nullable</title><path d="M1020 2410.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#69736B"/>
+<circle cx="1037" cy="2410.5" r="2" fill="#667C6B"/>
+<text x="1049" y="2414.5" fill="#BBC5BB" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_by</text><text x="1411" y="2414" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">uuid</text>
+<path d="M1016 2423H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.created_at"><title>public.ai_knowledge_articles.created_at : timestamptz · required</title><path d="M1020 2435.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2439.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">created_at</text><text x="1411" y="2439" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+<path d="M1016 2448H1414" stroke="#FFFFFF" stroke-opacity=".035"/>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.updated_at"><title>public.ai_knowledge_articles.updated_at : timestamptz · required</title><path d="M1020 2460.5 l3.4 -3.4 l3.4 3.4 l-3.4 3.4 Z" fill="#B8C1B9"/>
+<text x="1049" y="2464.5" fill="#E0E6E0" font-family="Segoe UI,Arial,sans-serif" font-size="11.7" font-weight="400">updated_at</text><text x="1411" y="2464" text-anchor="end" fill="#9AA69B" font-family="Consolas,monospace" font-size="10.2">timestamptz</text>
+</g>
+</g>
+<text x="35" y="2791" fill="#777F78" font-family="Segoe UI,Arial,sans-serif" font-size="11.5">All 27 public tables · 227 columns · 50 declared foreign keys · auth.users shown as external dependency</text></svg>

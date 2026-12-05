@@ -1,0 +1,103 @@
+{
+  "width": 430,
+  "height": 950,
+  "pixelRatio": 3,
+  "cutouts": {
+    "home-today": {
+      "src": "uniserve-home.png",
+      "x": 20,
+      "y": 266,
+      "w": 390,
+      "h": 211,
+      "cut": "cut-home-today.png"
+    },
+    "home-book": {
+      "src": "uniserve-home.png",
+      "x": 20,
+      "y": 559,
+      "w": 190,
+      "h": 210,
+      "cut": "cut-home-book.png"
+    },
+    "room": {
+      "src": "uniserve-booking.png",
+      "x": 18,
+      "y": 231,
+      "w": 394,
+      "h": 76,
+      "cut": "cut-room.png"
+    },
+    "schedule": {
+      "src": "uniserve-schedule.png",
+      "x": 20,
+      "y": 338,
+      "w": 390,
+      "h": 90,
+      "cut": "cut-schedule.png"
+    },
+    "messages": {
+      "src": "uniserve-private-chat.png",
+      "x": 18,
+      "y": 350,
+      "w": 394,
+      "h": 390,
+      "cut": "cut-messages.png"
+    },
+    "services": {
+      "src": "uniserve-services.png",
+      "x": 20,
+      "y": 436,
+      "w": 390,
+      "h": 344,
+      "cut": "cut-services.png"
+    },
+    "announcement": {
+      "src": "uniserve-announcements.png",
+      "x": 18,
+      "y": 142,
+      "w": 394,
+      "h": 230,
+      "cut": "cut-announcement.png"
+    },
+    "report": {
+      "src": "teacher-report.png",
+      "x": 20,
+      "y": 260,
+      "w": 390,
+      "h": 260,
+      "cut": "cut-report.png"
+    },
+    "qr": {
+      "src": "teacher-code.png",
+      "x": 20,
+      "y": 220,
+      "w": 390,
+      "h": 390,
+      "cut": "cut-qr.png"
+    },
+    "maintenance": {
+      "src": "uniserve-maintenance.png",
+      "x": 20,
+      "y": 130,
+      "w": 390,
+      "h": 350,
+      "cut": "cut-maintenance.png"
+    },
+    "student": {
+      "src": "teacher-student.png",
+      "x": 40,
+      "y": 305,
+      "w": 350,
+      "h": 243,
+      "cut": "cut-student.png"
+    },
+    "correction": {
+      "src": "teacher-correction.png",
+      "x": 40,
+      "y": 233,
+      "w": 350,
+      "h": 484,
+      "cut": "cut-correction.png"
+    }
+  }
+}

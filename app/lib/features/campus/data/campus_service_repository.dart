@@ -1,4 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
+
+import 'attendance_models.dart';
+import 'messaging_repository.dart';
+export 'attendance_models.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,6 +17,11 @@ class CampusServiceFailure implements Exception {
 
   @override
   String toString() => message;
+}
+
+class AnnouncementVersionChanged extends CampusServiceFailure {
+  const AnnouncementVersionChanged()
+    : super('This announcement changed. Reopen it to read the latest version.');
 }
 
 class CampusRoom {
@@ -104,6 +114,7 @@ class CampusSchedule {
     required this.teacherName,
     required this.createdBy,
     required this.canManage,
+    this.isActive = true,
   });
 
   factory CampusSchedule.fromJson(Map<String, dynamic> json) => CampusSchedule(
@@ -119,6 +130,7 @@ class CampusSchedule {
     teacherName: json['teacher_full_name'] as String? ?? 'Campus staff',
     createdBy: json['created_by'] as String,
     canManage: json['can_manage'] as bool? ?? false,
+    isActive: json['is_active'] as bool? ?? true,
   );
 
   final String id;
@@ -133,6 +145,7 @@ class CampusSchedule {
   final String teacherName;
   final String createdBy;
   final bool canManage;
+  final bool isActive;
 
   String get timeLabel =>
       '${_formatStoredTime(startsAt)}–${_formatStoredTime(endsAt)}';
@@ -167,6 +180,8 @@ class AttendanceTodayItem {
     required this.startsAt,
     required this.endsAt,
     required this.attended,
+    this.status = AttendanceStatus.unknown,
+    this.snapshotLocation,
   });
 
   factory AttendanceTodayItem.fromJson(Map<String, dynamic> json) =>
@@ -179,6 +194,8 @@ class AttendanceTodayItem {
         startsAt: json['starts_at'] as String,
         endsAt: json['ends_at'] as String,
         attended: json['attended'] as bool,
+        status: AttendanceStatus.parse(json['status']),
+        snapshotLocation: json['location'] as String?,
       );
 
   final String scheduleId;
@@ -189,10 +206,13 @@ class AttendanceTodayItem {
   final String startsAt;
   final String endsAt;
   final bool attended;
+  final AttendanceStatus status;
+  final String? snapshotLocation;
 
   String get timeLabel =>
       '${_formatStoredTime(startsAt)}–${_formatStoredTime(endsAt)}';
-  String get locationLabel => '$block · $roomCode · $roomName';
+  String get locationLabel =>
+      snapshotLocation ?? '$block · $roomCode · $roomName';
 }
 
 class MaintenanceRequestItem {
@@ -238,6 +258,8 @@ class AttendanceSessionResult {
     required this.location,
     required this.schedule,
     required this.expiresAt,
+    this.serverNow,
+    this.scheduleId,
   });
 
   factory AttendanceSessionResult.fromJson(Map<String, dynamic> json) =>
@@ -247,13 +269,17 @@ class AttendanceSessionResult {
         location: json['location'] as String,
         schedule: json['schedule_label'] as String,
         expiresAt: DateTime.parse(json['expires_at'] as String).toUtc(),
+        serverNow: DateTime.tryParse(json['server_now'] as String? ?? ''),
+        scheduleId: json['schedule_id'] as String?,
       );
 
   final String id;
   final String code;
   final String location;
   final String schedule;
+  final String? scheduleId;
   final DateTime expiresAt;
+  final DateTime? serverNow;
 }
 
 class AttendanceCheckInResult {
@@ -303,7 +329,11 @@ class CampusAnnouncement {
 }
 
 class CampusServiceRepository {
-  CampusServiceRepository(this._client);
+  CampusServiceRepository(this._client, {this.onReadStateChanged})
+    : _accountId = _client.auth.currentUser?.id;
+
+  final Future<void> Function()? onReadStateChanged;
+  final String? _accountId;
 
   final SupabaseClient _client;
 
@@ -417,6 +447,48 @@ class CampusServiceRepository {
     }
   }
 
+  static int _scheduleChannelId = 0;
+
+  /// Events invalidate the view; never use raw realtime payloads as permissioned
+  /// course records. The RPC re-evaluates the current role and enrollment.
+  Stream<void> watchScheduleChanges() {
+    late final StreamController<void> controller;
+    RealtimeChannel? channel;
+    controller = StreamController<void>(
+      onListen: () {
+        channel = _client
+            .channel('schedule-invalidation-${_scheduleChannelId++}')
+            .onPostgresChanges(
+              event: PostgresChangeEvent.all,
+              schema: 'public',
+              table: 'class_schedules',
+              callback: (_) {
+                if (!controller.isClosed) controller.add(null);
+              },
+            )
+            .onPostgresChanges(
+              event: PostgresChangeEvent.all,
+              schema: 'public',
+              table: 'class_enrollments',
+              callback: (_) {
+                if (!controller.isClosed) controller.add(null);
+              },
+            )
+            .subscribe((status, error) {
+              if (controller.isClosed) return;
+              if (status == RealtimeSubscribeStatus.subscribed) {
+                controller.add(null);
+              }
+            });
+      },
+      onCancel: () async {
+        final active = channel;
+        if (active != null) await _client.removeChannel(active);
+      },
+    );
+    return controller.stream;
+  }
+
   Future<List<CampusSchedule>> schedules() async {
     try {
       final rows = await _client.rpc<List<dynamic>>(
@@ -516,9 +588,47 @@ class CampusServiceRepository {
     }
   }
 
+  Future<List<CampusSchedule>> teacherAttendanceCourses() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'list_teacher_attendance_courses',
+      );
+      return rows
+          .map((row) => CampusSchedule.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<TeacherAttendanceReport> teacherAttendanceReport({
+    required String scheduleId,
+    required DateTime date,
+  }) async {
+    try {
+      final response = await _client.rpc<Map<String, dynamic>>(
+        'get_teacher_attendance_report',
+        params: {
+          'target_schedule_id': scheduleId,
+          'target_date': _dateForDatabase(date),
+        },
+      );
+      return TeacherAttendanceReport.fromJson(response);
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST202' || error.code == '42883') {
+        throw const CampusServiceFailure(
+          'Teacher attendance requires database Migration 025.',
+        );
+      }
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
   Future<List<AttendanceTodayItem>> attendanceToday() async {
     try {
-      final rows = await _client.rpc<List<dynamic>>('get_attendance_today');
+      final rows = await _client.rpc<List<dynamic>>(
+        'get_student_attendance_today_v2',
+      );
       return rows
           .map(
             (row) => AttendanceTodayItem.fromJson(row as Map<String, dynamic>),
@@ -528,6 +638,65 @@ class CampusServiceRepository {
       throw CampusServiceFailure(_messageFor(error));
     }
   }
+
+  Future<List<AttendanceSessionResult>> activeAttendanceSessions() async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'get_active_attendance_sessions',
+      );
+      return rows
+          .map(
+            (row) =>
+                AttendanceSessionResult.fromJson(row as Map<String, dynamic>),
+          )
+          .toList();
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_attendanceUpdateMessage(error));
+    }
+  }
+
+  Future<AttendanceSessionResult> rotateAttendanceSession(
+    String scheduleId,
+  ) async {
+    try {
+      final row = await _client.rpc<Map<String, dynamic>>(
+        'rotate_attendance_session',
+        params: {'target_schedule_id': scheduleId},
+      );
+      return AttendanceSessionResult.fromJson(row);
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_attendanceUpdateMessage(error));
+    }
+  }
+
+  Future<TeacherAttendanceReport> setStudentAttendanceStatus({
+    required String scheduleId,
+    required DateTime date,
+    required String studentId,
+    required String status,
+    String note = '',
+  }) async {
+    try {
+      final row = await _client.rpc<Map<String, dynamic>>(
+        'set_student_attendance_status',
+        params: {
+          'target_schedule_id': scheduleId,
+          'target_date': _dateForDatabase(date),
+          'target_student_id': studentId,
+          'next_status': status,
+          'adjustment_note': note.trim(),
+        },
+      );
+      return TeacherAttendanceReport.fromJson(row);
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_attendanceUpdateMessage(error));
+    }
+  }
+
+  String _attendanceUpdateMessage(PostgrestException error) =>
+      error.code == 'PGRST202' || error.code == '42883'
+      ? 'Attendance updates require database Migration 030.'
+      : _messageFor(error);
 
   Future<String> uploadMaintenancePhoto({
     required Uint8List bytes,
@@ -681,7 +850,7 @@ class CampusServiceRepository {
       final rows = await _client.rpc<List<dynamic>>(
         'check_in_attendance',
         params: {
-          'session_code': code,
+          'session_code': code.trim(),
           'student_device_name': deviceName,
           'student_local_ip': localIp == 'Unavailable' ? null : localIp,
         },
@@ -804,12 +973,27 @@ class CampusServiceRepository {
     }
   }
 
-  Future<void> markAnnouncementRead(String announcementId) async {
+  Future<void> markAnnouncementRead(
+    String announcementId, {
+    DateTime? expectedVersion,
+  }) async {
     try {
-      await _client.rpc<Object?>(
-        'mark_announcement_read',
-        params: {'target_announcement_id': announcementId},
+      if (_accountId == null || _client.auth.currentUser?.id != _accountId) {
+        throw const CampusServiceFailure(
+          'Your account changed. Reopen this page.',
+        );
+      }
+      final saved = await _client.rpc<bool>(
+        'mark_announcement_version_read',
+        params: {
+          'target_announcement_id': announcementId,
+          'expected_updated_at': expectedVersion?.toUtc().toIso8601String(),
+        },
       );
+      if (!saved) {
+        throw const AnnouncementVersionChanged();
+      }
+      await onReadStateChanged?.call();
     } on PostgrestException catch (error) {
       throw CampusServiceFailure(_messageFor(error));
     }
@@ -855,6 +1039,9 @@ class CampusServiceRepository {
     if (message.contains('schedule not found')) {
       return 'That class is no longer available. Refresh the schedule.';
     }
+    if (message.contains('students already have a class')) {
+      return 'One or more selected students already have a class during this time. Choose another time or update the student selection.';
+    }
     if (message.contains('already has a class')) {
       return 'That room already has a class during the selected time.';
     }
@@ -889,8 +1076,16 @@ class CampusServiceRepository {
 final campusServiceRepositoryProvider = Provider<CampusServiceRepository?>((
   ref,
 ) {
+  ref.watch(backendAccountIdProvider);
   final client = ref.watch(supabaseClientProvider);
-  return client == null ? null : CampusServiceRepository(client);
+  return client == null
+      ? null
+      : CampusServiceRepository(
+          client,
+          onReadStateChanged: () async {
+            await ref.read(messagingRepositoryProvider)?.refreshNotifications();
+          },
+        );
 });
 
 String _dateForDatabase(DateTime value) =>

@@ -1,11 +1,17 @@
+import 'dart:async';
+
+import 'teacher_attendance_panel.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive_time_picker.dart';
 import '../../../core/widgets/glass_action_sheet.dart';
 import '../../../core/widgets/inline_date_calendar.dart';
 import '../../../core/widgets/interactive_surface.dart';
+import '../../../core/widgets/card_tilt_surface.dart';
 import '../../../core/widgets/spring_pressable.dart';
 import '../data/campus_service_repository.dart';
 
@@ -19,8 +25,8 @@ class CampusScheduleWorkflow extends ConsumerStatefulWidget {
       _CampusScheduleWorkflowState();
 }
 
-class _CampusScheduleWorkflowState
-    extends ConsumerState<CampusScheduleWorkflow> {
+class _CampusScheduleWorkflowState extends ConsumerState<CampusScheduleWorkflow>
+    with WidgetsBindingObserver {
   static const _days = [
     'Monday',
     'Tuesday',
@@ -39,18 +45,56 @@ class _CampusScheduleWorkflowState
   List<CampusSchedule> _schedules = const [];
   List<CampusRoom> _rooms = const [];
   List<CampusStudent> _students = const [];
+  StreamSubscription<void>? _scheduleChanges;
+  Timer? _scheduleDebounce;
+  int _loadEpoch = 0;
+  bool _editorLoading = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _selectedDate = DateUtils.dateOnly(DateTime.now());
     _weekday = _selectedDate.weekday;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _load();
+      _scheduleChanges = ref
+          .read(campusServiceRepositoryProvider)
+          ?.watchScheduleChanges()
+          .listen(
+            (_) {
+              _scheduleDebounce?.cancel();
+              _scheduleDebounce = Timer(const Duration(milliseconds: 250), () {
+                if (mounted) _load(showLoading: false);
+              });
+            },
+            onError: (Object error) {
+              // Keep the last successful RPC result; manual refresh remains available.
+            },
+          );
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load(showLoading: false);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _scheduleDebounce?.cancel();
+    _scheduleChanges?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final journal =
+        AppTheme.journalLayoutEnabled.value ||
+        AppTheme.atelierLayoutEnabled.value;
     final localizations = MaterialLocalizations.of(context);
     final weekStart = DateTime(
       _selectedDate.year,
@@ -63,37 +107,54 @@ class _CampusScheduleWorkflowState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.isStaff
-                        ? 'Weekly classes'
-                        : 'Your week, at a glance',
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: AppPrimitives.space1),
-                  Text(
-                    'Classes repeat each week',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
-              ),
+        if (widget.isStaff)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Only classes you created are shown, including in All days.',
             ),
-            if (widget.isStaff)
-              IconButton.filledTonal(
-                tooltip: 'Add class',
-                onPressed: _loading ? null : _addClass,
-                icon: const Icon(Icons.add_rounded),
-              ),
-          ],
+          ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: IconButton(
+            tooltip: 'Refresh schedule',
+            onPressed: _loading ? null : () => _load(showLoading: false),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
         ),
-        const SizedBox(height: AppPrimitives.space5),
+        if (!journal) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.isStaff
+                          ? 'Weekly classes'
+                          : 'Your week, at a glance',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: AppPrimitives.space1),
+                    Text(
+                      'Classes repeat each week',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.isStaff)
+                IconButton.filledTonal(
+                  tooltip: 'Add class',
+                  onPressed: _loading || _editorLoading ? null : _addClass,
+                  icon: const Icon(Icons.add_rounded),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppPrimitives.space5),
+        ],
         Row(
           children: [
             Expanded(
@@ -112,6 +173,12 @@ class _CampusScheduleWorkflowState
                 ),
               ),
             ),
+            if (journal && widget.isStaff)
+              IconButton.filledTonal(
+                tooltip: 'Add class',
+                onPressed: _loading || _editorLoading ? null : _addClass,
+                icon: const Icon(Icons.add_rounded),
+              ),
             IconButton(
               key: const Key('schedule_previous_week'),
               tooltip: 'Previous week',
@@ -249,6 +316,9 @@ class _CampusScheduleWorkflowState
 
   Widget _dayCell(DateTime date) {
     final colors = Theme.of(context).colorScheme;
+    final journal =
+        AppTheme.journalLayoutEnabled.value ||
+        AppTheme.atelierLayoutEnabled.value;
     final selected = _weekday == date.weekday;
     final today = DateUtils.isSameDay(date, DateTime.now());
     return Semantics(
@@ -258,7 +328,11 @@ class _CampusScheduleWorkflowState
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
-          color: selected ? colors.primaryContainer : Colors.transparent,
+          color: selected
+              ? journal
+                    ? colors.primary
+                    : colors.primaryContainer
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(AppPrimitives.radiusMedium),
           child: InkWell(
             key: Key('schedule_day_${date.weekday}'),
@@ -276,7 +350,9 @@ class _CampusScheduleWorkflowState
                     _days[date.weekday - 1].substring(0, 3),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: selected
-                          ? colors.onPrimaryContainer
+                          ? journal
+                                ? colors.onPrimary
+                                : colors.onPrimaryContainer
                           : colors.onSurfaceVariant,
                     ),
                   ),
@@ -285,7 +361,9 @@ class _CampusScheduleWorkflowState
                     '${date.day}',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: selected
-                          ? colors.onPrimaryContainer
+                          ? journal
+                                ? colors.onPrimary
+                                : colors.onPrimaryContainer
                           : colors.onSurface,
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                     ),
@@ -323,6 +401,16 @@ class _CampusScheduleWorkflowState
       for (var index = 0; index < sorted.length; index++) ...[
         _ScheduleCard(
           schedule: sorted[index],
+          onAttendance: widget.isStaff && sorted[index].canManage
+              ? () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TeacherAttendancePanel(
+                      initialScheduleId: sorted[index].id,
+                      initialDate: _selectedDate,
+                    ),
+                  ),
+                )
+              : null,
           onEdit: sorted[index].canManage
               ? () => _editClass(sorted[index])
               : null,
@@ -336,7 +424,8 @@ class _CampusScheduleWorkflowState
     ];
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoading = true}) async {
+    final epoch = ++_loadEpoch;
     final repository = ref.read(campusServiceRepositoryProvider);
     if (repository == null) {
       setState(() {
@@ -346,35 +435,68 @@ class _CampusScheduleWorkflowState
       return;
     }
     setState(() {
-      _loading = true;
+      _loading = showLoading;
       _error = null;
     });
     try {
-      final values = await Future.wait([
-        repository.schedules(),
-        repository.rooms(),
-        if (widget.isStaff) repository.students(),
-      ]);
-      if (!mounted) return;
+      final schedules = await repository.schedules().timeout(
+        const Duration(seconds: 20),
+      );
+      if (!mounted || epoch != _loadEpoch) return;
       setState(() {
-        _schedules = values[0] as List<CampusSchedule>;
-        _rooms = values[1] as List<CampusRoom>;
-        _students = widget.isStaff
-            ? values[2] as List<CampusStudent>
-            : const [];
+        _schedules = schedules;
         _loading = false;
       });
-    } on CampusServiceFailure catch (error) {
-      if (!mounted) return;
+    } catch (error) {
+      if (!mounted || epoch != _loadEpoch) return;
       setState(() {
         _loading = false;
-        _error = error.message;
+        _error = error is CampusServiceFailure
+            ? error.message
+            : 'Could not load the schedule. Check your connection and retry.';
       });
     }
   }
 
+  Future<bool> _prepareScheduleEditor() async {
+    if (_editorLoading) return false;
+    final repository = ref.read(campusServiceRepositoryProvider);
+    if (repository == null) return false;
+    setState(() => _editorLoading = true);
+    try {
+      final options = await Future.wait([
+        repository.rooms(),
+        repository.students(),
+      ]).timeout(const Duration(seconds: 20));
+      if (!mounted) return false;
+      _rooms = options[0] as List<CampusRoom>;
+      _students = options[1] as List<CampusStudent>;
+      if (_rooms.isEmpty) {
+        throw const CampusServiceFailure(
+          'No active rooms are available for this class.',
+        );
+      }
+      return true;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is CampusServiceFailure
+                  ? error.message
+                  : 'Could not load class editor options. Try again.',
+            ),
+          ),
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _editorLoading = false);
+    }
+  }
+
   Future<void> _addClass() async {
-    if (_rooms.isEmpty) return;
+    if (!await _prepareScheduleEditor() || !mounted) return;
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -390,6 +512,7 @@ class _CampusScheduleWorkflowState
   }
 
   Future<void> _editClass(CampusSchedule schedule) async {
+    if (!await _prepareScheduleEditor() || !mounted) return;
     final repository = ref.read(campusServiceRepositoryProvider)!;
     try {
       final studentIds = await repository.scheduleStudentIds(schedule.id);
@@ -423,7 +546,7 @@ class _CampusScheduleWorkflowState
         title: const Text('Delete this class?'),
         content: Text(
           '${schedule.title}\n${schedule.timeLabel} · ${schedule.locationLabel}\n\n'
-          'Enrolled students will no longer see it.',
+          'It will be removed from the timetable. Attendance history remains available in Course attendance.',
         ),
         actions: [
           TextButton(
@@ -453,27 +576,33 @@ class _CampusScheduleWorkflowState
 }
 
 class _ScheduleCard extends StatelessWidget {
-  const _ScheduleCard({required this.schedule, this.onEdit, this.onDelete});
+  const _ScheduleCard({
+    required this.schedule,
+    this.onEdit,
+    this.onDelete,
+    this.onAttendance,
+  });
 
   final CampusSchedule schedule;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onAttendance;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return InteractiveSurface(
-      spotlight: Theme.of(context).brightness == Brightness.dark,
-      semanticLabel:
-          '${schedule.title}, ${schedule.timeLabel}, ${schedule.locationLabel}',
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppPrimitives.space4,
-          vertical: AppPrimitives.space3,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    final journal =
+        AppTheme.journalLayoutEnabled.value ||
+        AppTheme.atelierLayoutEnabled.value;
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppPrimitives.space4,
+        vertical: AppPrimitives.space3,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!journal)
             Container(
               width: 3,
               height: 76,
@@ -482,78 +611,102 @@ class _ScheduleCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
-            const SizedBox(width: AppPrimitives.space3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    schedule.title,
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: AppPrimitives.space1),
-                  Text(
-                    schedule.timeLabel,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: AppPrimitives.space1),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 14,
-                        color: colors.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: AppPrimitives.space1),
-                      Expanded(
-                        child: Text(
-                          schedule.locationLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppPrimitives.space1),
-                  Text(
-                    'Teacher · ${schedule.teacherName}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            if (onEdit != null && onDelete != null)
-              IconButton(
-                tooltip: 'Class actions',
-                onPressed: () => showGlassActionSheet(
-                  context: context,
-                  title: schedule.title,
-                  actions: [
-                    GlassAction(
-                      label: 'Edit class',
-                      icon: Icons.edit_outlined,
-                      onSelected: onEdit!,
+          if (!journal) const SizedBox(width: AppPrimitives.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  schedule.title,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: AppPrimitives.space1),
+                Text(
+                  schedule.timeLabel,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+                const SizedBox(height: AppPrimitives.space1),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 14,
+                      color: colors.onSurfaceVariant,
                     ),
-                    GlassAction(
-                      label: 'Delete class',
-                      icon: Icons.delete_outline_rounded,
-                      destructive: true,
-                      onSelected: onDelete!,
+                    const SizedBox(width: AppPrimitives.space1),
+                    Expanded(
+                      child: Text(
+                        schedule.locationLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant),
+                      ),
                     ),
                   ],
                 ),
-                icon: const Icon(Icons.more_horiz_rounded),
+                const SizedBox(height: AppPrimitives.space1),
+                Text(
+                  'Teacher · ${schedule.teacherName}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          if (onEdit != null && onDelete != null)
+            IconButton(
+              tooltip: 'Class actions',
+              onPressed: () => showGlassActionSheet(
+                context: context,
+                title: schedule.title,
+                actions: [
+                  if (onAttendance != null)
+                    GlassAction(
+                      label: 'Course attendance',
+                      icon: Icons.fact_check_outlined,
+                      onSelected: onAttendance!,
+                    ),
+                  GlassAction(
+                    label: 'Edit class',
+                    icon: Icons.edit_outlined,
+                    onSelected: onEdit!,
+                  ),
+                  GlassAction(
+                    label: 'Delete class',
+                    icon: Icons.delete_outline_rounded,
+                    destructive: true,
+                    onSelected: onDelete!,
+                  ),
+                ],
               ),
-          ],
-        ),
+              icon: const Icon(Icons.more_horiz_rounded),
+            ),
+        ],
       ),
+    );
+    if (journal) {
+      return CardTiltSurface(
+        radius: 13,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(13),
+            border: Border(left: BorderSide(color: colors.primary, width: 3)),
+          ),
+          child: content,
+        ),
+      );
+    }
+    return InteractiveSurface(
+      spotlight: Theme.of(context).brightness == Brightness.dark,
+      semanticLabel:
+          '${schedule.title}, ${schedule.timeLabel}, ${schedule.locationLabel}',
+      child: content,
     );
   }
 }
@@ -664,6 +817,13 @@ class _CreateScheduleSheetState extends State<_CreateScheduleSheet> {
             style: Theme.of(context).textTheme.titleLarge
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
+          if (widget.schedule != null)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: Text(
+                'Attendance already opened for a day keeps its original time and student roster. These changes apply to future unopened classes.',
+              ),
+            ),
           const SizedBox(height: 16),
           TextField(
             controller: _title,

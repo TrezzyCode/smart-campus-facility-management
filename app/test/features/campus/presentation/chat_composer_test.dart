@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:uniserve_app/core/theme/uni_icons.dart';
 import 'package:uniserve_app/features/campus/presentation/messaging_workflow.dart';
 
 void main() {
@@ -38,7 +39,7 @@ void main() {
     expect(
       tester
           .widget<IconButton>(
-            find.widgetWithIcon(IconButton, Icons.arrow_upward_rounded),
+            find.widgetWithIcon(IconButton, LucideIcons.arrowUp),
           )
           .onPressed,
       isNull,

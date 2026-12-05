@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +76,53 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'private Staff timetable retains only own courses across event refreshes',
+    (tester) async {
+      final repo = _LiveScheduleRepository();
+      addTearDown(repo.changes.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [campusServiceRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: ListView(
+                children: const [CampusScheduleWorkflow(isStaff: true)],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(FilterChip));
+      await tester.pump();
+      expect(find.text('Math'), findsOneWidget);
+      expect(find.text('History'), findsNothing);
+      expect(find.textContaining('Only classes you created'), findsOneWidget);
+      expect(find.byTooltip('Class actions'), findsOneWidget);
+      final before = repo.reads;
+      repo.updated = true;
+      repo.changes.add(null);
+      repo.changes.add(null);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(repo.reads, before + 1);
+      expect(find.text('New own class'), findsOneWidget);
+      expect(find.text('Teacher · Teacher B'), findsNothing);
+      await tester.tap(find.byTooltip('Refresh schedule'));
+      await tester.pumpAndSettle();
+      expect(repo.reads, before + 2);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(repo.reads, before + 3);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(repo.changes.hasListener, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('All days groups the visible classes by weekday', (tester) async {
     await tester.pumpWidget(
@@ -183,6 +232,12 @@ class _ScheduleRepository extends CampusServiceRepository {
       );
 
   @override
+  Stream<void> watchScheduleChanges() => const Stream.empty();
+
+  @override
+  Future<List<CampusStudent>> students() async => const [];
+
+  @override
   Future<List<CampusRoom>> rooms({String? block}) async => const [];
 
   @override
@@ -216,4 +271,56 @@ class _ScheduleRepository extends CampusServiceRepository {
       canManage: false,
     ),
   ];
+}
+
+class _LiveScheduleRepository extends _ScheduleRepository {
+  // Reading the shared timetable must not depend on editor-only data.
+  @override
+  Future<List<CampusStudent>> students() async =>
+      throw const CampusServiceFailure('Editor students unavailable');
+  @override
+  Future<List<CampusRoom>> rooms({String? block}) async =>
+      throw const CampusServiceFailure('Editor rooms unavailable');
+  final changes = StreamController<void>.broadcast();
+  bool updated = false;
+  int reads = 0;
+  @override
+  Stream<void> watchScheduleChanges() => changes.stream;
+  @override
+  Future<List<CampusSchedule>> schedules() async {
+    reads++;
+    final values = await super.schedules();
+    return [
+      for (final c in values.take(1))
+        CampusSchedule(
+          id: c.id,
+          title: c.title,
+          roomId: c.roomId,
+          roomCode: c.roomCode,
+          roomName: c.roomName,
+          block: c.block,
+          weekday: c.weekday,
+          startsAt: c.startsAt,
+          endsAt: c.endsAt,
+          teacherName: c.teacherName,
+          createdBy: 'staff-a',
+          canManage: true,
+        ),
+      if (updated)
+        const CampusSchedule(
+          id: 'shared',
+          title: 'New own class',
+          roomId: 'a1',
+          roomCode: 'A101',
+          roomName: 'Seminar',
+          block: 'A',
+          weekday: 1,
+          startsAt: '15:00',
+          endsAt: '16:00',
+          teacherName: 'Teacher A',
+          createdBy: 'staff-a',
+          canManage: true,
+        ),
+    ];
+  }
 }

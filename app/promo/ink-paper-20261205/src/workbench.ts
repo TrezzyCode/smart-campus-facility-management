@@ -1,0 +1,3 @@
+import {Film,FPS,SHOTS,T,TOTAL} from './Film';
+export const WORKBENCH={name:'UniServe · Ink & Paper / silent product film',revision:'20261206-reviewed-v4',fps:FPS,width:1920,height:1080,total:TOTAL,background:T.ink,
+shots:SHOTS.map(s=>({id:s.id,label:s.label,from:s.from,duration:s.duration,component:s.component,durationProp:'duration',props:{headline:s.headline,caption:s.caption,duration:s.duration},schema:[{type:'textarea',key:'headline',label:'Headline',default:s.headline},{type:'textarea',key:'caption',label:'Caption',default:s.caption}]})),transitions:[],captions:[],overlays:[],sfx:[],bgm:[],original:Film};

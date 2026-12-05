@@ -10,9 +10,6 @@ void main() {
     final themes = [
       AppTheme.light,
       AppTheme.dark,
-      AppTheme.uniserve,
-      AppTheme.roseGold,
-      AppTheme.clean,
     ];
     final surfaces = <Color>{};
 

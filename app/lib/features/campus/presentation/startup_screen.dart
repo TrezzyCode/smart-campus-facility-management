@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/uni_tokens.dart';
 
 class StartupScreen extends StatefulWidget {
   const StartupScreen({super.key, required this.onComplete});
@@ -69,23 +69,8 @@ class _StartupScreenState extends State<StartupScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final clean = AppTheme.isClean(context);
-    final background = clean
-        ? theme.scaffoldBackgroundColor
-        : dark
-        ? const Color(0xFF050607)
-        : const Color(0xFFF2F0EA);
-    final foreground = clean
-        ? theme.colorScheme.onSurface
-        : dark
-        ? const Color(0xFFF4F0E6)
-        : const Color(0xFF171717);
-    final muted = clean
-        ? theme.colorScheme.onSurfaceVariant
-        : dark
-        ? const Color(0xFF9E9A91)
-        : const Color(0xFF6E6A62);
+    final background = context.uniTokens.background;
+    final foreground = context.uniTokens.text;
 
     return Scaffold(
       backgroundColor: background,
@@ -120,7 +105,6 @@ class _StartupScreenState extends State<StartupScreen>
               }
 
               final logoIn = _interval(progress, 0.20, 0.39);
-              final titleIn = _interval(progress, 0.27, 0.45);
               final sweep = _interval(progress, 0.64, 0.83, curve: _easeInOut);
               final exit = _interval(progress, 0.84, 1);
               final contentOpacity = (1 - exit).clamp(0.0, 1.0);
@@ -137,7 +121,7 @@ class _StartupScreenState extends State<StartupScreen>
                         gradient: RadialGradient(
                           radius: 0.52,
                           colors: [
-                            const Color(0xFFD8C29A).withValues(alpha: 0.24),
+                            theme.colorScheme.primary.withValues(alpha: 0.24),
                             Colors.transparent,
                           ],
                         ),
@@ -159,15 +143,9 @@ class _StartupScreenState extends State<StartupScreen>
                                   gradient: LinearGradient(
                                     colors: [
                                       Colors.transparent,
-                                      foreground.withValues(
-                                        alpha: dark ? 0.045 : 0.07,
-                                      ),
-                                      foreground.withValues(
-                                        alpha: dark ? 0.16 : 0.12,
-                                      ),
-                                      foreground.withValues(
-                                        alpha: dark ? 0.045 : 0.07,
-                                      ),
+                                      foreground.withValues(alpha: 0.07),
+                                      foreground.withValues(alpha: 0.12),
+                                      foreground.withValues(alpha: 0.07),
                                       Colors.transparent,
                                     ],
                                     stops: const [0, 0.30, 0.5, 0.70, 1],
@@ -189,9 +167,6 @@ class _StartupScreenState extends State<StartupScreen>
                           child: _StartupMark(
                             logoSize: logoSize,
                             logoOpacity: logoIn,
-                            titleOpacity: titleIn,
-                            foreground: foreground,
-                            muted: muted,
                           ),
                         ),
                       ),
@@ -204,13 +179,7 @@ class _StartupScreenState extends State<StartupScreen>
                 ],
               );
             },
-            child: _StartupMark(
-              logoSize: logoSize,
-              logoOpacity: 1,
-              titleOpacity: 1,
-              foreground: foreground,
-              muted: muted,
-            ),
+            child: _StartupMark(logoSize: logoSize, logoOpacity: 1),
           );
         },
       ),
@@ -219,83 +188,30 @@ class _StartupScreenState extends State<StartupScreen>
 }
 
 class _StartupMark extends StatelessWidget {
-  const _StartupMark({
-    required this.logoSize,
-    required this.logoOpacity,
-    required this.titleOpacity,
-    required this.foreground,
-    required this.muted,
-  });
+  const _StartupMark({required this.logoSize, required this.logoOpacity});
 
   final double logoSize;
   final double logoOpacity;
-  final double titleOpacity;
-  final Color foreground;
-  final Color muted;
 
   @override
   Widget build(BuildContext context) {
-    final wordmarkWidth = (logoSize * 2).clamp(240.0, 360.0);
-
     return Semantics(
       label: 'UniServe',
       image: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Opacity(
-            opacity: logoOpacity,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(logoSize * 0.20),
-              child: SizedBox.square(
-                dimension: logoSize,
-                child: const AppBrandLogo(fit: BoxFit.contain),
-              ),
-            ),
+      child: Opacity(
+        opacity: logoOpacity,
+        child: SizedBox.square(
+          dimension: (logoSize * 1.5).clamp(210.0, 285.0),
+          child: Image.asset(
+            'assets/brand/uniserve_full_transparent.png',
+            fit: BoxFit.contain,
+            cacheWidth:
+                ((logoSize * 1.5).clamp(210.0, 285.0) *
+                        MediaQuery.devicePixelRatioOf(context))
+                    .ceil(),
+            filterQuality: FilterQuality.high,
           ),
-          const SizedBox(height: 22),
-          Opacity(
-            opacity: titleOpacity,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: wordmarkWidth,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'UNISERVE',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: foreground,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 4.2,
-                        height: 1,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: wordmarkWidth,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'FACILITY  •  SERVICE  •  CAMPUS',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: muted,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.35,
-                        height: 1,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

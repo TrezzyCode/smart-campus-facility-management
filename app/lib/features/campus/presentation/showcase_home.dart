@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/edge_refresh.dart';
+import '../../../core/widgets/gradient_waves_backdrop.dart';
 import '../../../core/widgets/spring_pressable.dart';
 
 /// Opt-in Home composition. It inherits the active color theme.
@@ -84,18 +85,22 @@ class ShowcaseHome extends StatelessWidget {
           ];
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(colors.surface, colors.primary, dark ? .07 : .09)!,
-            colors.surface,
-            Color.lerp(colors.surface, colors.primary, dark ? .04 : .07)!,
-          ],
-        ),
+        gradient: GradientWavesBackdrop.isActive(context)
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.lerp(colors.surface, colors.primary, dark ? .07 : .09)!,
+                  colors.surface,
+                  Color.lerp(colors.surface, colors.primary, dark ? .04 : .07)!,
+                ],
+              ),
       ),
       child: CustomPaint(
-        painter: _ShowcaseBackdrop(colors),
+        painter: GradientWavesBackdrop.isActive(context)
+            ? null
+            : _ShowcaseBackdrop(colors),
         child: SafeArea(
           bottom: false,
           child: CampusEdgeRefresh(

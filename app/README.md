@@ -9,6 +9,12 @@ maintained in the repository root:
 
 **[Read the complete UniServe guide](../README.md)**
 
+## Product film
+
+[![UniServe product film](promo/media/uniserve-product.gif)](promo/media/uniserve-product-silent.mp4)
+
+[Full-quality silent MP4](promo/media/uniserve-product-silent.mp4) · [Editable video source](promo/ink-paper-20261205/)
+
 ## Quick run
 
 Open this `app` folder in Android Studio and add the following to the Flutter
@@ -19,6 +25,17 @@ run configuration under **Additional run args**:
 ```
 
 Then select an Android emulator or connected phone and run `lib/main.dart`.
+
+The same configuration argument is required for **every APK build**, including
+Debug builds used to review themes. Running plain `flutter build apk --debug`
+creates an offline build whose login is intentionally disabled. Use:
+
+```powershell
+flutter build apk --debug --dart-define-from-file=config/app_config.local.json
+```
+
+After changing these compile-time arguments, stop and restart/rebuild the app;
+hot reload cannot supply missing configuration. Keep the local JSON out of Git.
 
 ## Quick verification
 
@@ -38,7 +55,7 @@ app\build\app\outputs\flutter-apk\app-release.apk
 
 ## Important backend requirement
 
-The repository currently contains Supabase Migrations 1–17. Check
+The repository currently contains Supabase Migrations 001–031. Check
 `docs/PROJECT_HANDOFF.md` for the last migration explicitly confirmed in the
 cloud before applying pending files. See `docs/supabase_setup.md` for setup and
 demo-account details.
@@ -56,3 +73,8 @@ Migration 17 prepares the free `gemini-3.5-flash-lite` replacement; the Edge
 Function retries transient Gemini capacity/time-out failures before falling
 back safely to the Mock draft.
 
+
+Latest local check (6 December 2026): **135 Flutter tests pass**, static analysis clean.
+Migrations 025–031 cover teacher attendance, private course visibility, concurrent
+conflict guards, persistent codes, audited corrections and unified read state.
+027 is historical and superseded by 028; apply the complete ordered sequence.

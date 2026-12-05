@@ -1,0 +1,988 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2088" height="3408" viewBox="0 0 2088 3408" role="img" aria-labelledby="title desc">
+<title id="title">UniServe complete database ERD</title>
+<desc id="desc">Integrated ERD of 27 public tables, all 227 columns, and 50 declared foreign keys from the supplied Supabase schema. auth.users is shown as an external dependency.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0A1525"/><stop offset=".57" stop-color="#101626"/><stop offset="1" stop-color="#161425"/></linearGradient><pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#FFFFFF" stroke-opacity=".025"/></pattern><filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="11" flood-color="#000" flood-opacity=".16"/></filter></defs>
+<rect width="2088" height="3408" fill="url(#bg)"/><rect width="2088" height="3408" fill="url(#grid)"/>
+<text x="58" y="75" fill="#F6F6FA" font-family="Segoe UI,Arial,sans-serif" font-size="38" font-weight="700">UniServe <tspan fill="#AEB9CD" font-weight="400">/ Complete database ERD</tspan></text>
+<text x="58" y="112" fill="#A7B3C7" font-family="Segoe UI,Arial,sans-serif" font-size="17">All fields and declared foreign keys in the supplied Supabase schema</text>
+<g font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="600"><rect x="1653" y="42" width="377" height="54" rx="18" fill="#1D2839" stroke="#3D4C61"/><text x="1672" y="75" fill="#F4F6FA">27 tables</text><text x="1775" y="75" fill="#F4F6FA">227 fields</text><text x="1890" y="75" fill="#F4F6FA">50 FKs</text></g>
+<path d="M58 143H2030" stroke="#59677A" stroke-opacity=".55"/>
+<rect x="58" y="169" width="610" height="2764" rx="25" fill="#72B9FF" fill-opacity=".035" stroke="#72B9FF" stroke-opacity=".20"/>
+<rect x="76" y="187" width="5" height="48" rx="2.5" fill="#72B9FF"/><text x="93" y="207" fill="#72B9FF" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="1.5">01 / CAMPUS &amp; IDENTITY</text><text x="93" y="232" fill="#A8B1C1" font-family="Segoe UI,Arial,sans-serif" font-size="13.5">Accounts, rooms, classes, attendance and facilities</text>
+<rect x="738" y="169" width="610" height="3149" rx="25" fill="#FFBD8E" fill-opacity=".035" stroke="#FFBD8E" stroke-opacity=".20"/>
+<rect x="756" y="187" width="5" height="48" rx="2.5" fill="#FFBD8E"/><text x="773" y="207" fill="#FFBD8E" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="1.5">02 / COMMUNICATION</text><text x="773" y="232" fill="#A8B1C1" font-family="Segoe UI,Arial,sans-serif" font-size="13.5">Announcements, chats, reactions and push delivery</text>
+<rect x="1418" y="169" width="610" height="2855" rx="25" fill="#C8B5FF" fill-opacity=".035" stroke="#C8B5FF" stroke-opacity=".20"/>
+<rect x="1436" y="187" width="5" height="48" rx="2.5" fill="#C8B5FF"/><text x="1453" y="207" fill="#C8B5FF" font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="1.5">03 / AI SUPPORT</text><text x="1453" y="232" fill="#A8B1C1" font-family="Segoe UI,Arial,sans-serif" font-size="13.5">Models, jobs, drafts, review and knowledge</text>
+<g id="foreign-key-links"><g class="relationship" data-from="public.profiles.id" data-to="auth.users.id"><title>public.profiles.id → auth.users.id</title><path d="M58 341 H40 V258 H83" fill="none" stroke="#72B9FF" stroke-opacity=".48" stroke-width="1.5"/><circle cx="58" cy="341" r="2.5" fill="#72B9FF"/></g><g class="relationship" data-from="public.audit_logs.actor_id" data-to="public.profiles.id"><title>public.audit_logs.actor_id → public.profiles.id</title><path d="M58 2777 H21 V341 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="2777" r="2.4" fill="#72B9FF"/><circle cx="58" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.room_bookings.room_id" data-to="public.campus_rooms.id"><title>public.room_bookings.room_id → public.campus_rooms.id</title><path d="M58 1027 H31 V726 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="1027" r="2.4" fill="#72B9FF"/><circle cx="58" cy="726" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.room_bookings.user_id" data-to="public.profiles.id"><title>public.room_bookings.user_id → public.profiles.id</title><path d="M58 1055 H26 V341 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="1055" r="2.4" fill="#72B9FF"/><circle cx="58" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.attendance_sessions.created_by" data-to="public.profiles.id"><title>public.attendance_sessions.created_by → public.profiles.id</title><path d="M58 1874 H21 V341 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="1874" r="2.4" fill="#72B9FF"/><circle cx="58" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.attendance_sessions.room_id" data-to="public.campus_rooms.id"><title>public.attendance_sessions.room_id → public.campus_rooms.id</title><path d="M58 2070 H31 V726 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="2070" r="2.4" fill="#72B9FF"/><circle cx="58" cy="726" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.attendance_sessions.schedule_id" data-to="public.class_schedules.id"><title>public.attendance_sessions.schedule_id → public.class_schedules.id</title><path d="M58 2098 H26 V1272 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="2098" r="2.4" fill="#72B9FF"/><circle cx="58" cy="1272" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.attendance_records.session_id" data-to="public.attendance_sessions.id"><title>public.attendance_records.session_id → public.attendance_sessions.id</title><path d="M58 2231 H21 V1818 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="2231" r="2.4" fill="#72B9FF"/><circle cx="58" cy="1818" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.attendance_records.student_id" data-to="public.profiles.id"><title>public.attendance_records.student_id → public.profiles.id</title><path d="M58 2259 H31 V341 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="2259" r="2.4" fill="#72B9FF"/><circle cx="58" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.class_schedules.room_id" data-to="public.campus_rooms.id"><title>public.class_schedules.room_id → public.campus_rooms.id</title><path d="M58 1328 H26 V726 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="1328" r="2.4" fill="#72B9FF"/><circle cx="58" cy="726" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.class_schedules.created_by" data-to="public.profiles.id"><title>public.class_schedules.created_by → public.profiles.id</title><path d="M58 1440 H21 V341 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="1440" r="2.4" fill="#72B9FF"/><circle cx="58" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.announcements.created_by" data-to="public.profiles.id"><title>public.announcements.created_by → public.profiles.id</title><path d="M738 453 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="453" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.announcement_reads.announcement_id" data-to="public.announcements.id"><title>public.announcement_reads.announcement_id → public.announcements.id</title><path d="M1348 698 H1383 V341 H1348" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1348" cy="698" r="2.4" fill="#FFBD8E"/><circle cx="1348" cy="341" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.announcement_reads.user_id" data-to="public.profiles.id"><title>public.announcement_reads.user_id → public.profiles.id</title><path d="M738 726 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="726" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.class_enrollments.schedule_id" data-to="public.class_schedules.id"><title>public.class_enrollments.schedule_id → public.class_schedules.id</title><path d="M58 1629 H31 V1272 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="1629" r="2.4" fill="#72B9FF"/><circle cx="58" cy="1272" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.class_enrollments.student_id" data-to="public.profiles.id"><title>public.class_enrollments.student_id → public.profiles.id</title><path d="M58 1657 H26 V341 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="1657" r="2.4" fill="#72B9FF"/><circle cx="58" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.class_enrollments.enrolled_by" data-to="public.profiles.id"><title>public.class_enrollments.enrolled_by → public.profiles.id</title><path d="M58 1685 H21 V341 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="1685" r="2.4" fill="#72B9FF"/><circle cx="58" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.maintenance_requests.student_id" data-to="public.profiles.id"><title>public.maintenance_requests.student_id → public.profiles.id</title><path d="M58 2476 H31 V341 H58" fill="none" stroke="#72B9FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="58" cy="2476" r="2.4" fill="#72B9FF"/><circle cx="58" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.community_messages.sender_id" data-to="public.profiles.id"><title>public.community_messages.sender_id → public.profiles.id</title><path d="M738 887 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="887" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.direct_conversations.student_id" data-to="public.profiles.id"><title>public.direct_conversations.student_id → public.profiles.id</title><path d="M738 1272 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="1272" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.direct_conversations.staff_id" data-to="public.profiles.id"><title>public.direct_conversations.staff_id → public.profiles.id</title><path d="M738 1300 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="1300" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.direct_messages.conversation_id" data-to="public.direct_conversations.id"><title>public.direct_messages.conversation_id → public.direct_conversations.id</title><path d="M1348 1657 H1383 V1244 H1348" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1348" cy="1657" r="2.4" fill="#FFBD8E"/><circle cx="1348" cy="1244" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.direct_messages.sender_id" data-to="public.profiles.id"><title>public.direct_messages.sender_id → public.profiles.id</title><path d="M738 1685 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="1685" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.in_app_notifications.recipient_id" data-to="public.profiles.id"><title>public.in_app_notifications.recipient_id → public.profiles.id</title><path d="M738 2560 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="2560" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.conversation_summaries.conversation_id" data-to="public.direct_conversations.id"><title>public.conversation_summaries.conversation_id → public.direct_conversations.id</title><path d="M1348 2014 H1383 V1244 H1348" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1348" cy="2014" r="2.4" fill="#FFBD8E"/><circle cx="1348" cy="1244" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.conversation_summaries.last_message_id" data-to="public.direct_messages.id"><title>public.conversation_summaries.last_message_id → public.direct_messages.id</title><path d="M1348 2070 H1388 V1629 H1348" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1348" cy="2070" r="2.4" fill="#FFBD8E"/><circle cx="1348" cy="1629" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.ai_workflow_config.model_id" data-to="public.ai_model_registry.id"><title>public.ai_workflow_config.model_id → public.ai_model_registry.id</title><path d="M2028 670 H2058 V341 H2028" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="2028" cy="670" r="2.4" fill="#C8B5FF"/><circle cx="2028" cy="341" r="2.4" fill="#C8B5FF"/></g><g class="relationship" data-from="public.ai_jobs.conversation_id" data-to="public.direct_conversations.id"><title>public.ai_jobs.conversation_id → public.direct_conversations.id</title><path d="M1418 999 H1382 V1244 H1348" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="999" r="2.4" fill="#C8B5FF"/><circle cx="1348" cy="1244" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.ai_jobs.source_message_id" data-to="public.direct_messages.id"><title>public.ai_jobs.source_message_id → public.direct_messages.id</title><path d="M1418 1027 H1382 V1629 H1348" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="1027" r="2.4" fill="#C8B5FF"/><circle cx="1348" cy="1629" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.ai_jobs.requested_by" data-to="public.profiles.id"><title>public.ai_jobs.requested_by → public.profiles.id</title><path d="M1418 1055 H1382 V155 H704 V341 H668" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="1055" r="2.4" fill="#C8B5FF"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.ai_jobs.assigned_staff_id" data-to="public.profiles.id"><title>public.ai_jobs.assigned_staff_id → public.profiles.id</title><path d="M1418 1083 H1382 V157 H704 V341 H668" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="1083" r="2.4" fill="#C8B5FF"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.ai_reply_drafts.job_id" data-to="public.ai_jobs.id"><title>public.ai_reply_drafts.job_id → public.ai_jobs.id</title><path d="M2028 1412 H2068 V943 H2028" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="2028" cy="1412" r="2.4" fill="#C8B5FF"/><circle cx="2028" cy="943" r="2.4" fill="#C8B5FF"/></g><g class="relationship" data-from="public.ai_reply_drafts.conversation_id" data-to="public.direct_conversations.id"><title>public.ai_reply_drafts.conversation_id → public.direct_conversations.id</title><path d="M1418 1440 H1382 V1244 H1348" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="1440" r="2.4" fill="#C8B5FF"/><circle cx="1348" cy="1244" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.ai_reply_drafts.source_message_id" data-to="public.direct_messages.id"><title>public.ai_reply_drafts.source_message_id → public.direct_messages.id</title><path d="M1418 1468 H1382 V1629 H1348" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="1468" r="2.4" fill="#C8B5FF"/><circle cx="1348" cy="1629" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.ai_reply_drafts.assigned_staff_id" data-to="public.profiles.id"><title>public.ai_reply_drafts.assigned_staff_id → public.profiles.id</title><path d="M1418 1496 H1382 V165 H704 V341 H668" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="1496" r="2.4" fill="#C8B5FF"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.ai_reply_drafts.reviewed_by" data-to="public.profiles.id"><title>public.ai_reply_drafts.reviewed_by → public.profiles.id</title><path d="M1418 1692 H1382 V155 H704 V341 H668" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="1692" r="2.4" fill="#C8B5FF"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.ai_review_feedback.draft_id" data-to="public.ai_reply_drafts.id"><title>public.ai_review_feedback.draft_id → public.ai_reply_drafts.id</title><path d="M2028 1937 H2063 V1384 H2028" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="2028" cy="1937" r="2.4" fill="#C8B5FF"/><circle cx="2028" cy="1384" r="2.4" fill="#C8B5FF"/></g><g class="relationship" data-from="public.ai_review_feedback.reviewer_id" data-to="public.profiles.id"><title>public.ai_review_feedback.reviewer_id → public.profiles.id</title><path d="M1418 1965 H1382 V159 H704 V341 H668" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="1965" r="2.4" fill="#C8B5FF"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.ai_audit_logs.actor_id" data-to="public.profiles.id"><title>public.ai_audit_logs.actor_id → public.profiles.id</title><path d="M1418 2238 H1382 V161 H704 V341 H668" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="2238" r="2.4" fill="#C8B5FF"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.ai_audit_logs.conversation_id" data-to="public.direct_conversations.id"><title>public.ai_audit_logs.conversation_id → public.direct_conversations.id</title><path d="M1418 2266 H1382 V1244 H1348" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="2266" r="2.4" fill="#C8B5FF"/><circle cx="1348" cy="1244" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.ai_audit_logs.draft_id" data-to="public.ai_reply_drafts.id"><title>public.ai_audit_logs.draft_id → public.ai_reply_drafts.id</title><path d="M2028 2294 H2068 V1384 H2028" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="2028" cy="2294" r="2.4" fill="#C8B5FF"/><circle cx="2028" cy="1384" r="2.4" fill="#C8B5FF"/></g><g class="relationship" data-from="public.ai_knowledge_articles.created_by" data-to="public.profiles.id"><title>public.ai_knowledge_articles.created_by → public.profiles.id</title><path d="M1418 2896 H1382 V155 H704 V341 H668" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="2896" r="2.4" fill="#C8B5FF"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.ai_knowledge_articles.updated_by" data-to="public.profiles.id"><title>public.ai_knowledge_articles.updated_by → public.profiles.id</title><path d="M1418 2924 H1382 V157 H704 V341 H668" fill="none" stroke="#C8B5FF" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1418" cy="2924" r="2.4" fill="#C8B5FF"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.push_device_tokens.recipient_id" data-to="public.profiles.id"><title>public.push_device_tokens.recipient_id → public.profiles.id</title><path d="M738 2889 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="2889" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.notification_push_queue.notification_id" data-to="public.in_app_notifications.id"><title>public.notification_push_queue.notification_id → public.in_app_notifications.id</title><path d="M1348 3050 H1378 V2532 H1348" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1348" cy="3050" r="2.4" fill="#FFBD8E"/><circle cx="1348" cy="2532" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.notification_push_queue.recipient_id" data-to="public.profiles.id"><title>public.notification_push_queue.recipient_id → public.profiles.id</title><path d="M738 3078 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="3078" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g><g class="relationship" data-from="public.chat_reactions.community_message_id" data-to="public.community_messages.id"><title>public.chat_reactions.community_message_id → public.community_messages.id</title><path d="M1348 2259 H1388 V859 H1348" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1348" cy="2259" r="2.4" fill="#FFBD8E"/><circle cx="1348" cy="859" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.chat_reactions.direct_message_id" data-to="public.direct_messages.id"><title>public.chat_reactions.direct_message_id → public.direct_messages.id</title><path d="M1348 2287 H1378 V1629 H1348" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1348" cy="2287" r="2.4" fill="#FFBD8E"/><circle cx="1348" cy="1629" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.chat_reactions.conversation_id" data-to="public.direct_conversations.id"><title>public.chat_reactions.conversation_id → public.direct_conversations.id</title><path d="M1348 2315 H1383 V1244 H1348" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="1348" cy="2315" r="2.4" fill="#FFBD8E"/><circle cx="1348" cy="1244" r="2.4" fill="#FFBD8E"/></g><g class="relationship" data-from="public.chat_reactions.user_id" data-to="public.profiles.id"><title>public.chat_reactions.user_id → public.profiles.id</title><path d="M738 2371 H702 V341 H668" fill="none" stroke="#FFBD8E" stroke-opacity=".38" stroke-width="1.4" stroke-linejoin="round"/><circle cx="738" cy="2371" r="2.4" fill="#FFBD8E"/><circle cx="668" cy="341" r="2.4" fill="#72B9FF"/></g></g>
+<g filter="url(#shadow)"><rect x="83" y="246" width="226" height="26" rx="11" fill="#26394D" stroke="#72B9FF" stroke-opacity=".55"/><text x="96" y="263" fill="#DCEEFF" font-family="Consolas,monospace" font-size="12.5">↗ auth.users.id · external</text></g>
+<g class="table" data-table="public.profiles"><title>public.profiles · 11 fields · 1 outgoing FKs</title><rect x="58" y="275" width="610" height="367" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 327H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="276" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="292" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="307" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">profiles</text><text x="646" y="307" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">11 fields</text>
+<g class="field" data-field="public.profiles.id"><title>public.profiles.id : uuid · primary key · references auth.users.id · required</title>
+<rect x="74" y="331" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="343" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="345" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="345" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="345" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ users.id</text>
+</g>
+<rect x="59" y="355" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.profiles.email"><title>public.profiles.email : text · unique · required</title>
+<rect x="74" y="359" width="26" height="17" rx="4" fill="#8DDBBB" fill-opacity=".18"/><text x="87" y="371" text-anchor="middle" fill="#A4EACF" font-family="Consolas,monospace" font-size="9" font-weight="700">UQ</text>
+<text x="108" y="373" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">email<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="373" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.profiles.full_name"><title>public.profiles.full_name : text · required</title>
+<text x="108" y="401" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">full_name<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="401" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="411" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.profiles.role"><title>public.profiles.role : campus_role · required</title>
+<text x="108" y="429" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">role<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="429" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">campus_role</text>
+</g>
+<g class="field" data-field="public.profiles.student_id"><title>public.profiles.student_id : text · unique · nullable</title>
+<rect x="74" y="443" width="26" height="17" rx="4" fill="#8DDBBB" fill-opacity=".18"/><text x="87" y="455" text-anchor="middle" fill="#A4EACF" font-family="Consolas,monospace" font-size="9" font-weight="700">UQ</text>
+<text x="108" y="457" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">student_id</text><text x="352" y="457" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="467" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.profiles.staff_id"><title>public.profiles.staff_id : text · unique · nullable</title>
+<rect x="74" y="471" width="26" height="17" rx="4" fill="#8DDBBB" fill-opacity=".18"/><text x="87" y="483" text-anchor="middle" fill="#A4EACF" font-family="Consolas,monospace" font-size="9" font-weight="700">UQ</text>
+<text x="108" y="485" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">staff_id</text><text x="352" y="485" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.profiles.department"><title>public.profiles.department : text · nullable</title>
+<text x="108" y="513" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">department</text><text x="352" y="513" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="523" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.profiles.avatar_path"><title>public.profiles.avatar_path : text · nullable</title>
+<text x="108" y="541" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">avatar_path</text><text x="352" y="541" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.profiles.is_active"><title>public.profiles.is_active : boolean · required</title>
+<text x="108" y="569" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_active<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="569" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<rect x="59" y="579" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.profiles.created_at"><title>public.profiles.created_at : timestamptz · required</title>
+<text x="108" y="597" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="597" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.profiles.updated_at"><title>public.profiles.updated_at : timestamptz · required</title>
+<text x="108" y="625" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="625" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.campus_rooms"><title>public.campus_rooms · 7 fields · 0 outgoing FKs</title><rect x="58" y="660" width="610" height="255" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 712H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="661" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="677" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="692" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">campus_rooms</text><text x="646" y="692" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">7 fields</text>
+<g class="field" data-field="public.campus_rooms.id"><title>public.campus_rooms.id : text · primary key · required</title>
+<rect x="74" y="716" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="728" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="730" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="730" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="740" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.campus_rooms.block"><title>public.campus_rooms.block : text · required</title>
+<text x="108" y="758" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">block<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="758" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.campus_rooms.code"><title>public.campus_rooms.code : text · unique · required</title>
+<rect x="74" y="772" width="26" height="17" rx="4" fill="#8DDBBB" fill-opacity=".18"/><text x="87" y="784" text-anchor="middle" fill="#A4EACF" font-family="Consolas,monospace" font-size="9" font-weight="700">UQ</text>
+<text x="108" y="786" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">code<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="786" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="796" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.campus_rooms.name"><title>public.campus_rooms.name : text · required</title>
+<text x="108" y="814" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">name<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="814" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.campus_rooms.capacity"><title>public.campus_rooms.capacity : integer · required</title>
+<text x="108" y="842" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">capacity<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="842" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">integer</text>
+</g>
+<rect x="59" y="852" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.campus_rooms.is_active"><title>public.campus_rooms.is_active : boolean · required</title>
+<text x="108" y="870" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_active<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="870" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<g class="field" data-field="public.campus_rooms.created_at"><title>public.campus_rooms.created_at : timestamptz · required</title>
+<text x="108" y="898" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="898" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.room_bookings"><title>public.room_bookings · 7 fields · 2 outgoing FKs</title><rect x="58" y="933" width="610" height="255" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 985H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="934" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="950" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="965" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">room_bookings</text><text x="646" y="965" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">7 fields</text>
+<g class="field" data-field="public.room_bookings.id"><title>public.room_bookings.id : uuid · primary key · required</title>
+<rect x="74" y="989" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="1001" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="1003" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1003" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="59" y="1013" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.room_bookings.room_id"><title>public.room_bookings.room_id : text · references public.campus_rooms.id · required</title>
+<rect x="74" y="1017" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="1029" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="1031" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">room_id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1031" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+<text x="651" y="1031" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ campus_rooms.id</text>
+</g>
+<g class="field" data-field="public.room_bookings.user_id"><title>public.room_bookings.user_id : uuid · references public.profiles.id · required</title>
+<rect x="74" y="1045" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="1057" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="1059" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">user_id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1059" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="1059" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="59" y="1069" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.room_bookings.starts_at"><title>public.room_bookings.starts_at : timestamptz · required</title>
+<text x="108" y="1087" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">starts_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1087" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.room_bookings.ends_at"><title>public.room_bookings.ends_at : timestamptz · required</title>
+<text x="108" y="1115" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">ends_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1115" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="59" y="1125" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.room_bookings.status"><title>public.room_bookings.status : booking_status · required</title>
+<text x="108" y="1143" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">status<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1143" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">booking_status</text>
+</g>
+<g class="field" data-field="public.room_bookings.created_at"><title>public.room_bookings.created_at : timestamptz · required</title>
+<text x="108" y="1171" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1171" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.class_schedules"><title>public.class_schedules · 10 fields · 2 outgoing FKs</title><rect x="58" y="1206" width="610" height="339" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 1258H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="1207" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="1223" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="1238" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">class_schedules</text><text x="646" y="1238" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">10 fields</text>
+<g class="field" data-field="public.class_schedules.id"><title>public.class_schedules.id : uuid · primary key · required</title>
+<rect x="74" y="1262" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="1274" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="1276" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1276" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="59" y="1286" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.class_schedules.title"><title>public.class_schedules.title : text · required</title>
+<text x="108" y="1304" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">title<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1304" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.class_schedules.room_id"><title>public.class_schedules.room_id : text · references public.campus_rooms.id · required</title>
+<rect x="74" y="1318" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="1330" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="1332" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">room_id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1332" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+<text x="651" y="1332" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ campus_rooms.id</text>
+</g>
+<rect x="59" y="1342" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.class_schedules.weekday"><title>public.class_schedules.weekday : smallint · required</title>
+<text x="108" y="1360" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">weekday<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1360" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">smallint</text>
+</g>
+<g class="field" data-field="public.class_schedules.starts_at"><title>public.class_schedules.starts_at : time · required</title>
+<text x="108" y="1388" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">starts_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1388" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">time</text>
+</g>
+<rect x="59" y="1398" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.class_schedules.ends_at"><title>public.class_schedules.ends_at : time · required</title>
+<text x="108" y="1416" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">ends_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1416" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">time</text>
+</g>
+<g class="field" data-field="public.class_schedules.created_by"><title>public.class_schedules.created_by : uuid · references public.profiles.id · required</title>
+<rect x="74" y="1430" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="1442" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="1444" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_by<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1444" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="1444" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="59" y="1454" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.class_schedules.is_active"><title>public.class_schedules.is_active : boolean · required</title>
+<text x="108" y="1472" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_active<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1472" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<g class="field" data-field="public.class_schedules.created_at"><title>public.class_schedules.created_at : timestamptz · required</title>
+<text x="108" y="1500" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1500" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="59" y="1510" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.class_schedules.updated_at"><title>public.class_schedules.updated_at : timestamptz · required</title>
+<text x="108" y="1528" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1528" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.class_enrollments"><title>public.class_enrollments · 4 fields · 3 outgoing FKs</title><rect x="58" y="1563" width="610" height="171" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 1615H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="1564" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="1580" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="1595" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">class_enrollments</text><text x="646" y="1595" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">4 fields</text>
+<g class="field" data-field="public.class_enrollments.schedule_id"><title>public.class_enrollments.schedule_id : uuid · primary key · references public.class_schedules.id · required</title>
+<rect x="74" y="1619" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="1631" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="1633" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">schedule_id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1633" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="1633" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ class_schedules.id</text>
+</g>
+<rect x="59" y="1643" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.class_enrollments.student_id"><title>public.class_enrollments.student_id : uuid · primary key · references public.profiles.id · required</title>
+<rect x="74" y="1647" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="1659" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="1661" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">student_id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1661" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="1661" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.class_enrollments.enrolled_by"><title>public.class_enrollments.enrolled_by : uuid · references public.profiles.id · required</title>
+<rect x="74" y="1675" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="1687" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="1689" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">enrolled_by<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1689" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="1689" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="59" y="1699" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.class_enrollments.created_at"><title>public.class_enrollments.created_at : timestamptz · required</title>
+<text x="108" y="1717" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1717" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.attendance_sessions"><title>public.attendance_sessions · 11 fields · 3 outgoing FKs</title><rect x="58" y="1752" width="610" height="367" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 1804H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="1753" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="1769" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="1784" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">attendance_sessions</text><text x="646" y="1784" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">11 fields</text>
+<g class="field" data-field="public.attendance_sessions.id"><title>public.attendance_sessions.id : uuid · primary key · required</title>
+<rect x="74" y="1808" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="1820" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="1822" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1822" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="59" y="1832" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.attendance_sessions.code"><title>public.attendance_sessions.code : text · unique · required</title>
+<rect x="74" y="1836" width="26" height="17" rx="4" fill="#8DDBBB" fill-opacity=".18"/><text x="87" y="1848" text-anchor="middle" fill="#A4EACF" font-family="Consolas,monospace" font-size="9" font-weight="700">UQ</text>
+<text x="108" y="1850" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">code<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1850" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.attendance_sessions.created_by"><title>public.attendance_sessions.created_by : uuid · references public.profiles.id · required</title>
+<rect x="74" y="1864" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="1876" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="1878" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_by<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1878" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="1878" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="59" y="1888" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.attendance_sessions.location"><title>public.attendance_sessions.location : text · required</title>
+<text x="108" y="1906" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">location<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1906" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.attendance_sessions.schedule_label"><title>public.attendance_sessions.schedule_label : text · required</title>
+<text x="108" y="1934" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">schedule_label<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1934" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="1944" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.attendance_sessions.starts_at"><title>public.attendance_sessions.starts_at : timestamptz · required</title>
+<text x="108" y="1962" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">starts_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1962" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.attendance_sessions.expires_at"><title>public.attendance_sessions.expires_at : timestamptz · required</title>
+<text x="108" y="1990" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">expires_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="1990" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="59" y="2000" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.attendance_sessions.ended_at"><title>public.attendance_sessions.ended_at : timestamptz · nullable</title>
+<text x="108" y="2018" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">ended_at</text><text x="352" y="2018" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.attendance_sessions.created_at"><title>public.attendance_sessions.created_at : timestamptz · required</title>
+<text x="108" y="2046" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2046" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="59" y="2056" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.attendance_sessions.room_id"><title>public.attendance_sessions.room_id : text · references public.campus_rooms.id · nullable</title>
+<rect x="74" y="2060" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="2072" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="2074" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">room_id</text><text x="352" y="2074" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+<text x="651" y="2074" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ campus_rooms.id</text>
+</g>
+<g class="field" data-field="public.attendance_sessions.schedule_id"><title>public.attendance_sessions.schedule_id : uuid · references public.class_schedules.id · nullable</title>
+<rect x="74" y="2088" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="2100" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="2102" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">schedule_id</text><text x="352" y="2102" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="2102" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ class_schedules.id</text>
+</g>
+</g>
+<g class="table" data-table="public.attendance_records"><title>public.attendance_records · 6 fields · 2 outgoing FKs</title><rect x="58" y="2137" width="610" height="227" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 2189H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="2138" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="2154" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="2169" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">attendance_records</text><text x="646" y="2169" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">6 fields</text>
+<g class="field" data-field="public.attendance_records.id"><title>public.attendance_records.id : uuid · primary key · required</title>
+<rect x="74" y="2193" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="2205" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="2207" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2207" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="59" y="2217" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.attendance_records.session_id"><title>public.attendance_records.session_id : uuid · references public.attendance_sessions.id · required</title>
+<rect x="74" y="2221" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="2233" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="2235" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">session_id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2235" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="2235" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ attendance_sessions.id</text>
+</g>
+<g class="field" data-field="public.attendance_records.student_id"><title>public.attendance_records.student_id : uuid · references public.profiles.id · required</title>
+<rect x="74" y="2249" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="2261" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="2263" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">student_id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2263" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="2263" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="59" y="2273" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.attendance_records.device_name"><title>public.attendance_records.device_name : text · required</title>
+<text x="108" y="2291" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">device_name<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2291" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.attendance_records.local_ip"><title>public.attendance_records.local_ip : inet · nullable</title>
+<text x="108" y="2319" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">local_ip</text><text x="352" y="2319" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">inet</text>
+</g>
+<rect x="59" y="2329" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.attendance_records.checked_in_at"><title>public.attendance_records.checked_in_at : timestamptz · required</title>
+<text x="108" y="2347" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">checked_in_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2347" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.maintenance_requests"><title>public.maintenance_requests · 8 fields · 1 outgoing FKs</title><rect x="58" y="2382" width="610" height="283" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 2434H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="2383" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="2399" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="2414" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">maintenance_requests</text><text x="646" y="2414" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">8 fields</text>
+<g class="field" data-field="public.maintenance_requests.id"><title>public.maintenance_requests.id : uuid · primary key · required</title>
+<rect x="74" y="2438" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="2450" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="2452" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2452" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="59" y="2462" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.maintenance_requests.student_id"><title>public.maintenance_requests.student_id : uuid · references public.profiles.id · required</title>
+<rect x="74" y="2466" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="2478" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="2480" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">student_id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2480" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="2480" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.maintenance_requests.location"><title>public.maintenance_requests.location : text · required</title>
+<text x="108" y="2508" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">location<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2508" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="2518" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.maintenance_requests.description"><title>public.maintenance_requests.description : text · required</title>
+<text x="108" y="2536" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">description<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2536" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.maintenance_requests.photo_path"><title>public.maintenance_requests.photo_path : text · nullable</title>
+<text x="108" y="2564" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">photo_path</text><text x="352" y="2564" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="2574" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.maintenance_requests.status"><title>public.maintenance_requests.status : text · required</title>
+<text x="108" y="2592" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">status<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2592" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.maintenance_requests.created_at"><title>public.maintenance_requests.created_at : timestamptz · required</title>
+<text x="108" y="2620" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2620" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="59" y="2630" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.maintenance_requests.updated_at"><title>public.maintenance_requests.updated_at : timestamptz · required</title>
+<text x="108" y="2648" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2648" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.audit_logs"><title>public.audit_logs · 6 fields · 1 outgoing FKs</title><rect x="58" y="2683" width="610" height="227" rx="18" fill="#1A2231" stroke="#72B9FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M59 2735H667" stroke="#72B9FF" stroke-opacity=".32"/><rect x="59" y="2684" width="608" height="51" rx="17" fill="#72B9FF" fill-opacity=".11"/><rect x="75" y="2700" width="5" height="18" rx="2" fill="#72B9FF"/><text x="92" y="2715" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">audit_logs</text><text x="646" y="2715" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">6 fields</text>
+<g class="field" data-field="public.audit_logs.id"><title>public.audit_logs.id : bigint · primary key · required</title>
+<rect x="74" y="2739" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="87" y="2751" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="108" y="2753" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2753" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">bigint</text>
+</g>
+<rect x="59" y="2763" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.audit_logs.actor_id"><title>public.audit_logs.actor_id : uuid · references public.profiles.id · nullable</title>
+<rect x="74" y="2767" width="26" height="17" rx="4" fill="#72B9FF" fill-opacity=".18"/><text x="87" y="2779" text-anchor="middle" fill="#72B9FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="108" y="2781" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">actor_id</text><text x="352" y="2781" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="651" y="2781" text-anchor="end" fill="#72B9FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.audit_logs.action"><title>public.audit_logs.action : text · required</title>
+<text x="108" y="2809" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">action<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2809" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="59" y="2819" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.audit_logs.entity_type"><title>public.audit_logs.entity_type : text · required</title>
+<text x="108" y="2837" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">entity_type<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2837" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.audit_logs.entity_id"><title>public.audit_logs.entity_id : uuid · nullable</title>
+<text x="108" y="2865" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">entity_id</text><text x="352" y="2865" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="59" y="2875" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.audit_logs.created_at"><title>public.audit_logs.created_at : timestamptz · required</title>
+<text x="108" y="2893" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="352" y="2893" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.announcements"><title>public.announcements · 10 fields · 1 outgoing FKs</title><rect x="738" y="275" width="610" height="339" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 327H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="276" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="292" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="307" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">announcements</text><text x="1326" y="307" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">10 fields</text>
+<g class="field" data-field="public.announcements.id"><title>public.announcements.id : uuid · primary key · required</title>
+<rect x="754" y="331" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="343" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="345" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="345" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="739" y="355" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.announcements.title"><title>public.announcements.title : text · required</title>
+<text x="788" y="373" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">title<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="373" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.announcements.message"><title>public.announcements.message : text · required</title>
+<text x="788" y="401" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">message<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="401" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="411" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.announcements.priority"><title>public.announcements.priority : text · required</title>
+<text x="788" y="429" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">priority<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="429" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.announcements.created_by"><title>public.announcements.created_by : uuid · references public.profiles.id · required</title>
+<rect x="754" y="443" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="455" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="457" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_by<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="457" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="457" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="739" y="467" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.announcements.published_at"><title>public.announcements.published_at : timestamptz · required</title>
+<text x="788" y="485" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">published_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="485" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.announcements.expires_at"><title>public.announcements.expires_at : timestamptz · nullable</title>
+<text x="788" y="513" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">expires_at</text><text x="1032" y="513" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="739" y="523" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.announcements.is_active"><title>public.announcements.is_active : boolean · required</title>
+<text x="788" y="541" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_active<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="541" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<g class="field" data-field="public.announcements.created_at"><title>public.announcements.created_at : timestamptz · required</title>
+<text x="788" y="569" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="569" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="739" y="579" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.announcements.updated_at"><title>public.announcements.updated_at : timestamptz · required</title>
+<text x="788" y="597" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="597" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.announcement_reads"><title>public.announcement_reads · 3 fields · 2 outgoing FKs</title><rect x="738" y="632" width="610" height="143" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 684H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="633" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="649" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="664" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">announcement_reads</text><text x="1326" y="664" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">3 fields</text>
+<g class="field" data-field="public.announcement_reads.announcement_id"><title>public.announcement_reads.announcement_id : uuid · primary key · references public.announcements.id · required</title>
+<rect x="754" y="688" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="700" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="702" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">announcement_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="702" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="702" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ announcements.id</text>
+</g>
+<rect x="739" y="712" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.announcement_reads.user_id"><title>public.announcement_reads.user_id : uuid · primary key · references public.profiles.id · required</title>
+<rect x="754" y="716" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="728" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="730" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">user_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="730" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="730" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.announcement_reads.read_at"><title>public.announcement_reads.read_at : timestamptz · required</title>
+<text x="788" y="758" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">read_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="758" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.community_messages"><title>public.community_messages · 11 fields · 1 outgoing FKs</title><rect x="738" y="793" width="610" height="367" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 845H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="794" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="810" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="825" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">community_messages</text><text x="1326" y="825" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">11 fields</text>
+<g class="field" data-field="public.community_messages.id"><title>public.community_messages.id : uuid · primary key · required</title>
+<rect x="754" y="849" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="861" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="863" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="863" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="739" y="873" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.community_messages.sender_id"><title>public.community_messages.sender_id : uuid · references public.profiles.id · required</title>
+<rect x="754" y="877" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="889" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="891" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">sender_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="891" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="891" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.community_messages.sender_name"><title>public.community_messages.sender_name : text · required</title>
+<text x="788" y="919" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">sender_name<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="919" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="929" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.community_messages.body"><title>public.community_messages.body : text · required</title>
+<text x="788" y="947" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">body<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="947" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.community_messages.created_at"><title>public.community_messages.created_at : timestamptz · required</title>
+<text x="788" y="975" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="975" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="739" y="985" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.community_messages.updated_at"><title>public.community_messages.updated_at : timestamptz · required</title>
+<text x="788" y="1003" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1003" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.community_messages.attachment_path"><title>public.community_messages.attachment_path : text · nullable</title>
+<text x="788" y="1031" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attachment_path</text><text x="1032" y="1031" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="1041" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.community_messages.attachment_name"><title>public.community_messages.attachment_name : text · nullable</title>
+<text x="788" y="1059" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attachment_name</text><text x="1032" y="1059" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.community_messages.attachment_type"><title>public.community_messages.attachment_type : text · nullable</title>
+<text x="788" y="1087" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attachment_type</text><text x="1032" y="1087" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="1097" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.community_messages.attachment_size"><title>public.community_messages.attachment_size : bigint · nullable</title>
+<text x="788" y="1115" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attachment_size</text><text x="1032" y="1115" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">bigint</text>
+</g>
+<g class="field" data-field="public.community_messages.sender_role"><title>public.community_messages.sender_role : text · required</title>
+<text x="788" y="1143" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">sender_role<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1143" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+</g>
+<g class="table" data-table="public.direct_conversations"><title>public.direct_conversations · 11 fields · 2 outgoing FKs</title><rect x="738" y="1178" width="610" height="367" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 1230H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="1179" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="1195" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="1210" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">direct_conversations</text><text x="1326" y="1210" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">11 fields</text>
+<g class="field" data-field="public.direct_conversations.id"><title>public.direct_conversations.id : uuid · primary key · required</title>
+<rect x="754" y="1234" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="1246" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="1248" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1248" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="739" y="1258" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_conversations.student_id"><title>public.direct_conversations.student_id : uuid · references public.profiles.id · required</title>
+<rect x="754" y="1262" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="1274" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="1276" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">student_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1276" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="1276" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.direct_conversations.staff_id"><title>public.direct_conversations.staff_id : uuid · references public.profiles.id · required</title>
+<rect x="754" y="1290" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="1302" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="1304" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">staff_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1304" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="1304" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="739" y="1314" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_conversations.created_at"><title>public.direct_conversations.created_at : timestamptz · required</title>
+<text x="788" y="1332" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1332" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.direct_conversations.subject"><title>public.direct_conversations.subject : text · required</title>
+<text x="788" y="1360" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">subject<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1360" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="1370" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_conversations.category"><title>public.direct_conversations.category : text · required</title>
+<text x="788" y="1388" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">category<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1388" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.direct_conversations.status"><title>public.direct_conversations.status : text · required</title>
+<text x="788" y="1416" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">status<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1416" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="1426" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_conversations.opened_at"><title>public.direct_conversations.opened_at : timestamptz · required</title>
+<text x="788" y="1444" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">opened_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1444" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.direct_conversations.resolved_at"><title>public.direct_conversations.resolved_at : timestamptz · nullable</title>
+<text x="788" y="1472" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">resolved_at</text><text x="1032" y="1472" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="739" y="1482" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_conversations.last_message_at"><title>public.direct_conversations.last_message_at : timestamptz · nullable</title>
+<text x="788" y="1500" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">last_message_at</text><text x="1032" y="1500" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.direct_conversations.context_version"><title>public.direct_conversations.context_version : integer · required</title>
+<text x="788" y="1528" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">context_version<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1528" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">integer</text>
+</g>
+</g>
+<g class="table" data-table="public.direct_messages"><title>public.direct_messages · 11 fields · 2 outgoing FKs</title><rect x="738" y="1563" width="610" height="367" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 1615H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="1564" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="1580" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="1595" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">direct_messages</text><text x="1326" y="1595" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">11 fields</text>
+<g class="field" data-field="public.direct_messages.id"><title>public.direct_messages.id : uuid · primary key · required</title>
+<rect x="754" y="1619" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="1631" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="1633" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1633" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="739" y="1643" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_messages.conversation_id"><title>public.direct_messages.conversation_id : uuid · references public.direct_conversations.id · required</title>
+<rect x="754" y="1647" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="1659" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="1661" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">conversation_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1661" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="1661" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ direct_conversations.id</text>
+</g>
+<g class="field" data-field="public.direct_messages.sender_id"><title>public.direct_messages.sender_id : uuid · references public.profiles.id · required</title>
+<rect x="754" y="1675" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="1687" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="1689" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">sender_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1689" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="1689" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="739" y="1699" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_messages.sender_name"><title>public.direct_messages.sender_name : text · required</title>
+<text x="788" y="1717" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">sender_name<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1717" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.direct_messages.body"><title>public.direct_messages.body : text · required</title>
+<text x="788" y="1745" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">body<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1745" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="1755" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_messages.created_at"><title>public.direct_messages.created_at : timestamptz · required</title>
+<text x="788" y="1773" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1773" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.direct_messages.updated_at"><title>public.direct_messages.updated_at : timestamptz · required</title>
+<text x="788" y="1801" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="1801" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="739" y="1811" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_messages.attachment_path"><title>public.direct_messages.attachment_path : text · nullable</title>
+<text x="788" y="1829" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attachment_path</text><text x="1032" y="1829" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.direct_messages.attachment_name"><title>public.direct_messages.attachment_name : text · nullable</title>
+<text x="788" y="1857" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attachment_name</text><text x="1032" y="1857" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="1867" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.direct_messages.attachment_type"><title>public.direct_messages.attachment_type : text · nullable</title>
+<text x="788" y="1885" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attachment_type</text><text x="1032" y="1885" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.direct_messages.attachment_size"><title>public.direct_messages.attachment_size : bigint · nullable</title>
+<text x="788" y="1913" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attachment_size</text><text x="1032" y="1913" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">bigint</text>
+</g>
+</g>
+<g class="table" data-table="public.conversation_summaries"><title>public.conversation_summaries · 5 fields · 2 outgoing FKs</title><rect x="738" y="1948" width="610" height="199" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 2000H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="1949" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="1965" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="1980" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">conversation_summaries</text><text x="1326" y="1980" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">5 fields</text>
+<g class="field" data-field="public.conversation_summaries.conversation_id"><title>public.conversation_summaries.conversation_id : uuid · primary key · references public.direct_conversations.id · required</title>
+<rect x="754" y="2004" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="2016" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="2018" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">conversation_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2018" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="2018" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ direct_conversations.id</text>
+</g>
+<rect x="739" y="2028" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.conversation_summaries.summary"><title>public.conversation_summaries.summary : text · required</title>
+<text x="788" y="2046" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">summary<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2046" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.conversation_summaries.last_message_id"><title>public.conversation_summaries.last_message_id : uuid · references public.direct_messages.id · nullable</title>
+<rect x="754" y="2060" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="2072" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="2074" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">last_message_id</text><text x="1032" y="2074" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="2074" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ direct_messages.id</text>
+</g>
+<rect x="739" y="2084" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.conversation_summaries.message_count"><title>public.conversation_summaries.message_count : integer · required</title>
+<text x="788" y="2102" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">message_count<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2102" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">integer</text>
+</g>
+<g class="field" data-field="public.conversation_summaries.updated_at"><title>public.conversation_summaries.updated_at : timestamptz · required</title>
+<text x="788" y="2130" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2130" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.chat_reactions"><title>public.chat_reactions · 8 fields · 4 outgoing FKs</title><rect x="738" y="2165" width="610" height="283" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 2217H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="2166" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="2182" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="2197" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">chat_reactions</text><text x="1326" y="2197" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">8 fields</text>
+<g class="field" data-field="public.chat_reactions.id"><title>public.chat_reactions.id : uuid · primary key · required</title>
+<rect x="754" y="2221" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="2233" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="2235" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2235" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="739" y="2245" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.chat_reactions.community_message_id"><title>public.chat_reactions.community_message_id : uuid · references public.community_messages.id · nullable</title>
+<rect x="754" y="2249" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="2261" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="2263" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">community_message_id</text><text x="1032" y="2263" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="2263" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ community_messages.id</text>
+</g>
+<g class="field" data-field="public.chat_reactions.direct_message_id"><title>public.chat_reactions.direct_message_id : uuid · references public.direct_messages.id · nullable</title>
+<rect x="754" y="2277" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="2289" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="2291" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">direct_message_id</text><text x="1032" y="2291" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="2291" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ direct_messages.id</text>
+</g>
+<rect x="739" y="2301" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.chat_reactions.conversation_id"><title>public.chat_reactions.conversation_id : uuid · references public.direct_conversations.id · nullable</title>
+<rect x="754" y="2305" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="2317" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="2319" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">conversation_id</text><text x="1032" y="2319" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="2319" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ direct_conversations.id</text>
+</g>
+<g class="field" data-field="public.chat_reactions.scope"><title>public.chat_reactions.scope : text · nullable</title>
+<text x="788" y="2347" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">scope</text><text x="1032" y="2347" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="2357" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.chat_reactions.user_id"><title>public.chat_reactions.user_id : uuid · references public.profiles.id · required</title>
+<rect x="754" y="2361" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="2373" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="2375" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">user_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2375" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="2375" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.chat_reactions.emoji"><title>public.chat_reactions.emoji : text · required</title>
+<text x="788" y="2403" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">emoji<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2403" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="2413" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.chat_reactions.created_at"><title>public.chat_reactions.created_at : timestamptz · required</title>
+<text x="788" y="2431" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2431" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.in_app_notifications"><title>public.in_app_notifications · 9 fields · 1 outgoing FKs</title><rect x="738" y="2466" width="610" height="311" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 2518H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="2467" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="2483" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="2498" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">in_app_notifications</text><text x="1326" y="2498" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">9 fields</text>
+<g class="field" data-field="public.in_app_notifications.id"><title>public.in_app_notifications.id : uuid · primary key · required</title>
+<rect x="754" y="2522" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="2534" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="2536" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2536" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="739" y="2546" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.in_app_notifications.recipient_id"><title>public.in_app_notifications.recipient_id : uuid · references public.profiles.id · required</title>
+<rect x="754" y="2550" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="2562" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="2564" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">recipient_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2564" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="2564" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.in_app_notifications.kind"><title>public.in_app_notifications.kind : text · required</title>
+<text x="788" y="2592" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">kind<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2592" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="2602" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.in_app_notifications.title"><title>public.in_app_notifications.title : text · required</title>
+<text x="788" y="2620" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">title<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2620" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.in_app_notifications.body"><title>public.in_app_notifications.body : text · required</title>
+<text x="788" y="2648" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">body<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2648" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="2658" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.in_app_notifications.entity_id"><title>public.in_app_notifications.entity_id : uuid · required</title>
+<text x="788" y="2676" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">entity_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2676" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<g class="field" data-field="public.in_app_notifications.conversation_id"><title>public.in_app_notifications.conversation_id : uuid · nullable</title>
+<text x="788" y="2704" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">conversation_id</text><text x="1032" y="2704" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="739" y="2714" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.in_app_notifications.is_read"><title>public.in_app_notifications.is_read : boolean · required</title>
+<text x="788" y="2732" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_read<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2732" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<g class="field" data-field="public.in_app_notifications.created_at"><title>public.in_app_notifications.created_at : timestamptz · required</title>
+<text x="788" y="2760" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2760" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.push_device_tokens"><title>public.push_device_tokens · 4 fields · 1 outgoing FKs</title><rect x="738" y="2795" width="610" height="171" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 2847H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="2796" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="2812" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="2827" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">push_device_tokens</text><text x="1326" y="2827" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">4 fields</text>
+<g class="field" data-field="public.push_device_tokens.token"><title>public.push_device_tokens.token : text · primary key · required</title>
+<rect x="754" y="2851" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="2863" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="2865" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">token<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2865" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="2875" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.push_device_tokens.recipient_id"><title>public.push_device_tokens.recipient_id : uuid · references public.profiles.id · required</title>
+<rect x="754" y="2879" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="2891" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="2893" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">recipient_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2893" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="2893" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.push_device_tokens.platform"><title>public.push_device_tokens.platform : text · required</title>
+<text x="788" y="2921" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">platform<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2921" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="739" y="2931" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.push_device_tokens.updated_at"><title>public.push_device_tokens.updated_at : timestamptz · required</title>
+<text x="788" y="2949" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="2949" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.notification_push_queue"><title>public.notification_push_queue · 9 fields · 2 outgoing FKs</title><rect x="738" y="2984" width="610" height="311" rx="18" fill="#1A2231" stroke="#FFBD8E" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M739 3036H1347" stroke="#FFBD8E" stroke-opacity=".32"/><rect x="739" y="2985" width="608" height="51" rx="17" fill="#FFBD8E" fill-opacity=".11"/><rect x="755" y="3001" width="5" height="18" rx="2" fill="#FFBD8E"/><text x="772" y="3016" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">notification_push_queue</text><text x="1326" y="3016" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">9 fields</text>
+<g class="field" data-field="public.notification_push_queue.notification_id"><title>public.notification_push_queue.notification_id : uuid · primary key · references public.in_app_notifications.id · required</title>
+<rect x="754" y="3040" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="767" y="3052" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="788" y="3054" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">notification_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="3054" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="3054" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ in_app_notifications.id</text>
+</g>
+<rect x="739" y="3064" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.notification_push_queue.recipient_id"><title>public.notification_push_queue.recipient_id : uuid · references public.profiles.id · required</title>
+<rect x="754" y="3068" width="26" height="17" rx="4" fill="#FFBD8E" fill-opacity=".18"/><text x="767" y="3080" text-anchor="middle" fill="#FFBD8E" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="788" y="3082" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">recipient_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="3082" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="1331" y="3082" text-anchor="end" fill="#FFBD8E" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.notification_push_queue.attempts"><title>public.notification_push_queue.attempts : integer · required</title>
+<text x="788" y="3110" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attempts<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="3110" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">integer</text>
+</g>
+<rect x="739" y="3120" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.notification_push_queue.next_attempt_at"><title>public.notification_push_queue.next_attempt_at : timestamptz · required</title>
+<text x="788" y="3138" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">next_attempt_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="3138" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.notification_push_queue.claimed_until"><title>public.notification_push_queue.claimed_until : timestamptz · nullable</title>
+<text x="788" y="3166" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">claimed_until</text><text x="1032" y="3166" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="739" y="3176" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.notification_push_queue.delivered_at"><title>public.notification_push_queue.delivered_at : timestamptz · nullable</title>
+<text x="788" y="3194" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">delivered_at</text><text x="1032" y="3194" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.notification_push_queue.delivered_tokens"><title>public.notification_push_queue.delivered_tokens : text[] · required</title>
+<text x="788" y="3222" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">delivered_tokens<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="3222" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text[]</text>
+</g>
+<rect x="739" y="3232" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.notification_push_queue.last_error"><title>public.notification_push_queue.last_error : text · nullable</title>
+<text x="788" y="3250" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">last_error</text><text x="1032" y="3250" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.notification_push_queue.created_at"><title>public.notification_push_queue.created_at : timestamptz · required</title>
+<text x="788" y="3278" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1032" y="3278" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_model_registry"><title>public.ai_model_registry · 8 fields · 0 outgoing FKs</title><rect x="1418" y="275" width="610" height="283" rx="18" fill="#1A2231" stroke="#C8B5FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M1419 327H2027" stroke="#C8B5FF" stroke-opacity=".32"/><rect x="1419" y="276" width="608" height="51" rx="17" fill="#C8B5FF" fill-opacity=".11"/><rect x="1435" y="292" width="5" height="18" rx="2" fill="#C8B5FF"/><text x="1452" y="307" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">ai_model_registry</text><text x="2006" y="307" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">8 fields</text>
+<g class="field" data-field="public.ai_model_registry.id"><title>public.ai_model_registry.id : uuid · primary key · required</title>
+<rect x="1434" y="331" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="1447" y="343" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="1468" y="345" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="345" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="1419" y="355" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_model_registry.provider"><title>public.ai_model_registry.provider : text · required</title>
+<text x="1468" y="373" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">provider<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="373" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_model_registry.model_key"><title>public.ai_model_registry.model_key : text · required</title>
+<text x="1468" y="401" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">model_key<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="401" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="411" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_model_registry.display_name"><title>public.ai_model_registry.display_name : text · required</title>
+<text x="1468" y="429" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">display_name<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="429" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_model_registry.is_free_tier"><title>public.ai_model_registry.is_free_tier : boolean · required</title>
+<text x="1468" y="457" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_free_tier<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="457" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<rect x="1419" y="467" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_model_registry.is_enabled"><title>public.ai_model_registry.is_enabled : boolean · required</title>
+<text x="1468" y="485" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_enabled<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="485" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<g class="field" data-field="public.ai_model_registry.created_at"><title>public.ai_model_registry.created_at : timestamptz · required</title>
+<text x="1468" y="513" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="513" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="1419" y="523" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_model_registry.updated_at"><title>public.ai_model_registry.updated_at : timestamptz · required</title>
+<text x="1468" y="541" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="541" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_workflow_config"><title>public.ai_workflow_config · 8 fields · 1 outgoing FKs</title><rect x="1418" y="576" width="610" height="283" rx="18" fill="#1A2231" stroke="#C8B5FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M1419 628H2027" stroke="#C8B5FF" stroke-opacity=".32"/><rect x="1419" y="577" width="608" height="51" rx="17" fill="#C8B5FF" fill-opacity=".11"/><rect x="1435" y="593" width="5" height="18" rx="2" fill="#C8B5FF"/><text x="1452" y="608" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">ai_workflow_config</text><text x="2006" y="608" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">8 fields</text>
+<g class="field" data-field="public.ai_workflow_config.workflow_key"><title>public.ai_workflow_config.workflow_key : text · primary key · required</title>
+<rect x="1434" y="632" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="1447" y="644" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="1468" y="646" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">workflow_key<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="646" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="656" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_workflow_config.model_id"><title>public.ai_workflow_config.model_id : uuid · references public.ai_model_registry.id · required</title>
+<rect x="1434" y="660" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="672" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="674" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">model_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="674" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="674" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ ai_model_registry.id</text>
+</g>
+<g class="field" data-field="public.ai_workflow_config.prompt_version"><title>public.ai_workflow_config.prompt_version : text · required</title>
+<text x="1468" y="702" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">prompt_version<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="702" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="712" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_workflow_config.temperature"><title>public.ai_workflow_config.temperature : numeric · required</title>
+<text x="1468" y="730" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">temperature<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="730" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">numeric</text>
+</g>
+<g class="field" data-field="public.ai_workflow_config.max_output_tokens"><title>public.ai_workflow_config.max_output_tokens : integer · required</title>
+<text x="1468" y="758" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">max_output_tokens<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="758" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">integer</text>
+</g>
+<rect x="1419" y="768" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_workflow_config.is_enabled"><title>public.ai_workflow_config.is_enabled : boolean · required</title>
+<text x="1468" y="786" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_enabled<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="786" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<g class="field" data-field="public.ai_workflow_config.fallback_workflow"><title>public.ai_workflow_config.fallback_workflow : text · required</title>
+<text x="1468" y="814" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">fallback_workflow<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="814" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="824" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_workflow_config.updated_at"><title>public.ai_workflow_config.updated_at : timestamptz · required</title>
+<text x="1468" y="842" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="842" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_jobs"><title>public.ai_jobs · 13 fields · 4 outgoing FKs</title><rect x="1418" y="877" width="610" height="423" rx="18" fill="#1A2231" stroke="#C8B5FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M1419 929H2027" stroke="#C8B5FF" stroke-opacity=".32"/><rect x="1419" y="878" width="608" height="51" rx="17" fill="#C8B5FF" fill-opacity=".11"/><rect x="1435" y="894" width="5" height="18" rx="2" fill="#C8B5FF"/><text x="1452" y="909" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">ai_jobs</text><text x="2006" y="909" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">13 fields</text>
+<g class="field" data-field="public.ai_jobs.id"><title>public.ai_jobs.id : uuid · primary key · required</title>
+<rect x="1434" y="933" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="1447" y="945" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="1468" y="947" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="947" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="1419" y="957" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_jobs.workflow_key"><title>public.ai_jobs.workflow_key : text · required</title>
+<text x="1468" y="975" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">workflow_key<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="975" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_jobs.conversation_id"><title>public.ai_jobs.conversation_id : uuid · references public.direct_conversations.id · required</title>
+<rect x="1434" y="989" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1001" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1003" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">conversation_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1003" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1003" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ direct_conversations.id</text>
+</g>
+<rect x="1419" y="1013" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_jobs.source_message_id"><title>public.ai_jobs.source_message_id : uuid · references public.direct_messages.id · unique · required</title>
+<rect x="1434" y="1017" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1029" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1031" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">source_message_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1031" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1031" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ direct_messages.id</text>
+</g>
+<g class="field" data-field="public.ai_jobs.requested_by"><title>public.ai_jobs.requested_by : uuid · references public.profiles.id · required</title>
+<rect x="1434" y="1045" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1057" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1059" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">requested_by<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1059" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1059" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="1419" y="1069" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_jobs.assigned_staff_id"><title>public.ai_jobs.assigned_staff_id : uuid · references public.profiles.id · required</title>
+<rect x="1434" y="1073" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1085" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1087" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">assigned_staff_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1087" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1087" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.ai_jobs.status"><title>public.ai_jobs.status : text · required</title>
+<text x="1468" y="1115" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">status<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1115" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="1125" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_jobs.error_code"><title>public.ai_jobs.error_code : text · nullable</title>
+<text x="1468" y="1143" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">error_code</text><text x="1712" y="1143" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_jobs.error_message"><title>public.ai_jobs.error_message : text · nullable</title>
+<text x="1468" y="1171" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">error_message</text><text x="1712" y="1171" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="1181" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_jobs.attempts"><title>public.ai_jobs.attempts : integer · required</title>
+<text x="1468" y="1199" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">attempts<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1199" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">integer</text>
+</g>
+<g class="field" data-field="public.ai_jobs.created_at"><title>public.ai_jobs.created_at : timestamptz · required</title>
+<text x="1468" y="1227" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1227" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="1419" y="1237" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_jobs.started_at"><title>public.ai_jobs.started_at : timestamptz · nullable</title>
+<text x="1468" y="1255" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">started_at</text><text x="1712" y="1255" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.ai_jobs.completed_at"><title>public.ai_jobs.completed_at : timestamptz · nullable</title>
+<text x="1468" y="1283" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">completed_at</text><text x="1712" y="1283" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_reply_drafts"><title>public.ai_reply_drafts · 16 fields · 5 outgoing FKs</title><rect x="1418" y="1318" width="610" height="507" rx="18" fill="#1A2231" stroke="#C8B5FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M1419 1370H2027" stroke="#C8B5FF" stroke-opacity=".32"/><rect x="1419" y="1319" width="608" height="51" rx="17" fill="#C8B5FF" fill-opacity=".11"/><rect x="1435" y="1335" width="5" height="18" rx="2" fill="#C8B5FF"/><text x="1452" y="1350" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">ai_reply_drafts</text><text x="2006" y="1350" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">16 fields</text>
+<g class="field" data-field="public.ai_reply_drafts.id"><title>public.ai_reply_drafts.id : uuid · primary key · required</title>
+<rect x="1434" y="1374" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="1447" y="1386" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="1468" y="1388" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1388" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="1419" y="1398" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_reply_drafts.job_id"><title>public.ai_reply_drafts.job_id : uuid · references public.ai_jobs.id · unique · required</title>
+<rect x="1434" y="1402" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1414" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1416" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">job_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1416" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1416" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ ai_jobs.id</text>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.conversation_id"><title>public.ai_reply_drafts.conversation_id : uuid · references public.direct_conversations.id · required</title>
+<rect x="1434" y="1430" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1442" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1444" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">conversation_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1444" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1444" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ direct_conversations.id</text>
+</g>
+<rect x="1419" y="1454" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_reply_drafts.source_message_id"><title>public.ai_reply_drafts.source_message_id : uuid · references public.direct_messages.id · required</title>
+<rect x="1434" y="1458" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1470" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1472" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">source_message_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1472" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1472" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ direct_messages.id</text>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.assigned_staff_id"><title>public.ai_reply_drafts.assigned_staff_id : uuid · references public.profiles.id · required</title>
+<rect x="1434" y="1486" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1498" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1500" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">assigned_staff_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1500" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1500" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="1419" y="1510" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_reply_drafts.draft_text"><title>public.ai_reply_drafts.draft_text : text · required</title>
+<text x="1468" y="1528" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">draft_text<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1528" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.provider"><title>public.ai_reply_drafts.provider : text · required</title>
+<text x="1468" y="1556" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">provider<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1556" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="1566" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_reply_drafts.model_key"><title>public.ai_reply_drafts.model_key : text · required</title>
+<text x="1468" y="1584" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">model_key<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1584" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.prompt_version"><title>public.ai_reply_drafts.prompt_version : text · required</title>
+<text x="1468" y="1612" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">prompt_version<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1612" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="1622" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_reply_drafts.confidence"><title>public.ai_reply_drafts.confidence : numeric · nullable</title>
+<text x="1468" y="1640" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">confidence</text><text x="1712" y="1640" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">numeric</text>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.status"><title>public.ai_reply_drafts.status : text · required</title>
+<text x="1468" y="1668" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">status<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1668" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="1678" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_reply_drafts.reviewed_by"><title>public.ai_reply_drafts.reviewed_by : uuid · references public.profiles.id · nullable</title>
+<rect x="1434" y="1682" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1694" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1696" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">reviewed_by</text><text x="1712" y="1696" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1696" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.reviewed_at"><title>public.ai_reply_drafts.reviewed_at : timestamptz · nullable</title>
+<text x="1468" y="1724" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">reviewed_at</text><text x="1712" y="1724" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="1419" y="1734" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_reply_drafts.final_text"><title>public.ai_reply_drafts.final_text : text · nullable</title>
+<text x="1468" y="1752" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">final_text</text><text x="1712" y="1752" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_reply_drafts.created_at"><title>public.ai_reply_drafts.created_at : timestamptz · required</title>
+<text x="1468" y="1780" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1780" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="1419" y="1790" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_reply_drafts.updated_at"><title>public.ai_reply_drafts.updated_at : timestamptz · required</title>
+<text x="1468" y="1808" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1808" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_review_feedback"><title>public.ai_review_feedback · 8 fields · 2 outgoing FKs</title><rect x="1418" y="1843" width="610" height="283" rx="18" fill="#1A2231" stroke="#C8B5FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M1419 1895H2027" stroke="#C8B5FF" stroke-opacity=".32"/><rect x="1419" y="1844" width="608" height="51" rx="17" fill="#C8B5FF" fill-opacity=".11"/><rect x="1435" y="1860" width="5" height="18" rx="2" fill="#C8B5FF"/><text x="1452" y="1875" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">ai_review_feedback</text><text x="2006" y="1875" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">8 fields</text>
+<g class="field" data-field="public.ai_review_feedback.id"><title>public.ai_review_feedback.id : uuid · primary key · required</title>
+<rect x="1434" y="1899" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="1447" y="1911" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="1468" y="1913" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1913" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="1419" y="1923" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_review_feedback.draft_id"><title>public.ai_review_feedback.draft_id : uuid · references public.ai_reply_drafts.id · required</title>
+<rect x="1434" y="1927" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1939" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1941" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">draft_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1941" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1941" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ ai_reply_drafts.id</text>
+</g>
+<g class="field" data-field="public.ai_review_feedback.reviewer_id"><title>public.ai_review_feedback.reviewer_id : uuid · references public.profiles.id · required</title>
+<rect x="1434" y="1955" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="1967" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="1969" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">reviewer_id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1969" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="1969" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="1419" y="1979" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_review_feedback.action"><title>public.ai_review_feedback.action : text · required</title>
+<text x="1468" y="1997" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">action<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="1997" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_review_feedback.original_text"><title>public.ai_review_feedback.original_text : text · required</title>
+<text x="1468" y="2025" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">original_text<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2025" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="2035" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_review_feedback.final_text"><title>public.ai_review_feedback.final_text : text · nullable</title>
+<text x="1468" y="2053" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">final_text</text><text x="1712" y="2053" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_review_feedback.reviewer_note"><title>public.ai_review_feedback.reviewer_note : text · nullable</title>
+<text x="1468" y="2081" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">reviewer_note</text><text x="1712" y="2081" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="2091" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_review_feedback.created_at"><title>public.ai_review_feedback.created_at : timestamptz · required</title>
+<text x="1468" y="2109" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2109" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_audit_logs"><title>public.ai_audit_logs · 6 fields · 3 outgoing FKs</title><rect x="1418" y="2144" width="610" height="227" rx="18" fill="#1A2231" stroke="#C8B5FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M1419 2196H2027" stroke="#C8B5FF" stroke-opacity=".32"/><rect x="1419" y="2145" width="608" height="51" rx="17" fill="#C8B5FF" fill-opacity=".11"/><rect x="1435" y="2161" width="5" height="18" rx="2" fill="#C8B5FF"/><text x="1452" y="2176" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">ai_audit_logs</text><text x="2006" y="2176" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">6 fields</text>
+<g class="field" data-field="public.ai_audit_logs.id"><title>public.ai_audit_logs.id : bigint · primary key · required</title>
+<rect x="1434" y="2200" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="1447" y="2212" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="1468" y="2214" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2214" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">bigint</text>
+</g>
+<rect x="1419" y="2224" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_audit_logs.actor_id"><title>public.ai_audit_logs.actor_id : uuid · references public.profiles.id · nullable</title>
+<rect x="1434" y="2228" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="2240" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="2242" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">actor_id</text><text x="1712" y="2242" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="2242" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.ai_audit_logs.conversation_id"><title>public.ai_audit_logs.conversation_id : uuid · references public.direct_conversations.id · nullable</title>
+<rect x="1434" y="2256" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="2268" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="2270" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">conversation_id</text><text x="1712" y="2270" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="2270" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ direct_conversations.id</text>
+</g>
+<rect x="1419" y="2280" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_audit_logs.draft_id"><title>public.ai_audit_logs.draft_id : uuid · references public.ai_reply_drafts.id · nullable</title>
+<rect x="1434" y="2284" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="2296" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="2298" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">draft_id</text><text x="1712" y="2298" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="2298" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ ai_reply_drafts.id</text>
+</g>
+<g class="field" data-field="public.ai_audit_logs.event_type"><title>public.ai_audit_logs.event_type : text · required</title>
+<text x="1468" y="2326" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">event_type<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2326" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="2336" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_audit_logs.created_at"><title>public.ai_audit_logs.created_at : timestamptz · required</title>
+<text x="1468" y="2354" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2354" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_prompt_templates"><title>public.ai_prompt_templates · 7 fields · 0 outgoing FKs</title><rect x="1418" y="2389" width="610" height="255" rx="18" fill="#1A2231" stroke="#C8B5FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M1419 2441H2027" stroke="#C8B5FF" stroke-opacity=".32"/><rect x="1419" y="2390" width="608" height="51" rx="17" fill="#C8B5FF" fill-opacity=".11"/><rect x="1435" y="2406" width="5" height="18" rx="2" fill="#C8B5FF"/><text x="1452" y="2421" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">ai_prompt_templates</text><text x="2006" y="2421" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">7 fields</text>
+<g class="field" data-field="public.ai_prompt_templates.id"><title>public.ai_prompt_templates.id : uuid · primary key · required</title>
+<rect x="1434" y="2445" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="1447" y="2457" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="1468" y="2459" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2459" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="1419" y="2469" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_prompt_templates.workflow_key"><title>public.ai_prompt_templates.workflow_key : text · required</title>
+<text x="1468" y="2487" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">workflow_key<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2487" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.version"><title>public.ai_prompt_templates.version : text · required</title>
+<text x="1468" y="2515" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">version<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2515" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="2525" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_prompt_templates.system_prompt"><title>public.ai_prompt_templates.system_prompt : text · required</title>
+<text x="1468" y="2543" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">system_prompt<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2543" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.is_active"><title>public.ai_prompt_templates.is_active : boolean · required</title>
+<text x="1468" y="2571" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">is_active<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2571" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">boolean</text>
+</g>
+<rect x="1419" y="2581" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_prompt_templates.created_at"><title>public.ai_prompt_templates.created_at : timestamptz · required</title>
+<text x="1468" y="2599" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2599" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<g class="field" data-field="public.ai_prompt_templates.updated_at"><title>public.ai_prompt_templates.updated_at : timestamptz · required</title>
+<text x="1468" y="2627" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2627" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<g class="table" data-table="public.ai_knowledge_articles"><title>public.ai_knowledge_articles · 10 fields · 2 outgoing FKs</title><rect x="1418" y="2662" width="610" height="339" rx="18" fill="#1A2231" stroke="#C8B5FF" stroke-opacity=".47" stroke-width="1.3" filter="url(#shadow)"/><path d="M1419 2714H2027" stroke="#C8B5FF" stroke-opacity=".32"/><rect x="1419" y="2663" width="608" height="51" rx="17" fill="#C8B5FF" fill-opacity=".11"/><rect x="1435" y="2679" width="5" height="18" rx="2" fill="#C8B5FF"/><text x="1452" y="2694" fill="#F5F7FB" font-family="Segoe UI,Arial,sans-serif" font-size="17.5" font-weight="700">ai_knowledge_articles</text><text x="2006" y="2694" text-anchor="end" fill="#ABB8C9" font-family="Segoe UI,Arial,sans-serif" font-size="12">10 fields</text>
+<g class="field" data-field="public.ai_knowledge_articles.id"><title>public.ai_knowledge_articles.id : uuid · primary key · required</title>
+<rect x="1434" y="2718" width="26" height="17" rx="4" fill="#E5B766" fill-opacity=".18"/><text x="1447" y="2730" text-anchor="middle" fill="#F5CD83" font-family="Consolas,monospace" font-size="9" font-weight="700">PK</text>
+<text x="1468" y="2732" fill="#F5F5FA" font-family="Consolas,monospace" font-size="12.5" font-weight="700">id<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2732" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+</g>
+<rect x="1419" y="2742" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_knowledge_articles.title"><title>public.ai_knowledge_articles.title : text · unique · required</title>
+<rect x="1434" y="2746" width="26" height="17" rx="4" fill="#8DDBBB" fill-opacity=".18"/><text x="1447" y="2758" text-anchor="middle" fill="#A4EACF" font-family="Consolas,monospace" font-size="9" font-weight="700">UQ</text>
+<text x="1468" y="2760" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">title<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2760" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.category"><title>public.ai_knowledge_articles.category : text · required</title>
+<text x="1468" y="2788" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">category<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2788" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<rect x="1419" y="2798" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_knowledge_articles.content"><title>public.ai_knowledge_articles.content : text · required</title>
+<text x="1468" y="2816" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">content<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2816" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.keywords"><title>public.ai_knowledge_articles.keywords : text[] · required</title>
+<text x="1468" y="2844" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">keywords<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2844" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text[]</text>
+</g>
+<rect x="1419" y="2854" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_knowledge_articles.status"><title>public.ai_knowledge_articles.status : text · required</title>
+<text x="1468" y="2872" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">status<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2872" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">text</text>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.created_by"><title>public.ai_knowledge_articles.created_by : uuid · references public.profiles.id · nullable</title>
+<rect x="1434" y="2886" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="2898" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="2900" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_by</text><text x="1712" y="2900" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="2900" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<rect x="1419" y="2910" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_knowledge_articles.updated_by"><title>public.ai_knowledge_articles.updated_by : uuid · references public.profiles.id · nullable</title>
+<rect x="1434" y="2914" width="26" height="17" rx="4" fill="#C8B5FF" fill-opacity=".18"/><text x="1447" y="2926" text-anchor="middle" fill="#C8B5FF" font-family="Consolas,monospace" font-size="9" font-weight="700">FK</text>
+<text x="1468" y="2928" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_by</text><text x="1712" y="2928" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">uuid</text>
+<text x="2011" y="2928" text-anchor="end" fill="#C8B5FF" font-family="Consolas,monospace" font-size="10.5">→ profiles.id</text>
+</g>
+<g class="field" data-field="public.ai_knowledge_articles.created_at"><title>public.ai_knowledge_articles.created_at : timestamptz · required</title>
+<text x="1468" y="2956" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">created_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2956" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+<rect x="1419" y="2966" width="608" height="28" fill="#FFFFFF" fill-opacity=".014"/>
+<g class="field" data-field="public.ai_knowledge_articles.updated_at"><title>public.ai_knowledge_articles.updated_at : timestamptz · required</title>
+<text x="1468" y="2984" fill="#E2E8F0" font-family="Consolas,monospace" font-size="12.5" font-weight="400">updated_at<tspan fill="#EBA9A9"> *</tspan></text><text x="1712" y="2984" fill="#A5B5C6" font-family="Consolas,monospace" font-size="11.5">timestamptz</text>
+</g>
+</g>
+<path d="M58 3333H2030" stroke="#647187" stroke-opacity=".45"/><text x="58" y="3363" fill="#AAB6C9" font-family="Segoe UI,Arial,sans-serif" font-size="13.5">KEY  <tspan fill="#F5CD83">PK</tspan> primary key   <tspan fill="#8FC9FF">FK</tspan> foreign key   <tspan fill="#A4EACF">UQ</tspan> unique   <tspan fill="#EBA9A9">*</tspan> required   ·   Only declared FOREIGN KEY relationships are drawn</text><text x="2030" y="3363" text-anchor="end" fill="#8996AA" font-family="Segoe UI,Arial,sans-serif" font-size="13">Supplied SQL snapshot · 26 Nov 2026</text></svg>

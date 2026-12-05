@@ -89,7 +89,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.clean,
+        theme: AppTheme.light,
         home: Scaffold(
           body: Center(
             child: SizedBox(

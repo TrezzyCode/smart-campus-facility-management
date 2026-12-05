@@ -8,6 +8,18 @@ students, staff and administrators.
 > APK is suitable for demonstration and user testing, but is not yet a
 > production or Play Store release.
 
+## Product film
+
+[![UniServe product film — booking, classes, attendance and campus conversations](app/promo/media/uniserve-product.gif)](app/promo/media/uniserve-product-silent.mp4)
+
+**56 seconds · 1080p · silent.** The looping GIF previews the complete film;
+[watch or download the full-quality MP4](app/promo/media/uniserve-product-silent.mp4).
+Actual Flutter screens are composed with offline fictional demonstration data.
+
+[Video source and editing guide](app/promo/ink-paper-20261205/) ·
+[Independent film review](app/promo/ink-paper-20261205/verification/independent-review.md) ·
+[Current project handoff](app/docs/PROJECT_HANDOFF.md)
+
 ## Project objective
 
 The project replaces separate forms, messages and manual campus service
@@ -27,11 +39,11 @@ skills developed throughout the Diploma programme.
 | Facility / Room Booking | Block A–C room directory, room availability by date/time, 8:00 AM–8:00 PM opening hours, one- or two-hour bookings, conflict prevention and My Bookings history. |
 | Maintenance Request | Students submit a location, description and optional photo; staff view requests and update their status from Submitted to Assigned, In Progress or Resolved. |
 | Notification & Scheduling | Weekly Monday–Sunday class schedule, staff class creation, room/time selection, student enrolment, realtime campus announcements, in-app notification banners and persistent unread counters. |
-| Attendance | Staff generate a QR code and six-digit code for a scheduled class; enrolled students scan or enter the code; duplicate check-in and invalid timing are rejected by the backend. |
+| Attendance | Persistent unique QR/six-digit class codes, enrolled-student check-in, owner-only daily rosters with attended/absent/pending state and reported IP/device details, audited attendance corrections, duplicate and timing guards. |
 | Messaging / In-App Chat | Student-only community, Admin edit/delete moderation, topic-based Student–Staff private chat, unread badges, live typing indicators, realtime updates, message CRUD, and a Staff-approved AI reply workflow. |
 
-The Home dashboard, adaptive light/dark theme, signature UniServe glass theme, animated startup screen and
-responsive Apple-inspired interface support these six modules.
+The Ink & Paper interface, Light / Dark / UniServe appearance choices, current metallic
+logo, animated startup and responsive layouts support these six modules.
 
 ## Roles and access
 
@@ -49,7 +61,8 @@ responsive Apple-inspired interface support these six modules.
 
 - Sign in through the Staff portal.
 - Create classes, choose a room and time, and enrol selected students.
-- Generate attendance only for their own scheduled class.
+- Generate and restore attendance codes only for their own scheduled class.
+- Review their class roster, reported IP/device and attendance status; make audited corrections.
 - View and update maintenance request status.
 - Publish, edit and delete announcements for all users.
 - Select a student account for private messaging.
@@ -81,7 +94,11 @@ only by hiding Flutter buttons.
 - Staff must create a class and enrol students before attendance can be used.
 - A staff member may generate a code from three hours before class until the class ends.
 - A student may check in only while the scheduled class is in progress.
-- Only enrolled students can see the class and record attendance.
+- Students see only enrolled classes; Staff/Admin see and manage only classes they created.
+- Unrelated Staff/Admin cannot inspect another teacher's roster or IP records.
+- Same-room overlaps and same-student timetable overlaps are rejected under concurrent writes.
+- Active codes are restored after reopening; staff can explicitly replace or end a code.
+- Original check-in time/IP are retained when the owner corrects an attendance status.
 - The same student cannot check in twice for the same class on the same day.
 - Timing is checked by Supabase using `Asia/Kuala_Lumpur`; changing the phone clock cannot bypass it.
 
@@ -95,10 +112,9 @@ only by hiding Flutter buttons.
 - AI-assisted replies remain private drafts until the assigned Staff member approves or edits them; rejected drafts are never sent.
 - Realtime updates synchronize message edits, deletions, typing status and unread notifications across devices.
 
-The current AI support foundation uses a deterministic Mock provider to verify
-conversation isolation, Row Level Security and Staff approval safely. A real
-free-tier model will be connected through a Supabase Edge Function only after
-this approval workflow has been validated.
+AI support includes a real Gemini integration and a deterministic Mock fallback.
+Replies remain private Staff-reviewed drafts. Deployment/version details and known
+verification limits are recorded in the [handoff](app/docs/PROJECT_HANDOFF.md).
 
 ## Technology stack
 
@@ -130,8 +146,8 @@ app/
   lib/core/                    Theme, backend configuration and shared widgets
   lib/features/authentication Authentication and profile logic
   lib/features/campus/         Booking, attendance, schedule, chat and services
-  supabase/migrations/         Database migrations 1–16
-  supabase/functions/          Authenticated AI draft generation
+  supabase/migrations/         Database migrations 001–031
+  supabase/functions/          AI draft generation and queued push delivery
   test/                        Flutter unit tests
 ```
 
@@ -139,7 +155,8 @@ app/
 
 1. Create a Supabase Free project.
 2. Run every SQL file under `app/supabase/migrations/` in filename order,
-   starting with Migration 1 and ending with Migration 16. Do not delete or
+   starting with Migration 001 and ending with Migration 031. Check the handoff
+   before applying migrations to an existing deployment. Do not delete or
    replace earlier migrations.
 3. Copy `app/config/app_config.example.json` to
    `app/config/app_config.local.json`.
@@ -211,7 +228,7 @@ keystore is required before Play Store distribution.
 1. Open UniServe and wait for the startup animation.
 2. Use the bottom navigation bar to select **Student** or **Staff**.
 3. Sign in with the matching Supabase account role.
-4. Use the theme control to select Light, Dark, System or the gold-and-glass **UniServe** theme. The selection is remembered after restart.
+4. Use **Account → Appearance** to select Light, Dark, System or the signature **UniServe** theme. The selection is remembered after restart; retired beta themes are no longer offered.
 
 ### Student guide
 
@@ -255,14 +272,16 @@ update the password. The email comes from the signed-in Supabase account.
 1. Open **Schedule** and select **Add class**.
 2. Choose Monday–Sunday, room, start time and end time.
 3. Select the students who belong to the class.
-4. Save the class. Only enrolled students will see it.
+4. Save the class. Its creator and enrolled students can see it; unrelated Staff/Admin cannot.
 
 #### Generate attendance
 
 1. Open **Attendance** between three hours before class and the class end time.
 2. Select the building/room and matching class schedule.
-3. Press **Generate code** and display the QR or six-digit code.
-4. End the session when attendance is complete.
+3. Press **Generate code** and display the unique QR or six-digit code. Reopening restores an active code.
+4. Open the class attendance panel to review the roster, status and reported IP/device.
+5. Correct a status when necessary; the audit retains the original check-in evidence.
+6. Explicitly replace or end the session when required.
 
 #### Maintenance, announcements and private chat
 
@@ -288,15 +307,17 @@ flutter analyze
 flutter test
 ```
 
-Current automated status: Flutter analysis passes and all six unit tests pass.
+Latest local verification, **6 December 2026**: Flutter analysis reports no issues;
+**135 Flutter tests pass**. Database/security audits and outstanding physical-device
+checks are documented in the handoff. The film has a separate independent review.
 
 ## Current limitations and next work
 
-- Firebase Cloud Messaging push delivery is not connected; announcements currently use in-app and realtime delivery.
+- Android FCM, queued Edge Function delivery and scheduled booking reminders are configured; delivery still depends on device notification permissions, token health and backend configuration. See the handoff for verified cases and remaining device tests.
 - AI-assisted support uses Gemini for private Staff-reviewed drafts, grounds answers in a Staff-managed approved knowledge base and safely falls back to the Mock provider when the model, quota, or Edge Function is unavailable; automatic conversation summarization remains a later AI phase.
 - Reporting & Analytics Dashboard is not part of the approved six-module implementation.
 - Booking cancellation and a complete staff booking-approval workflow are not yet exposed in the UI.
-- Schedule edit/delete and full Admin account-management screens still require further development.
+- Schedule ownership, editing/archiving and conflict guards are implemented; a complete Admin account-management console is outside the current scope.
 - The Android release uses debug signing and requires production signing before store release.
 - iOS packaging and App Store deployment have not been completed.
 - More integration, accessibility, offline/error and multi-device tests are required before production use.
@@ -308,5 +329,4 @@ Current automated status: Flutter analysis passes and all six unit tests pass.
 - `app/docs/database_design.md` — relational data design and RLS goals
 - `app/docs/phase_0_scope_and_architecture.md` — approved scope and architecture
 - `app/supabase/migrations/` — executable database history
-
 

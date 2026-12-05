@@ -6,7 +6,44 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/card_tilt_surface.dart';
 import '../data/campus_service_repository.dart';
+
+Future<void> _openAnnouncementDetails(
+  BuildContext context,
+  CampusAnnouncement announcement,
+) async {
+  final reduceMotion = MediaQuery.of(context).disableAnimations;
+  await showGeneralDialog<void>(
+    context: context,
+    barrierLabel: 'Campus announcement',
+    barrierDismissible: false,
+    barrierColor: Colors.black.withValues(alpha: 0.58),
+    transitionDuration: reduceMotion
+        ? const Duration(milliseconds: 100)
+        : const Duration(milliseconds: 240),
+    pageBuilder: (dialogContext, _, _) => _AnnouncementModal(
+      announcement: announcement,
+      onDone: () => Navigator.of(dialogContext).pop(),
+    ),
+    transitionBuilder: (context, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: reduceMotion
+            ? child
+            : ScaleTransition(
+                scale: Tween<double>(begin: 0.965, end: 1).animate(curved),
+                child: child,
+              ),
+      );
+    },
+  );
+}
 
 class CampusAnnouncementsWorkflow extends ConsumerStatefulWidget {
   const CampusAnnouncementsWorkflow({super.key, required this.isStaff});
@@ -134,6 +171,10 @@ class _CampusAnnouncementsWorkflowState
         for (var index = 0; index < _announcements.length; index++) ...[
           _AnnouncementCard(
             announcement: _announcements[index],
+            onOpen: () async {
+              await _openAnnouncementDetails(context, _announcements[index]);
+              if (mounted) await _load();
+            },
             onEdit: widget.isStaff
                 ? () => _editAnnouncement(_announcements[index])
                 : null,
@@ -657,57 +698,79 @@ class _StudentCampusHeroState extends ConsumerState<StudentCampusHero> {
 
   Future<void> _showAnnouncement(CampusAnnouncement announcement) async {
     if (!mounted) return;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    await showGeneralDialog<void>(
-      context: context,
-      barrierLabel: 'Campus announcement',
-      barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.58),
-      transitionDuration: reduceMotion
-          ? const Duration(milliseconds: 100)
-          : const Duration(milliseconds: 240),
-      pageBuilder: (dialogContext, _, _) => _AnnouncementModal(
-        announcement: announcement,
-        onDone: () => Navigator.of(dialogContext).pop(),
-      ),
-      transitionBuilder: (context, animation, _, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: reduceMotion
-              ? child
-              : ScaleTransition(
-                  scale: Tween<double>(begin: 0.965, end: 1).animate(curved),
-                  child: child,
-                ),
-        );
-      },
-    );
+    await _openAnnouncementDetails(context, announcement);
+    if (!mounted) return;
     final repository = ref.read(campusServiceRepositoryProvider);
     try {
-      await repository?.markAnnouncementRead(announcement.id);
+      final unread = await repository?.unreadAnnouncements();
+      if (!mounted) return;
+      setState(() {
+        if (unread != null) _unread = unread;
+      });
     } on CampusServiceFailure {
       return;
     }
-    if (!mounted) return;
-    setState(() {
-      _unread = _unread.where((item) => item.id != announcement.id).toList();
-    });
   }
 }
 
-class _AnnouncementModal extends StatelessWidget {
+class _AnnouncementModal extends ConsumerStatefulWidget {
   const _AnnouncementModal({required this.announcement, required this.onDone});
 
   final CampusAnnouncement announcement;
   final VoidCallback onDone;
 
   @override
+  ConsumerState<_AnnouncementModal> createState() => _AnnouncementModalState();
+}
+
+class _AnnouncementModalState extends ConsumerState<_AnnouncementModal> {
+  bool _saving = true;
+  bool _versionChanged = false;
+  String? _readError;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _markRead());
+  }
+
+  Future<void> _markRead() async {
+    if (!mounted) return;
+    setState(() {
+      _saving = true;
+      _readError = null;
+      _versionChanged = false;
+    });
+    try {
+      final repository = ref.read(campusServiceRepositoryProvider);
+      if (repository == null) {
+        throw const CampusServiceFailure(
+          'Sign in to mark this announcement as read.',
+        );
+      }
+      await repository
+          .markAnnouncementRead(
+            widget.announcement.id,
+            expectedVersion: widget.announcement.updatedAt,
+          )
+          .timeout(const Duration(seconds: 12));
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _versionChanged = error is AnnouncementVersionChanged;
+          _readError = _versionChanged
+              ? (error as AnnouncementVersionChanged).message
+              : 'Could not save read status. Try again.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final announcement = widget.announcement;
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final urgent = announcement.priority == 'urgent';
@@ -835,10 +898,36 @@ class _AnnouncementModal extends StatelessWidget {
                           SizedBox(
                             height: 52,
                             child: FilledButton(
-                              onPressed: onDone,
-                              child: const Text('Mark as read'),
+                              onPressed: _saving
+                                  ? null
+                                  : _versionChanged
+                                  ? widget.onDone
+                                  : _readError != null
+                                  ? _markRead
+                                  : widget.onDone,
+                              child: Text(
+                                _saving
+                                    ? 'Saving read status…'
+                                    : _versionChanged
+                                    ? 'Close and refresh'
+                                    : _readError != null
+                                    ? 'Try again'
+                                    : 'Done',
+                              ),
                             ),
                           ),
+                          if (_readError != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              _readError!,
+                              style: TextStyle(color: colors.error),
+                            ),
+                            if (!_versionChanged)
+                              TextButton(
+                                onPressed: widget.onDone,
+                                child: const Text('Close'),
+                              ),
+                          ],
                         ],
                       ),
                     ),
@@ -856,11 +945,13 @@ class _AnnouncementModal extends StatelessWidget {
 class _AnnouncementCard extends StatelessWidget {
   const _AnnouncementCard({
     required this.announcement,
+    required this.onOpen,
     this.onEdit,
     this.onDelete,
   });
 
   final CampusAnnouncement announcement;
+  final VoidCallback onOpen;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -870,85 +961,94 @@ class _AnnouncementCard extends StatelessWidget {
     final accent = announcement.priority == 'urgent'
         ? colors.error
         : colors.primary;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(AppPrimitives.space4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              backgroundColor: accent.withValues(alpha: 0.12),
-              child: Icon(Icons.campaign_outlined, color: accent),
-            ),
-            const SizedBox(width: AppPrimitives.space3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+    return CardTiltSurface(
+      radius: 20,
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onOpen,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(AppPrimitives.space4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  backgroundColor: accent.withValues(alpha: 0.12),
+                  child: Icon(Icons.campaign_outlined, color: accent),
+                ),
+                const SizedBox(width: AppPrimitives.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          announcement.title,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              announcement.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (onEdit != null || onDelete != null)
+                            PopupMenuButton<String>(
+                              tooltip: 'Manage announcement',
+                              onSelected: (value) {
+                                if (value == 'edit') onEdit?.call();
+                                if (value == 'delete') onDelete?.call();
+                              },
+                              itemBuilder: (context) => [
+                                const PopupMenuItem(
+                                  value: 'edit',
+                                  child: ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Icon(Icons.edit_outlined),
+                                    title: Text('Edit'),
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: colors.error,
+                                    ),
+                                    title: Text(
+                                      'Delete',
+                                      style: TextStyle(color: colors.error),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppPrimitives.space1),
+                      Text(
+                        announcement.message,
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: colors.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: AppPrimitives.space2),
+                      Text(
+                        '${announcement.priority.toUpperCase()} · ${_announcementDate(announcement.publishedAt)}',
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
                         ),
                       ),
-                      if (onEdit != null || onDelete != null)
-                        PopupMenuButton<String>(
-                          tooltip: 'Manage announcement',
-                          onSelected: (value) {
-                            if (value == 'edit') onEdit?.call();
-                            if (value == 'delete') onDelete?.call();
-                          },
-                          itemBuilder: (context) => [
-                            const PopupMenuItem(
-                              value: 'edit',
-                              child: ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: Icon(Icons.edit_outlined),
-                                title: Text('Edit'),
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: Icon(
-                                  Icons.delete_outline_rounded,
-                                  color: colors.error,
-                                ),
-                                title: Text(
-                                  'Delete',
-                                  style: TextStyle(color: colors.error),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
                     ],
                   ),
-                  const SizedBox(height: AppPrimitives.space1),
-                  Text(
-                    announcement.message,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: AppPrimitives.space2),
-                  Text(
-                    '${announcement.priority.toUpperCase()} · ${_announcementDate(announcement.publishedAt)}',
-                    style: TextStyle(
-                      color: accent,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

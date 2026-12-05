@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -69,10 +70,17 @@ class _CampusEdgeRefreshState extends State<CampusEdgeRefresh> {
     });
     try {
       await widget.onRefresh!();
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Page refresh failed: ${error.runtimeType}');
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(content: Text('Could not refresh. Try again.')),
+          SnackBar(
+            content: Text(
+              error is TimeoutException
+                  ? 'Refresh timed out. Check your connection and try again.'
+                  : 'Could not refresh. Try again.',
+            ),
+          ),
         );
       }
     } finally {
