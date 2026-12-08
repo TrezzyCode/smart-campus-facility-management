@@ -36,7 +36,7 @@ skills developed throughout the Diploma programme.
 | Module | Current implementation |
 | --- | --- |
 | User & Role Management | Supabase email/password authentication, Student/Staff portals, protected Admin role, persistent session, password recovery/change, editable full name and profile avatar. |
-| Facility / Room Booking | Block A–C room directory, room availability by date/time, 8:00 AM–8:00 PM opening hours, one- or two-hour bookings, conflict prevention and My Bookings history. |
+| Facility / Room Booking | Block A–C room directory, room availability by date/time, 8:00 AM–8:00 PM opening hours, one- or two-hour bookings, conflict prevention, owner cancellation before the start time and retained My Bookings history. |
 | Maintenance Request | Students submit a location, description and optional photo; staff view requests and update their status from Submitted to Assigned, In Progress or Resolved. |
 | Notification & Scheduling | Weekly Monday–Sunday class schedule, staff class creation, room/time selection, student enrolment, realtime campus announcements, in-app notification banners and persistent unread counters. |
 | Attendance | Persistent unique QR/six-digit class codes, enrolled-student check-in, owner-only daily rosters with attended/absent/pending state and reported IP/device details, audited attendance corrections, duplicate and timing guards. |
@@ -51,7 +51,7 @@ logo, animated startup and responsive layouts support these six modules.
 
 - Sign in through the Student portal.
 - View announcements and their personal weekly schedule.
-- Check room availability, make a booking and review My Bookings.
+- Check room availability, make a booking, cancel a future booking and review My Bookings.
 - Submit maintenance reports with an optional image.
 - Check in to an enrolled class using QR or a six-digit code.
 - Join the Student Community and privately message a staff account.
@@ -87,6 +87,7 @@ only by hiding Flutter buttons.
 - Each booking is limited to one or two hours.
 - The booking must start in the future.
 - Overlapping confirmed bookings for the same room are rejected by the server.
+- Owners can cancel only before the server-side start time through **My bookings → Cancel**; the slot is released, pending reminders are removed, and cancelled history is retained.
 - Room Status uses the selected date, time and duration.
 
 ### Schedule and attendance
@@ -146,7 +147,7 @@ app/
   lib/core/                    Theme, backend configuration and shared widgets
   lib/features/authentication Authentication and profile logic
   lib/features/campus/         Booking, attendance, schedule, chat and services
-  supabase/migrations/         Database migrations 001–031
+  supabase/migrations/         Database migrations 001–032
   supabase/functions/          AI draft generation and queued push delivery
   test/                        Flutter unit tests
 ```
@@ -155,7 +156,7 @@ app/
 
 1. Create a Supabase Free project.
 2. Run every SQL file under `app/supabase/migrations/` in filename order,
-   starting with Migration 001 and ending with Migration 031. Check the handoff
+   starting with Migration 001 and ending with Migration 032. Check the handoff
    before applying migrations to an existing deployment. Do not delete or
    replace earlier migrations.
 3. Copy `app/config/app_config.example.json` to
@@ -307,8 +308,8 @@ flutter analyze
 flutter test
 ```
 
-Latest local verification, **6 December 2026**: Flutter analysis reports no issues;
-**135 Flutter tests pass**. Database/security audits and outstanding physical-device
+Latest local verification, **8 December 2026**: Flutter analysis reports no issues;
+**140 Flutter tests pass**. Database/security audits and outstanding physical-device
 checks are documented in the handoff. The film has a separate independent review.
 
 ## Current limitations and next work
@@ -316,7 +317,7 @@ checks are documented in the handoff. The film has a separate independent review
 - Android FCM, queued Edge Function delivery and scheduled booking reminders are configured; delivery still depends on device notification permissions, token health and backend configuration. See the handoff for verified cases and remaining device tests.
 - AI-assisted support uses Gemini for private Staff-reviewed drafts, grounds answers in a Staff-managed approved knowledge base and safely falls back to the Mock provider when the model, quota, or Edge Function is unavailable; automatic conversation summarization remains a later AI phase.
 - Reporting & Analytics Dashboard is not part of the approved six-module implementation.
-- Booking cancellation and a complete staff booking-approval workflow are not yet exposed in the UI.
+- Owner cancellation is implemented and Migration032 is user-confirmed applied. A staff booking-approval workflow is not part of the current UI.
 - Schedule ownership, editing/archiving and conflict guards are implemented; a complete Admin account-management console is outside the current scope.
 - The Android release uses debug signing and requires production signing before store release.
 - iOS packaging and App Store deployment have not been completed.
@@ -327,6 +328,7 @@ checks are documented in the handoff. The film has a separate independent review
 - `app/docs/PROJECT_HANDOFF.md` — canonical status and new-AI onboarding context
 - `app/docs/supabase_setup.md` — backend configuration and demo accounts
 - `app/docs/database_design.md` — relational data design and RLS goals
+- `app/docs/BOOKING_CANCELLATION_AUDIT.md` — cancellation access, concurrency and compatibility audit
 - `app/docs/phase_0_scope_and_architecture.md` — approved scope and architecture
 - `app/supabase/migrations/` — executable database history
 

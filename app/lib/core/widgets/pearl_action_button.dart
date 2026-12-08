@@ -10,11 +10,13 @@ class PearlActionButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.destructive = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final bool destructive;
 
   @override
   State<PearlActionButton> createState() => _PearlActionButtonState();
@@ -31,7 +33,15 @@ class _PearlActionButtonState extends State<PearlActionButton> {
     final highContrast = MediaQuery.highContrastOf(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final base = enabled
-        ? Color.lerp(scheme.primary, Colors.black, 0.28)!
+        ? Color.lerp(
+            widget.destructive
+                ? (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xffd04438)
+                      : const Color(0xffb42318))
+                : scheme.primary,
+            Colors.black,
+            0.28,
+          )!
         : scheme.surfaceContainerHighest;
     final foreground = enabled ? Colors.white : scheme.onSurfaceVariant;
     final duration = reduceMotion
@@ -168,8 +178,12 @@ class _PearlActionButtonState extends State<PearlActionButton> {
                                 child: CustomPaint(
                                   painter: DirectionalRimPainter(
                                     accent: Color.lerp(
-                                      scheme.primary,
-                                      scheme.secondary,
+                                      widget.destructive
+                                          ? scheme.error
+                                          : scheme.primary,
+                                      widget.destructive
+                                          ? scheme.error
+                                          : scheme.secondary,
                                       .32,
                                     )!,
                                     radius: 28,

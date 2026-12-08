@@ -268,58 +268,12 @@ class _CampusBookingWorkflowState extends ConsumerState<CampusBookingWorkflow> {
   Future<void> _showMyBookings() async {
     final repository = _repository;
     if (repository == null) return;
-    try {
-      final bookings = await repository.myBookings();
-      if (!mounted) return;
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.72,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'My bookings',
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    bookings.isEmpty
-                        ? 'No room bookings yet.'
-                        : '${bookings.length} booking${bookings.length == 1 ? '' : 's'}',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  if (bookings.isEmpty)
-                    const _EmptyBookings()
-                  else
-                    Expanded(
-                      child: ListView.separated(
-                        itemCount: bookings.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) =>
-                            _BookingTile(booking: bookings[index]),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    } on CampusServiceFailure catch (error) {
-      _showMessage(error.message);
-    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _MyBookingsSheet(repository: repository),
+    );
   }
 
   String _errorText(Object? error) => error is CampusServiceFailure
@@ -1200,22 +1154,230 @@ class _MyBookingsTiltCardState extends State<_MyBookingsTiltCard> {
   }
 }
 
-class _BookingTile extends StatelessWidget {
-  const _BookingTile({required this.booking});
+class _MyBookingsSheet extends StatefulWidget {
+  const _MyBookingsSheet({required this.repository});
+  final CampusServiceRepository repository;
 
+  @override
+  State<_MyBookingsSheet> createState() => _MyBookingsSheetState();
+}
+
+class _MyBookingsSheetState extends State<_MyBookingsSheet> {
+  List<CampusBooking>? _bookings;
+  String? _error;
+  String? _busyId;
+  bool _submitting = false;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final generation = ++_generation;
+    try {
+      final bookings = await widget.repository.bookingHistory();
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _bookings = bookings;
+        _error = null;
+      });
+    } catch (error) {
+      if (!mounted || generation != _generation) return;
+      setState(
+        () => _error = error is CampusServiceFailure
+            ? error.message
+            : 'Bookings could not be refreshed. Try again.',
+      );
+    }
+  }
+
+  Future<void> _cancel(CampusBooking booking) async {
+    if (_busyId != null) return;
+    setState(() => _busyId = booking.id);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel this booking?'),
+        content: Text(
+          '${booking.roomCode} · ${booking.roomName}\n'
+          '${_formatDateTime(booking.startsAt)}–${_formatTime(booking.endsAt)}\n\n'
+          'Your reserved time will be released. This booking will stay in history.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep booking'),
+          ),
+          PearlActionButton(
+            label: 'Cancel booking',
+            destructive: true,
+            onPressed: () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (confirmed != true) {
+      setState(() => _busyId = null);
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    ++_generation; // Discard a refresh started before this mutation.
+    try {
+      await widget.repository.cancelBooking(booking.id);
+      if (!mounted) return;
+      setState(() {
+        _bookings = _bookings
+            ?.map(
+              (item) => item.id == booking.id
+                  ? CampusBooking(
+                      id: item.id,
+                      roomCode: item.roomCode,
+                      roomName: item.roomName,
+                      block: item.block,
+                      startsAt: item.startsAt,
+                      endsAt: item.endsAt,
+                      status: 'cancelled',
+                    )
+                  : item,
+            )
+            .toList();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Booking cancelled. Your time slot has been released.'),
+        ),
+      );
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is CampusServiceFailure
+          ? error.message
+          : 'Could not cancel the booking. Refresh and try again.';
+      await _load();
+      if (mounted) setState(() => _error = message);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busyId = null;
+          _submitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * .78,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'My bookings',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'You can cancel your own booking before it starts. Times shown in your device time zone.',
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              TextButton(
+                onPressed: _busyId == null ? _load : null,
+                child: const Text('Retry'),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Expanded(
+              child: _bookings == null && _error == null
+                  ? const Center(child: CircularProgressIndicator.adaptive())
+                  : RefreshIndicator(
+                      onRefresh: () async {
+                        if (_busyId == null) await _load();
+                      },
+                      child: ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: _bookings?.isEmpty != false
+                            ? 1
+                            : _bookings!.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          if (_bookings == null) {
+                            return const SizedBox.shrink();
+                          }
+                          if (_bookings!.isEmpty) {
+                            return const _EmptyBookings();
+                          }
+                          final booking = _bookings![index];
+                          return _BookingTile(
+                            booking: booking,
+                            busy: _submitting && _busyId == booking.id,
+                            onCancel: _busyId == null
+                                ? () => _cancel(booking)
+                                : null,
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _BookingTile extends StatelessWidget {
+  const _BookingTile({required this.booking, this.onCancel, this.busy = false});
   final CampusBooking booking;
+  final VoidCallback? onCancel;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => InteractiveSurface(
     spotlight: Theme.of(context).brightness == Brightness.dark,
-    child: ListTile(
-      leading: const Icon(Icons.event_available_outlined),
-      title: Text('${booking.roomCode} · ${booking.roomName}'),
-      subtitle: Text(
-        '${_formatDateTime(booking.startsAt)}–${_formatTime(booking.endsAt)}\n'
-        '${booking.block} · ${booking.status.toUpperCase()}',
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${booking.roomCode} · ${booking.roomName}',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${_formatDateTime(booking.startsAt)}–${_formatTime(booking.endsAt)}\n'
+            '${booking.block} · ${booking.status.toUpperCase()}',
+          ),
+          if (booking.canCancel) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: PearlActionButton(
+                key: ValueKey('cancel-booking-${booking.id}'),
+                label: busy ? 'Cancelling…' : 'Cancel',
+                destructive: true,
+                onPressed: onCancel,
+              ),
+            ),
+          ],
+        ],
       ),
-      isThreeLine: true,
     ),
   );
 }

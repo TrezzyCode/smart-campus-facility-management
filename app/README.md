@@ -55,7 +55,7 @@ app\build\app\outputs\flutter-apk\app-release.apk
 
 ## Important backend requirement
 
-The repository currently contains Supabase Migrations 001–031. Check
+The repository currently contains Supabase Migrations 001–032. Check
 `docs/PROJECT_HANDOFF.md` for the last migration explicitly confirmed in the
 cloud before applying pending files. See `docs/supabase_setup.md` for setup and
 demo-account details.
@@ -74,7 +74,11 @@ Function retries transient Gemini capacity/time-out failures before falling
 back safely to the Mock draft.
 
 
-Latest local check (6 December 2026): **135 Flutter tests pass**, static analysis clean.
+Latest local check (8 December 2026): **140 Flutter tests pass**, static analysis clean.
 Migrations 025–031 cover teacher attendance, private course visibility, concurrent
 conflict guards, persistent codes, audited corrections and unified read state.
 027 is historical and superseded by 028; apply the complete ordered sequence.
+
+Room booking cancellation is available in **My bookings → Cancel** for the owner
+before the reserved start time. Migration032 is user-confirmed applied; it preserves
+history and clears pending reminders. See [the compatibility audit](docs/BOOKING_CANCELLATION_AUDIT.md).

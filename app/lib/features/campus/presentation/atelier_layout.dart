@@ -174,6 +174,14 @@ class _AtelierHomeState extends ConsumerState<AtelierHome>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(bookingRevisionProvider, (_, _) {
+      if (mounted) {
+        final day = _load();
+        setState(() {
+          _day = day;
+        });
+      }
+    });
     final today = _now();
     final date = MaterialLocalizations.of(context).formatMediumDate(today);
     return SafeArea(
@@ -962,7 +970,10 @@ class _AtelierServicesState extends State<AtelierServices> {
                 backgroundColor: context.uniTokens.accentText,
                 child: Text(
                   '${item.unreadCount}',
-                  style: TextStyle(color: context.uniTokens.onPrimary, fontSize: 11),
+                  style: TextStyle(
+                    color: context.uniTokens.onPrimary,
+                    fontSize: 11,
+                  ),
                 ),
               ),
             ),

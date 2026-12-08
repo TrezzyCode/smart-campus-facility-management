@@ -62,6 +62,22 @@ Widget _home(
 );
 
 void main() {
+  testWidgets('booking mutations invalidate Home without pull-to-refresh', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    await tester.pumpWidget(_home(repository));
+    await tester.pumpAndSettle();
+    expect(repository.bookingReads, 1);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AtelierHome)),
+    );
+    container.read(bookingRevisionProvider.notifier).changed();
+    await tester.pumpAndSettle();
+    expect(repository.bookingReads, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets(
     'refresh retains content, full-width hero and geometry on success and failure',
     (tester) async {

@@ -57,6 +57,7 @@ class CampusBooking {
     required this.startsAt,
     required this.endsAt,
     required this.status,
+    this.canCancel = false,
   });
 
   factory CampusBooking.fromJson(Map<String, dynamic> json) {
@@ -69,6 +70,7 @@ class CampusBooking {
       startsAt: DateTime.parse(json['starts_at'] as String).toLocal(),
       endsAt: DateTime.parse(json['ends_at'] as String).toLocal(),
       status: json['status'] as String,
+      canCancel: json['can_cancel'] == true,
     );
   }
 
@@ -79,6 +81,9 @@ class CampusBooking {
   final DateTime startsAt;
   final DateTime endsAt;
   final String status;
+
+  /// Server-computed eligibility; device clock is never authorization.
+  final bool canCancel;
 }
 
 class CampusRoomBookingWindow {
@@ -329,10 +334,14 @@ class CampusAnnouncement {
 }
 
 class CampusServiceRepository {
-  CampusServiceRepository(this._client, {this.onReadStateChanged})
-    : _accountId = _client.auth.currentUser?.id;
+  CampusServiceRepository(
+    this._client, {
+    this.onReadStateChanged,
+    this.onBookingsChanged,
+  }) : _accountId = _client.auth.currentUser?.id;
 
   final Future<void> Function()? onReadStateChanged;
+  final void Function()? onBookingsChanged;
   final String? _accountId;
 
   final SupabaseClient _client;
@@ -409,6 +418,7 @@ class CampusServiceRepository {
           'end_time': _timeForDatabase(endsAt),
         },
       );
+      onBookingsChanged?.call();
     } on PostgrestException catch (error) {
       throw CampusServiceFailure(_messageFor(error));
     }
@@ -444,6 +454,61 @@ class CampusServiceRepository {
       rethrow;
     } on PostgrestException catch (error) {
       throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  void _requireBookingAccount() {
+    if (_accountId == null || _client.auth.currentUser?.id != _accountId) {
+      throw const CampusServiceFailure(
+        'Your account changed. Reopen My bookings.',
+      );
+    }
+  }
+
+  Future<List<CampusBooking>> bookingHistory() async {
+    _requireBookingAccount();
+    try {
+      final rows = await _client
+          .rpc<List<dynamic>>('get_my_room_booking_history')
+          .timeout(const Duration(seconds: 15));
+      _requireBookingAccount();
+      return rows
+          .map((row) => CampusBooking.fromJson(row as Map<String, dynamic>))
+          .toList();
+    } on TimeoutException {
+      throw const CampusServiceFailure(
+        'Bookings could not be refreshed. Try again.',
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+  }
+
+  Future<void> cancelBooking(String bookingId) async {
+    _requireBookingAccount();
+    try {
+      await _client
+          .rpc<Object?>(
+            'cancel_room_booking',
+            params: {'target_booking_id': bookingId},
+          )
+          .timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      // The server may have committed; history reconciliation precedes retry.
+      throw const CampusServiceFailure(
+        'Cancellation could not be confirmed. Refresh My bookings before trying again.',
+      );
+    } on PostgrestException catch (error) {
+      throw CampusServiceFailure(_messageFor(error));
+    }
+    _requireBookingAccount();
+    onBookingsChanged?.call();
+    // Cancellation is committed. A separate notification refresh failure must
+    // not turn success into a false failure (or prompt another destructive tap).
+    try {
+      await onReadStateChanged?.call().timeout(const Duration(seconds: 12));
+    } catch (_) {
+      /* Feed retries on resume. */
     }
   }
 
@@ -1001,6 +1066,12 @@ class CampusServiceRepository {
 
   String _messageFor(PostgrestException error) {
     final message = error.message.toLowerCase();
+    if (message.contains('only bookings that have not started')) {
+      return 'This booking has started and can no longer be cancelled.';
+    }
+    if (message.contains('booking not found or not owned')) {
+      return 'This booking is unavailable or belongs to another account.';
+    }
     if (message.contains('attendance session has expired')) {
       return 'This attendance session has expired.';
     }
@@ -1085,8 +1156,20 @@ final campusServiceRepositoryProvider = Provider<CampusServiceRepository?>((
           onReadStateChanged: () async {
             await ref.read(messagingRepositoryProvider)?.refreshNotifications();
           },
+          onBookingsChanged: () =>
+              ref.read(bookingRevisionProvider.notifier).changed(),
         );
 });
+
+class BookingRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+  void changed() => state++;
+}
+
+final bookingRevisionProvider = NotifierProvider<BookingRevision, int>(
+  BookingRevision.new,
+);
 
 String _dateForDatabase(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-'
