@@ -78,8 +78,7 @@ flutter pub get --enforce-lockfile
 ```
 
 Alternatively use **Code → Download ZIP** on GitHub and extract the entire repository
-first. Keep the top-level `scripts/`, `export_apk.bat` and `app/` folders together;
-do not run from inside a ZIP. On Windows, prefer a short checkout path such as
+first. Keep the complete repository layout and do not run from inside a ZIP. On Windows, prefer a short checkout path such as
 `C:\src\UniServe`, outside cloud-synced folders and without non-ASCII characters,
 to avoid Android toolchain path/length limitations. This is an example, not a required
 installation path. A private repository requires access to the repository.
@@ -108,7 +107,7 @@ key from your Supabase project's Connect/API settings. The JSON keys must remain
 Copy-Item config/app_config.example.json config/app_config.local.json
 ```
 
-Edit the copied file before running the configured app or the exporter. The template
+Edit the copied file before running the configured app or building a configured APK. The template
 is not a working backend, and no shared accounts or passwords are included. The
 local file is ignored by Git. Never put service-role keys, private signing
 keys or Firebase service-account credentials in the app.
@@ -141,7 +140,7 @@ reload cannot add missing backend settings. For a UI-only preview before creatin
 a backend, select the shared **UniServe UI preview** configuration, or run
 `flutter run` without the `--dart-define-from-file` argument. It launches without
 backend settings, with sign-in disabled. The configured **UniServe** launch and
-`export_apk.bat` require a populated local JSON file. A preview is not an offline
+the configured APK build commands require a populated local JSON file. A preview is not an offline
 version of booking, attendance or chat.
 
 ### 5. Optional push notifications
@@ -193,41 +192,6 @@ Release signing currently uses the development key; configure your own private
 release keystore before store distribution. Keystores and signing settings must
 remain outside version control.
 
-### One-click APK export on Windows
-
-Keep `export_apk.bat`, `scripts/` and `app/` together. Install the prerequisites
-above and create your own local backend JSON, then double-click `export_apk.bat`.
-The window stays open for its result and the output folder opens after success.
-
-The launcher prefers Flutter 3.47.9 from saved local settings, the project's SDK,
-FVM, PATH or nearby Flutter installations. If it cannot find the tested SDK, select
-its folder when prompted. You can also choose it explicitly (example path):
-
-```powershell
-.\export_apk.bat -FlutterPath "D:\SDKs\flutter_3.47.9"
-```
-
-The chosen path is saved only in ignored `app/.local/export-settings.json`, so each
-computer can have a different SDK location. `UNISERVE_FLUTTER_BAT` is another
-explicit override. No developer-specific path is built into the exporter.
-
-From a PowerShell terminal in the repository root, prefix the filename with
-`.\`. In Command Prompt, the filename alone works. Useful PowerShell options:
-
-```powershell
-.\export_apk.bat -Check -NoPause
-.\export_apk.bat -Mode debug -NoPause -NoOpen
-```
-
-`-Check` validates the SDK and configuration without restoring packages or building.
-Default mode is release. Build logs are local under `app/.local/export-logs/`.
-The script refuses an incompatible SDK or a server secret in the client config;
-it does not bypass Gradle dependency validation or silently upgrade the lockfile.
-A compatible Android SDK/JDK, licenses and network access are still required on
-another Windows computer. The batch launcher is Windows-specific; other operating
-systems use the Flutter commands above with the tested SDK.
-
-
 ## Troubleshooting
 
 | Symptom | Check |
@@ -237,11 +201,10 @@ systems use the Flutter commands above with the tested SDK.
 | Android SDK or license error | Run `flutter doctor -v`; install Platform 36/build tools and accept licenses. |
 | Gradle Java incompatibility | Check the Java path in `flutter doctor -v`. If necessary run `flutter config --jdk-dir="<your-own-JDK-folder>"`; also select that JDK for Gradle in Android Studio. |
 | NDK not installed / missing source.properties | Install side-by-side NDK 28.2.13676358; let installation finish, then rebuild. |
-| Wrong Flutter picked / AGP minimum version error | Check `where.exe flutter` and `flutter --version`; select 3.47.9 in both Android Studio and PATH, or pass `-FlutterPath` to the exporter. |
+| Wrong Flutter picked / AGP minimum version error | Check `where.exe flutter` and `flutter --version`; select 3.47.9 in both Android Studio and PATH. |
 | No emulator/device | Start an AVD in Device Manager, or authorize USB debugging; verify with `flutter devices`. |
 | Emulator requires hardware acceleration | Enable/configure supported emulator virtualization for your own computer, or use a physical Android device. This is separate from compiling an APK. |
 | First build waits while downloading Gradle/Maven artifacts | Check network/proxy/firewall access and the local build log. The SDK and first Gradle distribution are not bundled with the repository. |
-| Export window closes immediately | Use the updated BAT together with its matching `scripts/` folder; default double-click now pauses even if PowerShell cannot start the script. Open it from a terminal to see operating-system errors. |
 | INSTALL_FAILED_UPDATE_INCOMPATIBLE | Another build with the same app ID was signed with a different development key. Use the same signing key or uninstall that test installation first (this removes its local data). |
 | Missing database function | Apply all pending SQL migrations, including 033 for maintenance updates. |
 | Report cannot be edited/deleted | Only its owner can modify a submitted report; assigned/in-progress/resolved reports are protected. |
@@ -251,10 +214,8 @@ systems use the Flutter commands above with the tested SDK.
 
 This source snapshot was checked with a clean project export: dependency restoration,
 static analysis, **144 automated Flutter tests** and an Android Debug build without
-backend configuration or Firebase settings. The Windows exporter has **11 preflight
-and launcher checks**, including zero-argument launch, paths with spaces, missing
-configuration and failure-window retention. A configured local Release export and
-a clean-copy Release export with fixture client settings were also checked.
+backend configuration or Firebase settings. Release APK builds were also checked
+using local client settings and fixture client settings in a clean source copy.
 
 The clean copy has no previous project build outputs, `.dart_tool`, local SDK
 settings or Firebase file. Compilation reuses installed SDKs and dependency/tool

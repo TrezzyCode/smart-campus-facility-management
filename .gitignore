@@ -17,3 +17,8 @@
 **/*.pfx
 **/*.jks
 **/*.keystore
+
+# Local-only APK exporter and its private helper/checks
+/export_apk.bat
+/scripts/export_apk.ps1
+/scripts/test_export_apk.ps1
