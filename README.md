@@ -27,8 +27,9 @@ the verified build target; iOS packaging has not been configured in this reposit
 ### 1. Install the tools
 
 The tested toolchain is **Flutter 3.47.9 / Dart 3.13.7**, Android SDK Platform 36,
-Gradle 9.3.1 and Android Gradle Plugin 9.1.0. Install the matching Flutter SDK
-(or a compatible newer version), Android Studio and its Flutter/Dart plugins.
+Gradle 9.3.1 and Android Gradle Plugin 9.1.0. Install **Flutter 3.47.9**, Android
+Studio and its Flutter/Dart plugins. Newer Flutter versions may require a coordinated
+Android plugin upgrade; Flutter 3.50.0 cannot use the current AGP 9.1.0 combination.
 Use Android Studio's bundled JDK, or another JDK 17+ compatible with the pinned
 Gradle/Android plugin versions. Android devices require API 24 or later.
 
@@ -123,8 +124,41 @@ flutter build apk --release --dart-define-from-file=config/app_config.local.json
 
 Release signing currently uses the development key; configure your own private
 release keystore before store distribution. Keystores and signing settings must
-remain outside version control. Windows users may also run `export_apk.bat` from
-the repository root after adding Flutter to PATH, or set `UNISERVE_FLUTTER_BAT`.
+remain outside version control.
+
+### One-click APK export on Windows
+
+Keep `export_apk.bat`, `scripts/` and `app/` together. Install the prerequisites
+above and create your own local backend JSON, then double-click `export_apk.bat`.
+The window stays open for its result and the output folder opens after success.
+
+The launcher prefers Flutter 3.47.9 from saved local settings, the project's SDK,
+FVM, PATH or nearby Flutter installations. If it cannot find the tested SDK, select
+its folder when prompted. You can also choose it explicitly (example path):
+
+```bat
+export_apk.bat -FlutterPath "D:\SDKs\flutter_3.47.9"
+```
+
+The chosen path is saved only in ignored `app/.local/export-settings.json`, so each
+computer can have a different SDK location. `UNISERVE_FLUTTER_BAT` is another
+explicit override. No developer-specific path is built into the exporter.
+
+Useful terminal options:
+
+```bat
+export_apk.bat -Check -NoPause
+export_apk.bat -Mode debug -NoPause -NoOpen
+```
+
+`-Check` validates the SDK and configuration without restoring packages or building.
+Default mode is release. Build logs are local under `app/.local/export-logs/`.
+The script refuses an incompatible SDK or a server secret in the client config;
+it does not bypass Gradle dependency validation or silently upgrade the lockfile.
+A compatible Android SDK/JDK, licenses and network access are still required on
+another Windows computer. The batch launcher is Windows-specific; other operating
+systems use the Flutter commands above with the tested SDK.
+
 
 ## Troubleshooting
 
