@@ -1,0 +1,101 @@
+# Offline Windows setup regression checks; no actual installs or IDE changes.
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'windows_setup_lib.ps1')
+$repo = Split-Path $PSScriptRoot -Parent
+$fixture = Join-Path $repo ('app\.local\setup-tests\project with spaces-'+[Guid]::NewGuid().ToString('N'))
+$app = Join-Path $fixture 'app'; $sdk = Join-Path $fixture 'SDK with spaces'; $android = Join-Path $fixture 'Android SDK'; $studio = Join-Path $fixture 'Studio'; $tools = Join-Path $fixture 'Tools'
+foreach ($dir in @($app,(Join-Path $fixture 'scripts'),(Join-Path $sdk 'bin\cache'),(Join-Path $studio 'bin'),(Join-Path $studio 'jbr\bin'))) { [IO.Directory]::CreateDirectory($dir) | Out-Null }
+foreach ($name in @('windows_setup.ps1','windows_setup_lib.ps1')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $fixture ('scripts\'+$name)) }
+Copy-Item -LiteralPath (Join-Path $repo 'START_HERE.bat') -Destination $fixture
+Write-Utf8 (Join-Path $app 'pubspec.lock') 'fixture lock'
+Write-Utf8 (Join-Path $studio 'bin\studio64.exe') 'fixture'
+Write-Utf8 (Join-Path $studio 'jbr\bin\java.exe') 'fixture'
+Write-Utf8 (Join-Path $studio 'jbr\release') 'JAVA_VERSION="21.0.1"'
+Write-Utf8 (Join-Path $studio 'product-info.json') '{"dataDirectoryName":"AndroidStudioFixture"}'
+Write-Utf8 (Join-Path $sdk 'bin\cache\flutter.version.json') '{"frameworkVersion":"3.47.9"}'
+$checks = 0
+function Assert([bool]$Condition,[string]$Label) { if (-not $Condition) { throw $Label }; $script:checks++; Write-Host "PASS: $Label" }
+function Reject([scriptblock]$Action,[string]$Label) { $rejected=$false; try { & $Action | Out-Null } catch { $rejected=$true }; Assert $rejected $Label }
+function Run-Setup([string[]]$More=@()) {
+    $arguments = @('-NoLogo','-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $fixture 'scripts\windows_setup.ps1'),'-NoPause','-FlutterPath',$sdk,'-StudioPath',$studio,'-AndroidSdkPath',$android,'-ToolsRoot',$tools)+$More
+    $output = & powershell.exe @arguments 2>&1 | Out-String
+    return @{ Code=$LASTEXITCODE; Output=$output }
+}
+$tokens=$null; $errors=$null
+foreach ($name in @('windows_setup.ps1','windows_setup_lib.ps1')) { [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $name),[ref]$tokens,[ref]$errors); Assert ($errors.Count -eq 0) "$name parses in PowerShell" }
+$bat=Join-Path $sdk 'bin\flutter.bat'
+$flutterStub=('@echo off'+"`r`n"+'if "%~2"=="--version" (echo {"frameworkVersion":"3.47.9"} & exit /b 0)'+"`r`n"+'if "%~2"=="build" (mkdir build\app\outputs\flutter-apk 2>nul & echo fixture>build\app\outputs\flutter-apk\app-debug.apk)'+"`r`n"+'exit /b 0'+"`r`n")
+Write-Utf8 $bat $flutterStub
+Assert ((Resolve-FlutterPath $sdk) -eq $sdk) 'SDK path with spaces resolves'
+Write-Utf8 (Join-Path $sdk 'bin\cache\flutter.version.json') '{"frameworkVersion":"3.50.0"}'
+Reject { Find-Flutter $sdk $app $tools @{} } 'incompatible Flutter rejected'
+Write-Utf8 (Join-Path $sdk 'bin\cache\flutter.version.json') '{"frameworkVersion":"3.47.9"}'
+Reject { Find-Studio (Join-Path $fixture 'absent') } 'explicit missing IDE does not silently use another install'
+Assert (@(Get-MissingAndroidPackages $android).Count -eq 4) 'missing SDK packages reported'
+foreach ($marker in @('platform-tools\adb.exe','platforms\android-36\android.jar','build-tools\36.0.0\aapt2.exe','ndk\28.2.13676358\source.properties')) { Write-Utf8 (Join-Path $android $marker) 'fixture' }
+Assert (@(Get-MissingAndroidPackages $android).Count -eq 0) 'installed pinned SDK packages reused'
+$result=Run-Setup @('-Check')
+Assert ($result.Code -eq 0 -and $result.Output -match 'Read-only check complete') 'read-only setup handles spaces'
+Assert (-not (Test-Path (Join-Path $app '.local'))) 'read-only check does not write settings'
+$config=Join-Path $fixture 'backend.json'
+Write-Utf8 $config '{"SUPABASE_URL":"https://YOUR_PROJECT_REF.supabase.co","SUPABASE_PUBLISHABLE_KEY":"YOUR_KEY"}'
+Reject { Read-BackendConfig $config } 'placeholder config rejected'
+Write-Utf8 $config '{"SUPABASE_URL":"https://example.invalid","SUPABASE_PUBLISHABLE_KEY":"sb_secret_TEST_VALUE_ONLY"}'
+Reject { Read-BackendConfig $config } 'server secret rejected'
+Write-Utf8 $config '{"SUPABASE_URL":"https://example.invalid","SUPABASE_PUBLISHABLE_KEY":"fixture-client"}'
+Assert ((Read-BackendConfig $config).SUPABASE_PUBLISHABLE_KEY -eq 'fixture-client') 'own client config accepted'
+$manifest=@{releases=@(@{version='3.50.0';channel='stable';archive='stable/windows/wrong.zip';sha256=('b'*64)},@{version='3.47.9';channel='stable';archive='stable/windows/flutter_windows_3.47.9-stable.zip';sha256=('a'*64)})}
+Assert ((Get-FlutterArchive $manifest).Url -match '/3.47.9|3.47.9-stable') 'official release selection pins requested version'
+$manifest.releases[1].archive='../untrusted.zip'; Reject { Get-FlutterArchive $manifest } 'archive path traversal rejected'
+$xml='<repository><remotePackage path="cmdline-tools;22.0"><archives><archive><host-os>windows</host-os><complete><url>commandlinetools-win-123_latest.zip</url><checksum type="sha1">'+('a'*40)+'</checksum></complete></archive></archives></remotePackage></repository>'
+Assert ((Get-AndroidToolsArchive ([xml]$xml)).Algorithm -eq 'SHA1') 'Android checksum XML attributes handled'
+Reject { Get-VerifiedDownload @{Url='https://untrusted.invalid/x.zip';Algorithm='SHA256';Hash=('a'*64)} (Join-Path $fixture 'download.zip') } 'unexpected executable download origin rejected'
+Write-IdeProject $app $sdk $false
+$workspace=Join-Path $app '.idea\workspace.xml'
+$doc=[xml](Get-Content -LiteralPath $workspace -Raw)
+Assert ($doc.project.component.selected -eq 'Flutter.UniServe Ready') 'prepared run configuration selected'
+$runFile=Join-Path $app '.idea\runConfigurations\UniServe_Ready.xml'
+Assert ((Get-Content $runFile -Raw) -notmatch 'dart-define') 'preview needs no backend file'
+[void]$doc.project.AppendChild($doc.CreateElement('unrelated')); Write-Utf8 $workspace $doc.OuterXml
+Write-IdeProject $app $sdk $true
+Assert (((Get-Content $runFile -Raw) -match 'dart-define') -and ((Get-Content $workspace -Raw) -match 'unrelated')) 'configured mode added without losing unrelated IDE state'
+Assert ((Get-StudioProperties $tools).Split("`n").Count -eq 4) 'isolated IDE properties have four separate entries'
+foreach ($folder in @('Dart','flutter-intellij')) { Write-Utf8 (Join-Path $tools ('ide\AndroidStudioFixture\plugins\'+$folder+'\lib\fixture.jar')) 'fixture' }
+$manager=Join-Path $android 'cmdline-tools\latest\bin\sdkmanager.bat'
+Write-Utf8 $manager ('@echo off'+"`r`n"+'echo first=%~1'+"`r`n"+'echo second=%~2'+"`r`n"+'exit /b 0'+"`r`n")
+$result=Run-Setup @('-Preview','-NoOpen')
+Assert ($result.Code -eq 0 -and $result.Output -match 'Debug build passed') 'complete preview preparation runs with simulated tools'
+Assert ($result.Output -match 'second=--licenses') 'SDK root and license options passed separately'
+Assert (-not (Test-Path (Join-Path $app 'config\app_config.local.json'))) 'preview does not fabricate backend credentials'
+$result=Run-Setup @('-ConfigPath',$config,'-NoOpen')
+Assert ($result.Code -eq 0 -and (Test-Path (Join-Path $app 'config\app_config.local.json'))) 'client config import and repeat setup succeed'
+$originalTool=(Get-Command Invoke-Tool).ScriptBlock
+$script:pluginFixture=Join-Path $fixture 'fresh-profile'
+$script:pluginArguments=$null
+[IO.Directory]::CreateDirectory((Join-Path $script:pluginFixture 'plugins\Dart')) | Out-Null
+function Invoke-Tool([string]$Command,[string[]]$Arguments,[switch]$Capture) {
+    $script:pluginArguments=$Arguments
+    foreach ($folder in @('Dart','flutter-intellij')) { Write-Utf8 (Join-Path $script:pluginFixture ('plugins\'+$folder+'\lib\fixture.jar')) 'fixture' }
+}
+try { Ensure-IdePlugins $studio $script:pluginFixture } finally { Set-Item Function:Invoke-Tool $originalTool }
+Assert (($script:pluginArguments -join ',') -eq 'installPlugins,Dart,io.flutter') 'missing or partial plugins retry the official IDE installer with both plugin IDs'
+$script:badPart=Join-Path $fixture 'broken.zip.part'
+function Invoke-Tool([string]$Command,[string[]]$Arguments,[switch]$Capture) { Write-Utf8 $script:badPart 'tampered download' }
+try { Reject { Get-VerifiedDownload @{Url='https://dl.google.com/android/repository/example.zip';Hash=('a'*64);Algorithm='SHA256'} (Join-Path $fixture 'broken.zip') } 'incorrect downloaded checksum stops preparation' } finally { Set-Item Function:Invoke-Tool $originalTool }
+Assert (-not (Test-Path (Join-Path $fixture 'broken.zip'))) 'failed checksum is never promoted to an installable archive'
+Write-Utf8 $bat ('@echo off'+"`r`n"+'exit /b 7'+"`r`n")
+$result=Run-Setup @('-Preview','-NoOpen')
+Assert ($result.Code -ne 0 -and $result.Output -match 'exit 7' -and $result.Output -notmatch 'Debug build passed') 'failed native tools stop before a success result'
+# A no-op GUI executable exercises the actual IDE launch branch without a window.
+Write-Utf8 $bat $flutterStub
+$studioExecutable=Join-Path $studio 'bin\studio64.exe'
+Remove-Item -LiteralPath $studioExecutable
+Add-Type -TypeDefinition 'public class SetupTestIde { public static void Main(string[] args) {} }' -OutputAssembly $studioExecutable -OutputType WindowsApplication
+$launcher=Join-Path $fixture 'START_HERE.bat'
+$output=('' | & $launcher 2>&1 | Out-String)
+Assert ($LASTEXITCODE -eq 0 -and $output -match 'Debug build passed' -and $output -match 'Press any key to close') 'zero-argument success reaches IDE launch and retains the result'
+Remove-Item -LiteralPath (Join-Path $app 'pubspec.lock')
+$launcher=Join-Path $fixture 'START_HERE.bat'
+$output=('' | & $launcher 2>&1 | Out-String)
+Assert ($LASTEXITCODE -ne 0 -and $output -match 'Extract the entire' -and $output -match 'Press any key to close') 'zero-argument launcher retains failures instead of flashing closed'
+Write-Host "All $checks setup checks passed. Fixtures stay in ignored .local."

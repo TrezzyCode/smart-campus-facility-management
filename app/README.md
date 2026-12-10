@@ -1,6 +1,10 @@
 # UniServe Flutter application
 
-Open this folder in Android Studio as the Flutter project.
+Windows: double-click **START_HERE.bat** in the repository root to prepare tools,
+verify a Debug build and open this folder in Android Studio. Press Enter for UI
+preview, or import your own backend client configuration when prompted.
+
+For manual setup, open this folder in Android Studio as the Flutter project.
 
 See the [repository README](../README.md) for prerequisites, backend setup,
 Android Studio run configuration, optional Firebase push, troubleshooting and APK builds.

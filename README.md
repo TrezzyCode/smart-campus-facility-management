@@ -22,7 +22,68 @@ class schedules, attendance, announcements and student–staff communication.
 This is an academic prototype for evaluation and further development. Android is
 the verified build target; iOS packaging has not been configured in this repository.
 
-## Start in Android Studio
+## One-click start on Windows
+
+1. Download **Code → Download ZIP** and extract the entire repository to a short
+   folder such as `C:\src\UniServe`.
+2. Double-click **`START_HERE.bat`**. Press **Enter** for a UI preview, or **I** to
+   select your own backend configuration JSON.
+3. Wait for **Debug build passed**. Android Studio opens the `app` project with
+   **UniServe Ready** selected. Choose your Android device and press **Run**.
+
+The script finds or installs Git, Android Studio, **Flutter 3.47.9**, Android SDK
+Platform 36, Build-Tools 36.0.0 and NDK 28.2.13676358. It prepares the Dart/Flutter
+plugins, project SDK paths and run configuration, restores locked dependencies,
+and verifies a Debug build before opening the IDE. Run it again to reuse completed
+steps after a network interruption.
+
+**First run:** allow installer/UAC prompts and review Android SDK licenses when
+asked; the first IDE launch can also ask to trust the project. Use Windows 10/11 **x64**, Windows App Installer (WinGet), an internet
+connection and roughly **20 GB free disk space**. If WinGet is missing, install
+[App Installer](https://aka.ms/getwinget) and run the script again. Downloads can
+be several GB; this is not an instant or fully unattended installation.
+
+**Device:** a phone needs USB debugging and on-device authorization. To prepare
+an emulator instead, open a terminal in the repository root and run:
+
+```powershell
+.\START_HERE.bat -WithEmulator
+```
+
+Emulators also require supported hardware virtualization; the script cannot enable
+BIOS settings. No connected device is required to complete the Debug build.
+
+**Backend:** preview works without any configuration and has sign-in disabled.
+To use login, chat, booking and attendance, import a valid client JSON for an
+already configured Supabase project. The script does not create a cloud backend,
+users or database tables. See [backend setup](app/docs/supabase_setup.md).
+Firebase remains optional. No personal backend settings are included in GitHub.
+
+Setup state/logs and generated IDE files stay local and are ignored by Git.
+Tools default to `%LOCALAPPDATA%\UniServe\dev` (or `%SystemDrive%\UniServeTools`
+when the profile path contains spaces/non-ASCII characters). Android packages use
+the detected SDK folder. The script supplies the correct PATH to the IDE it launches and uses
+a separate **UniServe IDE profile**, leaving ordinary IDE preferences separate.
+It sets Flutter's **user-level Android SDK/JDK/Studio locations**; an existing
+`.flutter_settings` file is backed up under `app/.local/setup/` first. Reopen the
+prepared project through `START_HERE.bat` to keep its SDK environment.
+
+Optional commands:
+
+```powershell
+# Check tools without downloading, installing or writing configuration.
+.\START_HERE.bat -Check
+# Import your own client settings, or force a backend-free preview.
+.\START_HERE.bat -ConfigPath "D:\my-private-config\app_config.local.json"
+.\START_HERE.bat -Preview
+# Override nonstandard installations when necessary.
+.\START_HERE.bat -FlutterPath "D:\SDKs\flutter" -StudioPath "D:\Android Studio" -ToolsRoot "D:\UniServeTools"
+```
+
+<details>
+<summary>Manual installation, configuration and troubleshooting reference</summary>
+
+## Manual Android Studio setup
 
 ### 1. Install the tools
 
@@ -210,7 +271,16 @@ remain outside version control.
 | Report cannot be edited/deleted | Only its owner can modify a submitted report; assigned/in-progress/resolved reports are protected. |
 | Authentication works but no notifications arrive | Distinguish in-app notices from optional FCM; verify your own Firebase/backend setup and device permission. |
 
+</details>
+
 ## Verification
+
+The Windows setup helper passes **30 offline regression checks**, including missing
+tools/packages, pinned versions, preview/config import, IDE preparation, invalid
+downloads and command failures. A real clean-project setup also completed its
+Debug build using existing installed tools and packages. A blank physical Windows
+computer, first-time WinGet installations and full cold-cache downloads have not
+been tested end to end.
 
 This source snapshot was checked with a clean project export: dependency restoration,
 static analysis, **144 automated Flutter tests** and an Android Debug build without
@@ -228,6 +298,8 @@ settings that are intentionally absent from a GitHub download.
 ## Repository layout
 
 ```text
+START_HERE.bat              Windows one-click preparation and IDE launch
+scripts/windows_setup*.ps1  Public setup helpers (no backend credentials)
 app/lib/                    Flutter application
 app/assets/                 Current branding, fonts and textures
 app/shaders/                Background rendering
