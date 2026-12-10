@@ -2,7 +2,7 @@
 
 1. Create your own Supabase project. Enable Email/Password under Authentication.
 2. In SQL Editor, execute every file in `supabase/migrations/` in filename order,
-   001 through033. Keep the migration history: later files intentionally replace
+   001 through 033. Keep the migration history: later files intentionally replace
    earlier functions and policies. Existing deployments apply only missing files.
 3. Create users in Authentication. The profile trigger creates their profile rows.
    New users default to Student. As the project owner, use SQL Editor to assign
@@ -14,12 +14,21 @@ set role = 'staff', student_id = null, is_active = true
 where email = 'staff@example.com';
 ```
 
+   For an Admin account, use the same owner-only SQL with `role = 'admin'` and
+   that account's email. Email suffixes do not automatically assign privileged roles.
+   `supabase/seed.sql` is an optional demo-profile update only: create all three
+   Auth users named in that file first, or skip it and use your own accounts.
+   Never execute the seed on an unrelated production project.
+
 4. Ensure test users are confirmed according to your project's email policy.
 5. Add `smartcampus://reset-password` under Authentication redirect URLs. Configure
    your Site URL and recovery email settings for your deployment. Request a new
    reset email after changing redirect settings.
 6. Copy `config/app_config.example.json` to `config/app_config.local.json` and supply
    the project URL and client publishable key. Never use the service-role key here.
+   Keep the placeholders out of your working configuration. This client file is
+   needed for real sign-in but not for the UI-only preview. It does not deploy
+   tables, functions or users; the SQL/Auth steps above must also be completed.
 7. Run Flutter with `--dart-define-from-file=config/app_config.local.json`.
 
 Supabase Storage buckets and protected functions are created by the migrations.

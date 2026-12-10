@@ -6,7 +6,7 @@ See the [repository README](../README.md) for prerequisites, backend setup,
 Android Studio run configuration, optional Firebase push, troubleshooting and APK builds.
 
 ```sh
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter run --dart-define-from-file=config/app_config.local.json
 ```
 

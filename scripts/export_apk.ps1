@@ -5,6 +5,7 @@ param(
     [switch]$Check,
     [switch]$NoPause,
     [switch]$NoOpen,
+    [switch]$BatchLauncher,
     [ValidateSet('release', 'debug')][string]$Mode = 'release'
 )
 
@@ -153,6 +154,6 @@ try {
     $exitCode = 1
 } finally {
     if ($pushed) { Pop-Location }
-    if (-not $NoPause) { [void](Read-Host 'Press Enter to close') }
+    if (-not $NoPause -and -not $BatchLauncher) { [void](Read-Host 'Press Enter to close') }
 }
 exit $exitCode

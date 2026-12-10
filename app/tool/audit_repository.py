@@ -58,7 +58,7 @@ def main():
         finally:blobs.stdin.close();blobs.wait()
     else:
         root=Path(git('rev-parse','--show-toplevel').decode().strip())
-        for name in git('ls-files','--full-name','-z').decode().split('\0'):
+        for name in git('ls-files','--full-name','-z','--',':/').decode().split('\0'):
             if not name:continue
             p=root/name
             if not p.is_file():continue

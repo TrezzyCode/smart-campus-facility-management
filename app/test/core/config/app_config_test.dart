@@ -18,6 +18,14 @@ void main() {
       expect(config.isSupabaseConfigured, isFalse);
     });
 
+    test('rejects unchanged example configuration', () {
+      const config = AppConfig(
+        supabaseUrl: 'https://YOUR_PROJECT_REF.supabase.co',
+        publishableKey: 'YOUR_SUPABASE_PUBLISHABLE_KEY',
+      );
+      expect(config.isSupabaseConfigured, isFalse);
+    });
+
     test('rejects a non-HTTPS backend URL', () {
       const config = AppConfig(
         supabaseUrl: 'http://example.supabase.co',

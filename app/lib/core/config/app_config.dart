@@ -13,6 +13,8 @@ class AppConfig {
     return uri != null &&
         uri.isScheme('https') &&
         uri.host.isNotEmpty &&
-        publishableKey.trim().isNotEmpty;
+        publishableKey.trim().isNotEmpty &&
+        !uri.host.toUpperCase().contains('YOUR_PROJECT') &&
+        !publishableKey.trim().toUpperCase().startsWith('YOUR_');
   }
 }

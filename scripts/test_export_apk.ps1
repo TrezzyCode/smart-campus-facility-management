@@ -47,4 +47,14 @@ Assert ($result.Code -ne 0 -and $result.Output -match 'configuration is missing'
 $batch=Join-Path $fixture 'export_apk.bat'
 $output=(& $batch --no-pause -Check -FlutterPath $sdk 2>&1 | Out-String)
 Assert ($LASTEXITCODE -eq 0 -and $output -match 'Preflight passed') 'double-click launcher path and legacy no-pause flag work'
+# No arguments used to expand an undefined CMD variable into a bogus option.
+Set-Config 'YOUR_SUPABASE_PUBLISHABLE_KEY'
+$output=('' | & $batch 2>&1 | Out-String)
+Assert ($LASTEXITCODE -ne 0 -and $output -match 'placeholders' -and $output -notmatch 'NamedParameterNotFound' -and $output -match 'Press any key to close') 'zero-argument double-click reaches validation and keeps its window'
+$previous=$ErrorActionPreference; $ErrorActionPreference='Continue'
+$output=('' | & $batch -UnknownOption 2>&1 | Out-String)
+Assert ($LASTEXITCODE -ne 0 -and $output -match 'Press any key to close') 'launcher pauses even when PowerShell parameter binding fails'
+$output=(& $batch -UnknownOption -NoPause 2>&1 | Out-String)
+Assert ($LASTEXITCODE -ne 0 -and $output -notmatch 'Press any key to close') 'automation failure returns nonzero without pausing'
+$ErrorActionPreference=$previous
 Write-Host "All $checks export preflight checks passed. Fixture remains only in ignored .local."
