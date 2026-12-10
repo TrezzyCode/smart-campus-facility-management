@@ -10,9 +10,13 @@ import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 import time
+import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
-BIN = Path(r'C:\Program Files\PostgreSQL\17\bin')
+_psql = shutil.which('psql')
+BIN = Path(os.environ.get('UNISERVE_PG_BIN') or (
+    str(Path(_psql).parent) if _psql else
+    str(Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'PostgreSQL/17/bin')))
 M = ROOT / 'supabase/migrations'
 
 

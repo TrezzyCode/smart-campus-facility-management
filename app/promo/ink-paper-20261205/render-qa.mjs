@@ -3,7 +3,7 @@ import {openBrowser,renderStill,selectComposition,renderMedia} from '@remotion/r
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const cwd=process.cwd();
-const browser=await openBrowser('chrome',{browserExecutable:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const browser=await openBrowser('chrome',{browserExecutable:process.env.CHROME_PATH});
 try {
   const serveUrl=await bundle({entryPoint:resolve(cwd,'src/index.ts'),publicDir:resolve(cwd,'public')});
   const composition=await selectComposition({serveUrl,id:'UniServeFilm',puppeteerInstance:browser});

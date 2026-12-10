@@ -818,12 +818,23 @@ class CampusServiceRepository {
     }
   }
 
+  void _requireMaintenanceAccount() {
+    if (_accountId == null || _client.auth.currentUser?.id != _accountId) {
+      throw const CampusServiceFailure(
+        'Your account changed. Reopen maintenance reports.',
+      );
+    }
+  }
+
   Future<List<MaintenanceRequestItem>> maintenanceRequests() async {
+    _requireMaintenanceAccount();
     try {
       final rows = await _client
           .from('maintenance_requests')
           .select('id,location,description,photo_path,status,created_at')
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .timeout(const Duration(seconds: 15));
+      _requireMaintenanceAccount();
       return (rows as List<dynamic>)
           .map(
             (row) =>
@@ -831,7 +842,11 @@ class CampusServiceRepository {
           )
           .toList();
     } on PostgrestException catch (error) {
-      throw CampusServiceFailure(_messageFor(error));
+      throw CampusServiceFailure(
+        error.code == 'PGRST202' || error.code == '42883'
+            ? 'Maintenance updates are unavailable. The project administrator must install database migration 033.'
+            : _messageFor(error),
+      );
     }
   }
 
@@ -841,29 +856,45 @@ class CampusServiceRepository {
     required String description,
     String? photoPath,
   }) async {
+    _requireMaintenanceAccount();
     try {
-      await _client.rpc<Object?>(
-        'update_maintenance_request',
-        params: {
-          'target_request_id': id,
-          'request_location': location.trim(),
-          'request_description': description.trim(),
-          'request_photo_path': photoPath,
-        },
-      );
+      await _client
+          .rpc<Object?>(
+            'update_maintenance_request',
+            params: {
+              'target_request_id': id,
+              'request_location': location.trim(),
+              'request_description': description.trim(),
+              'request_photo_path': photoPath,
+            },
+          )
+          .timeout(const Duration(seconds: 15));
+      _requireMaintenanceAccount();
     } on PostgrestException catch (error) {
-      throw CampusServiceFailure(_messageFor(error));
+      throw CampusServiceFailure(
+        error.code == 'PGRST202' || error.code == '42883'
+            ? 'Maintenance updates are unavailable. The project administrator must install database migration 033.'
+            : _messageFor(error),
+      );
     }
   }
 
   Future<void> deleteMaintenanceRequest(String id) async {
+    _requireMaintenanceAccount();
     try {
-      await _client.rpc<Object?>(
-        'delete_maintenance_request',
-        params: {'target_request_id': id},
-      );
+      await _client
+          .rpc<Object?>(
+            'delete_maintenance_request',
+            params: {'target_request_id': id},
+          )
+          .timeout(const Duration(seconds: 15));
+      _requireMaintenanceAccount();
     } on PostgrestException catch (error) {
-      throw CampusServiceFailure(_messageFor(error));
+      throw CampusServiceFailure(
+        error.code == 'PGRST202' || error.code == '42883'
+            ? 'Maintenance updates are unavailable. The project administrator must install database migration 033.'
+            : _messageFor(error),
+      );
     }
   }
 
@@ -871,13 +902,21 @@ class CampusServiceRepository {
     required String id,
     required String status,
   }) async {
+    _requireMaintenanceAccount();
     try {
-      await _client.rpc<Object?>(
-        'update_maintenance_request_status',
-        params: {'target_request_id': id, 'next_status': status},
-      );
+      await _client
+          .rpc<Object?>(
+            'update_maintenance_request_status',
+            params: {'target_request_id': id, 'next_status': status},
+          )
+          .timeout(const Duration(seconds: 15));
+      _requireMaintenanceAccount();
     } on PostgrestException catch (error) {
-      throw CampusServiceFailure(_messageFor(error));
+      throw CampusServiceFailure(
+        error.code == 'PGRST202' || error.code == '42883'
+            ? 'Maintenance updates are unavailable. The project administrator must install database migration 033.'
+            : _messageFor(error),
+      );
     }
   }
 

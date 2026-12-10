@@ -3,13 +3,15 @@
   "private": true,
   "version": "2.0.0",
   "scripts": {
-    "render": "remotion render src/index.ts UniServeFilm out/uniserve-product-silent.mp4 --muted --codec=h264 --crf=18 --concurrency=4 --browser-executable=\"C:/Program Files/Google/Chrome/Application/chrome.exe\"",
-    "still": "remotion still src/index.ts UniServeFilm --browser-executable=\"C:/Program Files/Google/Chrome/Application/chrome.exe\""
+    "render": "remotion render src/index.ts UniServeFilm out/uniserve-product-silent.mp4 --muted --codec=h264 --crf=18 --concurrency=4",
+    "still": "remotion still src/index.ts UniServeFilm"
   },
   "dependencies": {
     "@remotion/cli": "4.0.484",
     "remotion": "4.0.484",
     "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "react-dom": "19.2.7",
+    "@remotion/bundler": "4.0.484",
+    "@remotion/renderer": "4.0.484"
   }
 }

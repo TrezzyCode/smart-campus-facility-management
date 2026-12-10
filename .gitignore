@@ -1,3 +1,19 @@
 # Local skill installation staging and reference-processing workspace
 /.skill-install-stage*/
 /work/
+
+# Local archives, private configuration and internal workflow instructions
+/design/
+/outputs/
+/AGENTS.md
+**/.local/
+**/node_modules/
+**/.env
+**/.env.*
+**/google-services.json
+**/GoogleService-Info.plist
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
