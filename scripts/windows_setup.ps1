@@ -3,7 +3,7 @@ param(
     [switch]$Check, [switch]$Preview, [switch]$WithEmulator,
     [switch]$NoOpen, [switch]$NoPause, [switch]$Isolated, [switch]$AcceptStudioTerms,
     [string]$ConfigPath, [string]$FlutterPath, [string]$StudioPath,
-    [string]$AndroidSdkPath, [string]$ToolsRoot, [string]$JdkPath
+    [string]$AndroidSdkPath, [string]$ToolsRoot, [string]$JdkPath, [string]$DownloadCache
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -14,6 +14,8 @@ Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Archive\Microsoft
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $repo = Split-Path $PSScriptRoot -Parent
 $app = Join-Path $repo 'app'
+$script:DownloadCache=if($DownloadCache){[IO.Path]::GetFullPath($DownloadCache)}else{Join-Path $repo 'tool-cache'}
+$script:DownloadSearchDirectories=if($Isolated){@()}else{@(Get-DownloadDirectories)}
 $local = Join-Path $app '.local\setup'
 $statePath = Join-Path $local 'state.json'
 $saved = @{}
@@ -92,7 +94,7 @@ try {
         $configured = -not $Preview -and (Test-Path -LiteralPath $configTarget)
         if ($configured) { [void](Read-BackendConfig $configTarget) }
         if($Isolated){foreach($directory in @($env:USERPROFILE,$env:APPDATA,$env:LOCALAPPDATA,$env:ANDROID_USER_HOME,$env:ANDROID_AVD_HOME)){[IO.Directory]::CreateDirectory($directory)|Out-Null}}
-        if (-not $git) { $git=Install-ManagedGit $ToolsRoot }
+        if (-not $git) { $git=Install-ManagedGit $ToolsRoot } else { Write-Host ('Reusing installed Git: '+$git) }
         $env:PATH = (Split-Path $git -Parent)+';'+$env:PATH
         if (-not $studio) { $studio=Install-ManagedStudio $ToolsRoot -AcceptTerms:$AcceptStudioTerms }
         if(-not (Test-Path -LiteralPath (Join-Path $studio 'product-info.json'))){
@@ -111,6 +113,7 @@ try {
         Write-Host "IDE Java: $($ideJava.Root) (Java $($ideJava.Major))"
         $env:STUDIO_JDK=$ideJava.Root
         $env:JAVA_HOME=$jdk; $env:ANDROID_HOME=$AndroidSdkPath; $env:ANDROID_SDK_ROOT=$AndroidSdkPath
+        if ($flutter) { Write-Host ('Reusing Flutter '+$script:FlutterVersion+': '+$flutter) }
         if (-not $flutter) {
             if ($ToolsRoot -match '[^\x00-\x7F]|\s') { throw 'Flutter needs an ASCII SDK folder without spaces. Rerun with -ToolsRoot C:\UniServeTools (or another writable folder).' }
             [IO.Directory]::CreateDirectory($ToolsRoot) | Out-Null
@@ -148,9 +151,12 @@ try {
             [IO.Directory]::CreateDirectory($target) | Out-Null
             Get-ChildItem -LiteralPath (Join-Path $stage 'cmdline-tools') -Force | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force }
         }
-        Write-Host 'Review licenses for the required Android packages below and answer prompts yourself.'
         $missing = @(Get-MissingAndroidPackages $AndroidSdkPath)
-        if ($missing.Count) { Invoke-Tool $sdkManager (@(('--sdk_root='+$AndroidSdkPath),'--install') + $missing) -Interactive }
+        if ($missing.Count) {
+            Write-Host ('Installing missing Android packages: '+($missing -join ', '))
+            Write-Host 'Review licenses for the required Android packages below and answer prompts yourself.'
+            Invoke-Tool $sdkManager (@(('--sdk_root='+$AndroidSdkPath),'--install') + $missing) -Interactive
+        } else { Write-Host 'Required Android SDK packages are present; skipping SDK downloads.' }
         if (@(Get-MissingAndroidPackages $AndroidSdkPath).Count) { throw 'Some Android packages are still missing. Check license/download output and rerun.' }
         $info = Get-Content -LiteralPath (Join-Path $studio 'product-info.json') -Raw | ConvertFrom-Json
         $profile = Join-Path $ToolsRoot ('ide\'+$info.dataDirectoryName)

@@ -22,3 +22,6 @@
 /export_apk.bat
 /scripts/export_apk.ps1
 /scripts/test_export_apk.ps1
+
+# Optional offline installer archives; never publish SDK/tool ZIPs
+/tool-cache/

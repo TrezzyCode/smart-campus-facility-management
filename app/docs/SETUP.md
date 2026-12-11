@@ -17,6 +17,32 @@ No author-specific installation folder is required.
    APK, then opens the `app` project in Android Studio. Select **UniServe Ready**,
    choose an Android device and press **Run**.
 
+### Reuse existing tools and downloads
+
+The assistant checks installed compatible tools before downloading. It also looks
+for Flutter SDKs extracted under common development folders or **Downloads**, and
+checks both the normal Downloads folder and a Windows-redirected Downloads folder
+for matching installer ZIPs. An archive must match the official expected checksum.
+It is not a full-drive scan; custom SDK locations can be supplied with
+`-FlutterPath`, `-StudioPath` or `-AndroidSdkPath`.
+
+To transfer installers from another PC, copy completed ZIPs into a **tool-cache**
+folder beside `START_HERE.bat`. You may also use
+`START_HERE.bat -DownloadCache "<your-cache-folder>"`. The helper accepts its own
+cache filenames or original vendor ZIP filenames and validates each before use.
+`tool-cache` is ignored by Git. For example, the fixed Flutter SDK archive can be
+named `flutter-3.47.9.zip` or `flutter_windows_3.47.9-stable.zip`. The helper's
+managed archives are normally under `%LOCALAPPDATA%/UniServe/dev/downloads`;
+`app/.local/setup/state.json` records a custom tool directory.
+
+Interrupted downloads keep their `.part` files and resume on rerun when the server
+supports HTTP ranges. Transfers below 128 KiB/s for 45 seconds reconnect, with up
+to four attempts. Temporary server failures retain saved bytes. A server that
+cannot resume may require a fresh transfer. Changed archive versions or failed
+hashes are not reused. Checksums remain mandatory and HTTPS validation is enabled.
+This reduces repeated downloads; it cannot guarantee a faster internet route.
+Do not run two setup instances against the same tool folder simultaneously.
+
 ### Connect another computer to the existing backend
 
 Copy `app/config/app_config.local.json` from the working computer separately from

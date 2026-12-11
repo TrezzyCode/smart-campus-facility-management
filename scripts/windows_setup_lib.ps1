@@ -21,7 +21,11 @@ function Invoke-Tool([string]$Command, [string[]]$Arguments, [switch]$Capture, [
         $code = $LASTEXITCODE
     } finally { $ErrorActionPreference = $previous }
     if ($code -ne 0 -and $Capture) { Write-Host $output }
-    if ($code -ne 0) { throw "Tool failed (exit $code): $([IO.Path]::GetFileName($Command)). Review output and rerun START_HERE.bat." }
+    if ($code -ne 0) {
+        $failure=[Exception]::new("Tool failed (exit $code): $([IO.Path]::GetFileName($Command)). Review output and rerun START_HERE.bat.")
+        $failure.Data['ExitCode']=$code
+        throw $failure
+    }
     if ($Capture) { return $output }
 }
 function Resolve-FlutterPath([string]$Candidate) {
@@ -35,6 +39,14 @@ function Resolve-FlutterPath([string]$Candidate) {
     } catch {}
     return $null
 }
+function Get-DownloadDirectories {
+    $directories=@(Join-Path $env:USERPROFILE 'Downloads')
+    try {
+        $known=Get-ItemPropertyValue -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -Name '{374DE290-123F-4565-9164-39C4925E467B}' -ErrorAction Stop
+        if($known){$directories+=[Environment]::ExpandEnvironmentVariables($known)}
+    } catch {}
+    return $directories | Select-Object -Unique
+}
 function Find-Flutter([string]$Explicit, [string]$App, [string]$Tools, $Saved) {
     if ($Explicit) {
         $result = Resolve-FlutterPath $Explicit
@@ -42,6 +54,9 @@ function Find-Flutter([string]$Explicit, [string]$App, [string]$Tools, $Saved) {
         return $result
     }
     $candidates = @($Saved.flutter, (Join-Path $Tools 'flutter-3.47.9\flutter'), (Join-Path $App '.fvm\flutter_sdk'), $env:FLUTTER_ROOT)
+    foreach($base in @('develop','development','dev')){$candidates+=Join-Path $env:USERPROFILE ($base+'\flutter')}
+    foreach($base in @('src','dev','tools')){$candidates+=Join-Path ($env:SystemDrive+'\') ($base+'\flutter')}
+    foreach($directory in @(Get-DownloadDirectories)){$candidates+=Join-Path $directory 'flutter'}
     $properties = Join-Path $App 'android\local.properties'
     if (Test-Path -LiteralPath $properties) {
         $line = Get-Content -LiteralPath $properties | Where-Object { $_ -match '^flutter\.sdk=' } | Select-Object -First 1
@@ -100,19 +115,75 @@ function Get-AndroidToolsArchive([xml]$Manifest) {
     $algorithm = if ($hash -match '^[0-9a-fA-F]{40}$') { 'SHA1' } elseif ($hash -match '^[0-9a-fA-F]{64}$') { 'SHA256' } else { throw 'Android archive checksum is invalid.' }
     return @{ Url = 'https://dl.google.com/android/repository/' + $complete.url; Hash = $hash; Algorithm = $algorithm }
 }
-function Get-VerifiedDownload($Archive, [string]$Destination) {
-    if (Test-Path -LiteralPath $Destination) {
-        if ((Get-FileHash -LiteralPath $Destination -Algorithm $Archive.Algorithm).Hash -eq $Archive.Hash) { return }
-    }
-    if ($Archive.Url -notmatch '^https://(storage\.googleapis\.com/flutter_infra_release/releases/|dl\.google\.com/android/|edgedl\.me\.gvt1\.com/android/|redirector\.gvt1\.com/android/|github\.com/(git-for-windows/git|adoptium/temurin[0-9]+-binaries)/releases/download/)') { throw 'Unexpected tool download source.' }
-    [IO.Directory]::CreateDirectory((Split-Path $Destination -Parent)) | Out-Null
-    $part = $Destination + '.part'
-    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
-    if ($curl) { Invoke-Tool $curl.Source @('--fail','--location','--proto','=https','--proto-redir','=https','--retry','3','--connect-timeout','30','--output',$part,$Archive.Url) }
-    else { Invoke-WebRequest -Uri $Archive.Url -OutFile $part -UseBasicParsing -TimeoutSec 1800 }
-    if ((Get-FileHash -LiteralPath $part -Algorithm $Archive.Algorithm).Hash -ne $Archive.Hash) { throw 'Downloaded tool checksum did not match official metadata. Rerun to download again.' }
-    Move-Item -LiteralPath $part -Destination $Destination -Force
+function Test-DownloadHash([string]$Path,$Archive) {
+    return (Test-Path -LiteralPath $Path -PathType Leaf) -and ((Get-FileHash -LiteralPath $Path -Algorithm $Archive.Algorithm).Hash -ieq $Archive.Hash)
 }
+function Get-VerifiedDownload($Archive, [string]$Destination) {
+    if ($Archive.Url -notmatch '^https://(storage\.googleapis\.com/flutter_infra_release/releases/|dl\.google\.com/android/|edgedl\.me\.gvt1\.com/android/|redirector\.gvt1\.com/android/|github\.com/(git-for-windows/git|adoptium/temurin[0-9]+-binaries)/releases/download/)') { throw 'Unexpected tool download source.' }
+    if ($Archive.Algorithm -notin @('SHA1','SHA256') -or $Archive.Hash -notmatch '^[a-fA-F0-9]+$' -or $Archive.Hash.Length -ne $(if($Archive.Algorithm -eq 'SHA1'){40}else{64})) { throw 'Invalid official archive checksum.' }
+    if (Test-DownloadHash $Destination $Archive) { Write-Host ('Reusing verified archive: '+[IO.Path]::GetFileName($Destination)); return }
+    [IO.Directory]::CreateDirectory((Split-Path $Destination -Parent)) | Out-Null
+    $searchDirectories=@($script:DownloadCache)+@($script:DownloadSearchDirectories) | Where-Object {$_} | Select-Object -Unique
+    if ($searchDirectories) {
+        $names=@([IO.Path]::GetFileName($Destination),[Uri]::UnescapeDataString(([Uri]$Archive.Url).Segments[-1])) | Select-Object -Unique
+        foreach($directory in $searchDirectories){foreach($name in $names){
+            if($name -match '[/\\]' -or [IO.Path]::GetFileName($name) -ne $name){continue}
+            $cached=Join-Path $directory $name
+            if(Test-DownloadHash $cached $Archive){
+                Write-Host ('Using verified local tool cache: '+$name)
+                Copy-Item -LiteralPath $cached -Destination $Destination -Force
+                return
+            }
+        }}
+    }
+    $part=$Destination+'.part'; $identityPath=$part+'.json'
+    $identity=$Archive.Algorithm+':'+$Archive.Hash.ToLowerInvariant()
+    if(Test-Path -LiteralPath $identityPath){
+        try{$previous=Get-Content -LiteralPath $identityPath -Raw | ConvertFrom-Json}catch{$previous=$null}
+        if($previous.identity -ne $identity -and (Test-Path -LiteralPath $part)){Remove-Item -LiteralPath $part -Force}
+    }
+    Write-Utf8 $identityPath (@{identity=$identity} | ConvertTo-Json -Compress)
+    # Recover a complete file if the last run stopped before promotion.
+    if(Test-DownloadHash $part $Archive){Move-Item -LiteralPath $part -Destination $Destination -Force; Remove-Item -LiteralPath $identityPath -Force; return}
+    $curl=Get-Command curl.exe -ErrorAction SilentlyContinue
+    if($curl){
+        for($attempt=1;$attempt -le 4;$attempt++){
+            $offset=if(Test-Path -LiteralPath $part){(Get-Item -LiteralPath $part).Length}else{0}
+            Write-Host ('Downloading {0} (attempt {1}/4, saved {2:N1} MB)' -f [IO.Path]::GetFileName($Destination),$attempt,($offset/1MB))
+            $arguments=@('--fail','--location','--proto','=https','--proto-redir','=https','--connect-timeout','30','--speed-limit','131072','--speed-time','45','--dump-header',($part+'.headers'),'--output',$part)
+            if($offset -gt 0){$arguments+=@('--continue-at','-')}
+            $arguments+=$Archive.Url
+            try {Invoke-Tool $curl.Source $arguments; break}
+            catch {
+                $code=$_.Exception.Data['ExitCode']
+                $httpStatus=0
+                if(Test-Path -LiteralPath ($part+'.headers')){
+                    $statuses=[regex]::Matches((Get-Content -LiteralPath ($part+'.headers') -Raw),'(?m)^HTTP/\S+\s+(\d+)')
+                    if($statuses.Count){$httpStatus=[int]$statuses[$statuses.Count-1].Groups[1].Value}
+                }
+                if($code -eq 33 -or ($code -eq 22 -and $httpStatus -eq 416 -and $offset -gt 0)){
+                    # Range unsupported/stale offset: retry the same approved URL cleanly.
+                    if(Test-Path -LiteralPath $part){Remove-Item -LiteralPath $part -Force}
+                    Write-Host 'Server could not resume this archive; retrying from the beginning.'
+                } elseif(($code -notin @(5,6,7,18,28,35,52,55,56,92) -and -not($code -eq 22 -and $httpStatus -in @(408,429,500,502,503,504))) -or $attempt -eq 4){throw}
+                if($attempt -eq 4){throw}
+                Write-Host 'Connection interrupted or persistently slow; reconnecting with saved progress.'
+            }
+        }
+    } else {
+        Write-Host 'Windows curl is unavailable; downloading without resume support.'
+        Invoke-WebRequest -Uri $Archive.Url -OutFile $part -UseBasicParsing -TimeoutSec 1800
+    }
+    if(-not(Test-DownloadHash $part $Archive)){
+        if(Test-Path -LiteralPath $part){Remove-Item -LiteralPath $part -Force}
+        Remove-Item -LiteralPath $identityPath -Force
+        throw 'Downloaded tool checksum did not match official metadata. The invalid file was discarded; rerun to download again.'
+    }
+    Move-Item -LiteralPath $part -Destination $Destination -Force
+    Remove-Item -LiteralPath $identityPath -Force
+    if(Test-Path -LiteralPath ($part+'.headers')){Remove-Item -LiteralPath ($part+'.headers') -Force}
+}
+
 function Read-BackendConfig([string]$Path) {
     try { $data = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json } catch { throw 'Backend JSON is missing or invalid. Select your own client configuration file.' }
     $uri = $null
@@ -128,9 +199,17 @@ function Read-BackendConfig([string]$Path) {
     return $data
 }
 function Get-MissingAndroidPackages([string]$Sdk) {
-    $markers = @{'platform-tools'='platform-tools\adb.exe';'platforms;android-36'='platforms\android-36\android.jar';'build-tools;36.0.0'='build-tools\36.0.0\aapt2.exe';'ndk;28.2.13676358'='ndk\28.2.13676358\source.properties'}
-    foreach ($name in $script:AndroidPackages) { if (-not (Test-Path -LiteralPath (Join-Path $Sdk $markers[$name]))) { $name } }
+    $markers=@{
+        'platform-tools'=@('platform-tools\adb.exe','platform-tools\source.properties')
+        'platforms;android-36'=@('platforms\android-36\android.jar','platforms\android-36\source.properties')
+        'build-tools;36.0.0'=@('build-tools\36.0.0\aapt2.exe','build-tools\36.0.0\apksigner.bat')
+        'ndk;28.2.13676358'=@('ndk\28.2.13676358\source.properties','ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe')
+    }
+    foreach($name in $script:AndroidPackages){
+        if(@($markers[$name] | Where-Object {-not(Test-Path -LiteralPath (Join-Path $Sdk $_) -PathType Leaf)}).Count){$name}
+    }
 }
+
 function Set-XmlComponent([xml]$Document, [string]$Name, [string]$OuterXml) {
     $existing = $Document.project.SelectSingleNode("component[@name='$Name']")
     $replacement = $Document.ImportNode(([xml]$OuterXml).DocumentElement,$true)
