@@ -118,6 +118,12 @@ function Get-AndroidToolsArchive([xml]$Manifest) {
 function Test-DownloadHash([string]$Path,$Archive) {
     return (Test-Path -LiteralPath $Path -PathType Leaf) -and ((Get-FileHash -LiteralPath $Path -Algorithm $Archive.Algorithm).Hash -ieq $Archive.Hash)
 }
+function Get-DownloadCurlArguments([string]$Url,[string]$Part,[long]$Offset) {
+    # A slow connection is useful progress; reconnect only after a prolonged stall.
+    $arguments=@('--fail','--location','--proto','=https','--proto-redir','=https','--connect-timeout','30','--speed-limit','1','--speed-time','180','--dump-header',($Part+'.headers'),'--output',$Part)
+    if($Offset -gt 0){$arguments+=@('--continue-at','-')}
+    return $arguments+@($Url)
+}
 function Get-VerifiedDownload($Archive, [string]$Destination) {
     if ($Archive.Url -notmatch '^https://(storage\.googleapis\.com/flutter_infra_release/releases/|dl\.google\.com/android/|edgedl\.me\.gvt1\.com/android/|redirector\.gvt1\.com/android/|github\.com/(git-for-windows/git|adoptium/temurin[0-9]+-binaries)/releases/download/)') { throw 'Unexpected tool download source.' }
     if ($Archive.Algorithm -notin @('SHA1','SHA256') -or $Archive.Hash -notmatch '^[a-fA-F0-9]+$' -or $Archive.Hash.Length -ne $(if($Archive.Algorithm -eq 'SHA1'){40}else{64})) { throw 'Invalid official archive checksum.' }
@@ -147,12 +153,11 @@ function Get-VerifiedDownload($Archive, [string]$Destination) {
     if(Test-DownloadHash $part $Archive){Move-Item -LiteralPath $part -Destination $Destination -Force; Remove-Item -LiteralPath $identityPath -Force; return}
     $curl=Get-Command curl.exe -ErrorAction SilentlyContinue
     if($curl){
+        Write-Host 'Slow connections are allowed. Only a 3-minute transfer stall triggers a reconnect.'
         for($attempt=1;$attempt -le 4;$attempt++){
             $offset=if(Test-Path -LiteralPath $part){(Get-Item -LiteralPath $part).Length}else{0}
             Write-Host ('Downloading {0} (attempt {1}/4, saved {2:N1} MB)' -f [IO.Path]::GetFileName($Destination),$attempt,($offset/1MB))
-            $arguments=@('--fail','--location','--proto','=https','--proto-redir','=https','--connect-timeout','30','--speed-limit','131072','--speed-time','45','--dump-header',($part+'.headers'),'--output',$part)
-            if($offset -gt 0){$arguments+=@('--continue-at','-')}
-            $arguments+=$Archive.Url
+            $arguments=Get-DownloadCurlArguments $Archive.Url $part $offset
             try {Invoke-Tool $curl.Source $arguments; break}
             catch {
                 $code=$_.Exception.Data['ExitCode']
@@ -165,9 +170,9 @@ function Get-VerifiedDownload($Archive, [string]$Destination) {
                     # Range unsupported/stale offset: retry the same approved URL cleanly.
                     if(Test-Path -LiteralPath $part){Remove-Item -LiteralPath $part -Force}
                     Write-Host 'Server could not resume this archive; retrying from the beginning.'
-                } elseif(($code -notin @(5,6,7,18,28,35,52,55,56,92) -and -not($code -eq 22 -and $httpStatus -in @(408,429,500,502,503,504))) -or $attempt -eq 4){throw}
-                if($attempt -eq 4){throw}
-                Write-Host 'Connection interrupted or persistently slow; reconnecting with saved progress.'
+                } elseif($code -notin @(5,6,7,18,28,35,52,55,56,92) -and -not($code -eq 22 -and $httpStatus -in @(408,429,500,502,503,504))){throw}
+                if($attempt -eq 4){Write-Host ('Retries exhausted; partial download kept at: '+$part); throw}
+                Write-Host 'Connection interrupted or stalled; reconnecting with saved progress.'
             }
         }
     } else {

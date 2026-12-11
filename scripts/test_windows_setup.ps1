@@ -113,6 +113,8 @@ try {
     $failedBackend=Run-Setup @('-ConfigPath',$config,'-NoOpen')
     Assert ($failedBackend.Code -ne 0 -and $failedBackend.Output -match 'exit 13' -and $failedBackend.Output -notmatch 'Debug build passed') 'failed backend check prevents a misleading ready result'
 } finally { $env:UNISERVE_SETUP_TEST_AUTH_FAIL=$previousFailure }
+$slowArguments=Get-DownloadCurlArguments 'https://dl.google.com/android/repository/fixture.zip' (Join-Path $fixture 'slow.part') 4096
+Assert ($slowArguments[[Array]::IndexOf($slowArguments,'--speed-limit')+1] -eq '1' -and $slowArguments[[Array]::IndexOf($slowArguments,'--speed-time')+1] -eq '180' -and $slowArguments -contains '--continue-at') 'slow but progressing connections are allowed for resumable downloads'
 $originalTool=(Get-Command Invoke-Tool).ScriptBlock
 $script:pluginFixture=Join-Path $fixture 'fresh-profile'
 $script:pluginArguments=$null
@@ -178,6 +180,21 @@ try {
     Get-VerifiedDownload $script:downloadArchive $destination
     Assert ($script:downloadCalls[0] -notcontains '--continue-at') 'changed official checksum discards an incompatible partial archive'
 } finally {Set-Item Function:Invoke-Tool $originalTool; $script:DownloadCache=$null}
+# Real native-process failures must follow the same retry path as simulated failures.
+$nativeBin=Join-Path $fixture 'native-curl'; [IO.Directory]::CreateDirectory($nativeBin)|Out-Null
+Add-Type -TypeDefinition 'using System; using System.IO; using System.Text; public class SetupNativeCurlFixture { public static int Main(string[] args) { int p=Array.IndexOf(args,"--output"); if(p<0)return 12; string output=args[p+1]; string marker=output+".calls"; int calls=File.Exists(marker)?Int32.Parse(File.ReadAllText(marker)):0; File.WriteAllText(marker,(calls+1).ToString()); if(calls==0 || Environment.GetEnvironmentVariable("UNISERVE_SETUP_NATIVE_ALWAYS_FAIL")=="1") { File.AppendAllText(output,"verified",new UTF8Encoding(false)); Console.Error.WriteLine("fixture native curl timeout"); return 28; } if(Array.IndexOf(args,"--continue-at")<0)return 13; File.WriteAllText(output,"verified installer fixture",new UTF8Encoding(false)); return 0; } }' -OutputAssembly (Join-Path $nativeBin 'curl.exe') -OutputType ConsoleApplication
+$originalPath=$env:PATH
+$originalAlwaysFail=$env:UNISERVE_SETUP_NATIVE_ALWAYS_FAIL
+try {
+    $env:PATH=$nativeBin+';'+$env:PATH
+    $destination=Join-Path $fixture 'native-resume.zip'
+    Get-VerifiedDownload $script:downloadArchive $destination
+    Assert ((Get-Content ($destination+'.part.calls')) -eq '2' -and (Test-DownloadHash $destination $script:downloadArchive)) 'real native exit28 propagates and retries saved bytes successfully'
+    $env:UNISERVE_SETUP_NATIVE_ALWAYS_FAIL='1'
+    $destination=Join-Path $fixture 'native-exhausted.zip'
+    Reject {Get-VerifiedDownload $script:downloadArchive $destination} 'repeated real native timeouts remain bounded'
+    Assert ((Get-Content ($destination+'.part.calls')) -eq '4' -and (Get-Item ($destination+'.part')).Length -gt 0 -and -not(Test-Path $destination)) 'all failed attempts preserve partial bytes without promoting an invalid archive'
+} finally {$env:PATH=$originalPath; $env:UNISERVE_SETUP_NATIVE_ALWAYS_FAIL=$originalAlwaysFail}
 $script:badPart=Join-Path $fixture 'broken.zip.part'
 function Invoke-Tool([string]$Command,[string[]]$Arguments,[switch]$Capture) { Write-Utf8 $script:badPart 'tampered download' }
 try { Reject { Get-VerifiedDownload @{Url='https://dl.google.com/android/repository/example.zip';Hash=('a'*64);Algorithm='SHA256'} (Join-Path $fixture 'broken.zip') } 'incorrect downloaded checksum stops preparation' } finally { Set-Item Function:Invoke-Tool $originalTool }

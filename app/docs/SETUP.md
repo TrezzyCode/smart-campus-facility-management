@@ -36,8 +36,10 @@ managed archives are normally under `%LOCALAPPDATA%/UniServe/dev/downloads`;
 `app/.local/setup/state.json` records a custom tool directory.
 
 Interrupted downloads keep their `.part` files and resume on rerun when the server
-supports HTTP ranges. Transfers below 128 KiB/s for 45 seconds reconnect, with up
-to four attempts. Temporary server failures retain saved bytes. A server that
+supports HTTP ranges. Slow transfers are allowed: only a transfer below one byte
+per second for three minutes reconnects, with up to four attempts. A continuing
+20–100 KiB/s download is not rejected for being slow. Temporary server failures
+retain saved bytes. A server that
 cannot resume may require a fresh transfer. Changed archive versions or failed
 hashes are not reused. Checksums remain mandatory and HTTPS validation is enabled.
 This reduces repeated downloads; it cannot guarantee a faster internet route.

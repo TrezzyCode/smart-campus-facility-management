@@ -122,7 +122,7 @@ signing key; store distribution requires your own private release signing setup.
 - [Security and configuration](SECURITY.md)
 
 The application was checked with 144 Flutter tests and clean-source Debug/Release
-builds. The Windows assistant passed 52 setup regression checks and a real isolated
+builds. The Windows assistant passed 56 setup regression checks and a real isolated
 installation of Git, Android Studio, Flutter, Android SDK and IDE plugins. A fresh
 pub/Gradle cache produced a Debug APK, and the actual IDE opened the project with
 **UniServe Ready** selected. Official installer archives were cached; installed
