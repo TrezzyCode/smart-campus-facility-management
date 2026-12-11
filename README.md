@@ -26,6 +26,12 @@ the verified build target; iOS packaging has not been configured in this reposit
 
 ## Getting started
 
+**Windows shortcut:** extract the entire repository and double-click
+**START_HERE.bat**. Choose preview or import your own backend JSON, review license
+prompts, and let it prepare tools, build a Debug APK and open Android Studio.
+Then choose a device and run **UniServe Ready**. See the
+[setup assistant guide](app/docs/SETUP.md#windows-setup-assistant).
+
 Requires **Flutter 3.47.9 / Dart 3.13.7**, Android Studio with Flutter/Dart plugins,
 Android SDK 36, Build-Tools 36.0.0 and NDK 28.2.13676358. See the
 [detailed installation guide](app/docs/SETUP.md) if these tools are not installed.
@@ -114,9 +120,13 @@ signing key; store distribution requires your own private release signing setup.
 - [Security and configuration](SECURITY.md)
 
 The application was checked with 144 Flutter tests and clean-source Debug/Release
-builds using installed tool caches. The separate Windows setup assistant's full
-first-install/IDE/device workflow remains under verification; these checks do not
-represent a completed test on a blank physical Windows computer.
+builds. The Windows assistant passed 37 setup regression checks and a real isolated
+installation of Git, Android Studio, Flutter, Android SDK and IDE plugins. A fresh
+pub/Gradle cache produced a Debug APK, and the actual IDE opened the project with
+**UniServe Ready** selected. Official installer archives were cached; installed
+tools and dependency caches were isolated. This was an existing Windows host, not
+a blank Windows VM or another physical PC. Android device execution remains a
+separate check.
 
 This academic project includes third-party licenses with its source. No blanket
 license for the entire repository is currently declared.

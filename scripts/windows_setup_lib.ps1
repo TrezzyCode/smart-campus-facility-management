@@ -1,15 +1,19 @@
-# Windows PowerShell 5.1 helpers; no personal endpoints or credentials.
+﻿# Windows PowerShell 5.1 helpers; no personal endpoints or credentials.
 $script:FlutterVersion = '3.47.9'
 $script:AndroidPackages = @('platform-tools','platforms;android-36','build-tools;36.0.0','ndk;28.2.13676358')
 function Write-Utf8([string]$Path, [string]$Text) {
     [IO.Directory]::CreateDirectory((Split-Path $Path -Parent)) | Out-Null
     [IO.File]::WriteAllText($Path, $Text, [Text.UTF8Encoding]::new($false))
 }
-function Invoke-Tool([string]$Command, [string[]]$Arguments, [switch]$Capture) {
+function Invoke-Tool([string]$Command, [string[]]$Arguments, [switch]$Capture, [switch]$Interactive) {
     $previous = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
-        if ($Capture) { $output = (& $Command @Arguments 2>&1 | Out-String) }
+        if ($Interactive) { & $Command @Arguments }
+        elseif ($Capture) { $output = (& $Command @Arguments 2>&1 | ForEach-Object {
+            $line=if($_ -is [Management.Automation.ErrorRecord]){$_.Exception.Message}else{$_.ToString()}
+            if($line -ne 'System.Management.Automation.RemoteException'){$line}
+        } | Out-String) }
         else { & $Command @Arguments 2>&1 | ForEach-Object {
             $line = if ($_ -is [Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_.ToString() }
             if ($line -ne 'System.Management.Automation.RemoteException') { Write-Host $line }
@@ -84,13 +88,6 @@ function Find-Git {
     }
     return $null
 }
-function Install-WinGetPackage([string]$Id) {
-    $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
-    if (-not $winget) { throw 'Windows App Installer (WinGet) is missing. Install/update App Installer from Microsoft Store, then rerun: https://aka.ms/getwinget' }
-    Write-Host "Installing $Id using Windows Package Manager. Confirm installer/UAC/terms prompts if shown."
-    Invoke-Tool $winget.Source @('install','--id',$Id,'--exact','--source','winget','--no-upgrade','--silent')
-}
-
 function Get-FlutterArchive($Manifest) {
     $release = $Manifest.releases | Where-Object { $_.version -eq $script:FlutterVersion -and $_.channel -eq 'stable' -and $_.archive -notmatch 'arm64' } | Select-Object -First 1
     if (-not $release -or $release.sha256 -notmatch '^[0-9a-fA-F]{64}$' -or $release.archive -notmatch '^stable/windows/[^/]+\.zip$') { throw 'Official Flutter manifest has no valid pinned Windows release.' }
@@ -107,7 +104,7 @@ function Get-VerifiedDownload($Archive, [string]$Destination) {
     if (Test-Path -LiteralPath $Destination) {
         if ((Get-FileHash -LiteralPath $Destination -Algorithm $Archive.Algorithm).Hash -eq $Archive.Hash) { return }
     }
-    if ($Archive.Url -notmatch '^https://(storage\.googleapis\.com/flutter_infra_release/releases/|dl\.google\.com/android/repository/)') { throw 'Unexpected tool download source.' }
+    if ($Archive.Url -notmatch '^https://(storage\.googleapis\.com/flutter_infra_release/releases/|dl\.google\.com/android/|edgedl\.me\.gvt1\.com/android/|redirector\.gvt1\.com/android/|github\.com/(git-for-windows/git|adoptium/temurin[0-9]+-binaries)/releases/download/)') { throw 'Unexpected tool download source.' }
     [IO.Directory]::CreateDirectory((Split-Path $Destination -Parent)) | Out-Null
     $part = $Destination + '.part'
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
@@ -164,13 +161,13 @@ function Get-StudioProperties([string]$Profile) {
 function Test-IdePlugin([string]$Folder) {
     return [bool](Get-ChildItem -LiteralPath $Folder -Recurse -Filter '*.jar' -ErrorAction SilentlyContinue | Select-Object -First 1)
 }
-function Ensure-IdePlugins([string]$Studio, [string]$Profile) {
+function Ensure-IdePlugins([string]$Studio, [string]$Profile, [switch]$Fresh) {
     $target = Join-Path $Profile 'plugins'
     $info = Get-Content -LiteralPath (Join-Path $Studio 'product-info.json') -Raw | ConvertFrom-Json
     $existing = Join-Path $env:APPDATA ('Google\'+$info.dataDirectoryName+'\plugins')
     foreach ($folder in @('Dart','flutter-intellij')) {
         $destination = Join-Path $target $folder
-        if (-not (Test-IdePlugin $destination) -and (Test-IdePlugin (Join-Path $existing $folder))) {
+        if (-not $Fresh -and -not (Test-IdePlugin $destination) -and (Test-IdePlugin (Join-Path $existing $folder))) {
             [IO.Directory]::CreateDirectory($destination) | Out-Null
             Get-ChildItem -LiteralPath (Join-Path $existing $folder) -Force | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $destination -Recurse -Force }
         }
@@ -182,4 +179,96 @@ function Ensure-IdePlugins([string]$Studio, [string]$Profile) {
     foreach ($folder in @('Dart','flutter-intellij')) {
         if (-not (Test-IdePlugin (Join-Path $target $folder))) { throw 'IDE plugin installation is incomplete. Close the UniServe IDE window and rerun this setup.' }
     }
+}
+
+# Probe launchable JDKs instead of assuming every Studio installation has jbr/.
+function Get-JdkInfo([string]$Root, [int]$Minimum=17, [int]$Maximum=25) {
+    if (-not $Root) { return $null }
+    if (Test-Path -LiteralPath $Root -PathType Leaf) { $Root = Split-Path (Split-Path $Root -Parent) -Parent }
+    $java = Join-Path $Root 'bin\java.exe'; $release = Join-Path $Root 'release'
+    if (-not (Test-Path -LiteralPath $java) -or -not (Test-Path -LiteralPath $release)) { return $null }
+    $line = Get-Content -LiteralPath $release | Where-Object { $_ -match '^JAVA_VERSION=' } | Select-Object -First 1
+    if ($line -notmatch 'JAVA_VERSION="(\d+)' -or [int]$Matches[1] -lt $Minimum -or [int]$Matches[1] -gt $Maximum) { return $null }
+    $major = [int]$Matches[1]
+    try {
+        $output = Invoke-Tool $java @('-version') -Capture
+        $actual=[regex]::Match($output,'(?im)(?:openjdk|java)\s+version\s+"?(\d+)')
+        if(-not $actual.Success -or [int]$actual.Groups[1].Value -ne $major){return $null}
+    } catch { return $null }
+    return @{ Root=[IO.Path]::GetFullPath($Root); Major=$major }
+}
+function Find-Jdk([string]$Studio, [string]$Tools, [int]$Minimum=17, [int]$Maximum=25, [switch]$Isolated, [string]$Explicit) {
+    $candidates = @($Explicit,(Join-Path $Studio 'jbr'),(Join-Path $Studio 'jre'))
+    $info = Join-Path $Studio 'product-info.json'
+    if (Test-Path -LiteralPath $info) {
+        try {
+            $product = Get-Content -LiteralPath $info -Raw | ConvertFrom-Json
+            foreach ($launch in @($product.launch | Where-Object {$_.os -eq 'Windows'})) {
+                if ($launch.javaExecutablePath) { $candidates += Split-Path (Split-Path (Join-Path $Studio $launch.javaExecutablePath) -Parent) -Parent }
+            }
+        } catch {}
+    }
+    $candidates += @(Get-ChildItem -LiteralPath $Tools -Directory -Filter 'jdk-*' -ErrorAction SilentlyContinue | ForEach-Object {$_.FullName})
+    if (-not $Isolated) {
+        $candidates += @($env:STUDIO_JDK,$env:JDK_HOME,$env:JAVA_HOME)
+        $java = Get-Command java.exe -ErrorAction SilentlyContinue
+        if ($java) { $candidates += $java.Source }
+    }
+    if ($Explicit) { $found=Get-JdkInfo $Explicit $Minimum $Maximum; if(-not $found){throw "Selected JDK is not runnable or outside Java $Minimum through $Maximum."}; return $found }
+    foreach ($candidate in $candidates) { $found=Get-JdkInfo $candidate $Minimum $Maximum; if($found){return $found} }
+    return $null
+}
+function Get-JdkArchive($Assets) {
+    $asset=@($Assets | Where-Object {$_.binary.os -eq 'windows' -and $_.binary.architecture -eq 'x64' -and $_.binary.image_type -eq 'jdk'}) | Select-Object -First 1
+    $package=$asset.binary.package
+    if ($package.link -notmatch '^https://github\.com/adoptium/temurin[0-9]+-binaries/releases/download/.+\.zip$' -or $package.checksum -notmatch '^[a-fA-F0-9]{64}$') { throw 'Official Java manifest has no valid Windows x64 JDK.' }
+    return @{Url=$package.link;Hash=$package.checksum;Algorithm='SHA256'}
+}
+function Install-ManagedJdk([string]$Tools,[int]$Major) {
+    Write-Host "Installing a verified Java $Major runtime because no suitable Java installation was found."
+    $assets=Invoke-RestMethod "https://api.adoptium.net/v3/assets/latest/$Major/hotspot?architecture=x64&image_type=jdk&os=windows&vendor=eclipse" -TimeoutSec 90
+    $zip=Join-Path $Tools "downloads\jdk-$Major.zip"
+    Get-VerifiedDownload (Get-JdkArchive $assets) $zip
+    Expand-Archive -LiteralPath $zip -DestinationPath $Tools -Force
+    $found=Get-ChildItem -LiteralPath $Tools -Directory -Filter "jdk-$Major*" | ForEach-Object {Get-JdkInfo $_.FullName $Major $Major} | Select-Object -First 1
+    if(-not $found){throw 'Java archive extraction did not produce a runnable JDK.'}
+    return $found
+}
+function Get-GitArchive($Release) {
+    $asset=$Release.assets | Where-Object {$_.name -match '^MinGit-.*-64-bit\.zip$' -and $_.name -notmatch 'busybox'} | Select-Object -First 1
+    if ($asset.browser_download_url -notmatch '^https://github\.com/git-for-windows/git/releases/download/[^/]+/MinGit-[^/]+\.zip$' -or $asset.digest -notmatch '^sha256:([a-fA-F0-9]{64})$') { throw 'Official Git release has no checksum-verified x64 archive.' }
+    return @{Url=$asset.browser_download_url;Hash=$asset.digest.Substring(7);Algorithm='SHA256'}
+}
+function Install-ManagedGit([string]$Tools) {
+    $release=Invoke-RestMethod 'https://api.github.com/repos/git-for-windows/git/releases/latest' -TimeoutSec 90
+    $zip=Join-Path $Tools 'downloads\git.zip'; Get-VerifiedDownload (Get-GitArchive $release) $zip
+    $target=Join-Path $Tools 'git'; Expand-Archive -LiteralPath $zip -DestinationPath $target -Force
+    $command=Join-Path $target 'cmd\git.exe'
+    if(-not(Test-Path -LiteralPath $command)){throw 'Git archive extraction is incomplete.'}
+    Invoke-Tool $command @('--version')
+    return $command
+}
+function Get-StudioArchive([string]$Html) {
+    $row=[regex]::Matches($Html,'<tr\b[^>]*>[\s\S]*?</tr>') | Where-Object {$_.Value -match 'android-studio[^\s<>]+-windows\.zip'} | Select-Object -First 1
+    if(-not $row){throw 'Official Studio download page has no Windows ZIP row.'}
+    $name=[regex]::Match($row.Value,'android-studio[^\s<>]+-windows\.zip').Value
+    $hash=[regex]::Match($row.Value,'\b[a-f0-9]{64}\b').Value
+    $link=[regex]::Match($Html,'href="(https://[^\"]*/'+[regex]::Escape($name)+')"').Groups[1].Value
+    if($hash.Length -ne 64 -or $link -notmatch '^https://(dl\.google\.com|edgedl\.me\.gvt1\.com|redirector\.gvt1\.com)/.+/android-studio[^/]+-windows\.zip$'){throw 'Studio download URL/checksum is invalid.'}
+    return @{Url=[Net.WebUtility]::HtmlDecode($link);Hash=$hash;Algorithm='SHA256'}
+}
+function Install-ManagedStudio([string]$Tools,[switch]$AcceptTerms) {
+    if(-not $AcceptTerms){if((Read-Host 'Review https://developer.android.com/studio/terms ; type YES to install Android Studio') -cne 'YES'){throw 'Studio terms were not accepted. No IDE was installed.'}}
+    $html=(Invoke-WebRequest 'https://developer.android.com/studio' -UseBasicParsing -TimeoutSec 90).Content
+    $zip=Join-Path $Tools 'downloads\studio.zip'; Get-VerifiedDownload (Get-StudioArchive $html) $zip
+    $target=Join-Path $Tools 'studio'; Expand-Archive -LiteralPath $zip -DestinationPath $target -Force
+    $root=Join-Path $target 'android-studio'
+    if(-not(Test-Path -LiteralPath (Join-Path $root 'bin\studio64.exe'))){throw 'Studio ZIP extraction is incomplete.'}
+    return $root
+}
+
+function Read-FlutterVersion([string]$Output) {
+    $json=[regex]::Match($Output,'(?ms)^\s*(\{\s*"frameworkVersion".*\})\s*$')
+    if(-not $json.Success){throw 'Flutter did not return valid machine version information.'}
+    return $json.Groups[1].Value | ConvertFrom-Json
 }

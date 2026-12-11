@@ -1,4 +1,4 @@
-# Offline Windows setup regression checks; no actual installs or IDE changes.
+﻿# Offline Windows setup regression checks; no actual installs or IDE changes.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'windows_setup_lib.ps1')
 $repo = Split-Path $PSScriptRoot -Parent
@@ -9,7 +9,7 @@ foreach ($name in @('windows_setup.ps1','windows_setup_lib.ps1')) { Copy-Item -L
 Copy-Item -LiteralPath (Join-Path $repo 'START_HERE.bat') -Destination $fixture
 Write-Utf8 (Join-Path $app 'pubspec.lock') 'fixture lock'
 Write-Utf8 (Join-Path $studio 'bin\studio64.exe') 'fixture'
-Write-Utf8 (Join-Path $studio 'jbr\bin\java.exe') 'fixture'
+Add-Type -TypeDefinition 'public class SetupJvmFixture { public static void Main(string[] args) { System.Console.WriteLine("openjdk version 21.0.1"); } }' -OutputAssembly (Join-Path $studio 'jbr\bin\java.exe') -OutputType ConsoleApplication
 Write-Utf8 (Join-Path $studio 'jbr\release') 'JAVA_VERSION="21.0.1"'
 Write-Utf8 (Join-Path $studio 'product-info.json') '{"dataDirectoryName":"AndroidStudioFixture"}'
 Write-Utf8 (Join-Path $sdk 'bin\cache\flutter.version.json') '{"frameworkVersion":"3.47.9"}'
@@ -26,11 +26,31 @@ foreach ($name in @('windows_setup.ps1','windows_setup_lib.ps1')) { [void][Manag
 $bat=Join-Path $sdk 'bin\flutter.bat'
 $flutterStub=('@echo off'+"`r`n"+'if "%~2"=="--version" (echo {"frameworkVersion":"3.47.9"} & exit /b 0)'+"`r`n"+'if "%~2"=="build" (mkdir build\app\outputs\flutter-apk 2>nul & echo fixture>build\app\outputs\flutter-apk\app-debug.apk)'+"`r`n"+'exit /b 0'+"`r`n")
 Write-Utf8 $bat $flutterStub
+$noisy=Join-Path $fixture 'first-start.bat'
+Write-Utf8 $noisy ('@echo off'+"`r`n"+'echo Building flutter tool... {bootstrap} 1>&2'+"`r`n"+'echo {"frameworkVersion":"3.47.9","channel":"stable"}'+"`r`n"+'exit /b 0'+"`r`n")
+$machine=Invoke-Tool $noisy @() -Capture
+Assert ((Read-FlutterVersion $machine).frameworkVersion -eq '3.47.9') 'first SDK startup stderr does not corrupt machine JSON'
+Reject { Read-FlutterVersion 'Building flutter tool... {bootstrap}' } 'startup text alone cannot pass version validation'
 Assert ((Resolve-FlutterPath $sdk) -eq $sdk) 'SDK path with spaces resolves'
 Write-Utf8 (Join-Path $sdk 'bin\cache\flutter.version.json') '{"frameworkVersion":"3.50.0"}'
 Reject { Find-Flutter $sdk $app $tools @{} } 'incompatible Flutter rejected'
 Write-Utf8 (Join-Path $sdk 'bin\cache\flutter.version.json') '{"frameworkVersion":"3.47.9"}'
 Reject { Find-Studio (Join-Path $fixture 'absent') } 'explicit missing IDE does not silently use another install'
+$jdk=Get-JdkInfo (Join-Path $studio 'jbr')
+Assert ($jdk.Major -eq 21) 'JDK must actually launch successfully'
+Write-Utf8 (Join-Path $studio 'jre\release') 'JAVA_VERSION="21.0.1"'
+[IO.Directory]::CreateDirectory((Join-Path $studio 'jre\bin')) | Out-Null
+Copy-Item -LiteralPath (Join-Path $studio 'jbr\bin\java.exe') -Destination (Join-Path $studio 'jre\bin\java.exe')
+Remove-Item -LiteralPath (Join-Path $studio 'jbr\bin\java.exe')
+Assert ((Find-Jdk $studio $tools 17 25 -Isolated).Root -eq (Join-Path $studio 'jre')) 'legacy jre layout works without a jbr directory'
+$result=Run-Setup @('-Check')
+Assert ($result.Output -match 'Runnable build JDK:') 'read-only check reports Java detection'
+Copy-Item -LiteralPath (Join-Path $studio 'jre\bin\java.exe') -Destination (Join-Path $studio 'jbr\bin\java.exe')
+$broken=Join-Path $fixture 'broken-jdk'
+Write-Utf8 (Join-Path $broken 'release') 'JAVA_VERSION="21.0.1"'
+Assert (-not (Get-JdkInfo $broken)) 'metadata alone cannot pass as an installed JDK'
+$setupSource=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'windows_setup.ps1') -Raw
+Assert ($setupSource -match 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json' -and $setupSource -notmatch 'releases/releases/releases_windows') 'first-install Flutter index URL has no duplicated directory'
 Assert (@(Get-MissingAndroidPackages $android).Count -eq 4) 'missing SDK packages reported'
 foreach ($marker in @('platform-tools\adb.exe','platforms\android-36\android.jar','build-tools\36.0.0\aapt2.exe','ndk\28.2.13676358\source.properties')) { Write-Utf8 (Join-Path $android $marker) 'fixture' }
 Assert (@(Get-MissingAndroidPackages $android).Count -eq 0) 'installed pinned SDK packages reused'
@@ -65,7 +85,7 @@ $manager=Join-Path $android 'cmdline-tools\latest\bin\sdkmanager.bat'
 Write-Utf8 $manager ('@echo off'+"`r`n"+'echo first=%~1'+"`r`n"+'echo second=%~2'+"`r`n"+'exit /b 0'+"`r`n")
 $result=Run-Setup @('-Preview','-NoOpen')
 Assert ($result.Code -eq 0 -and $result.Output -match 'Debug build passed') 'complete preview preparation runs with simulated tools'
-Assert ($result.Output -match 'second=--licenses') 'SDK root and license options passed separately'
+Assert ($setupSource -match '\+ \$missing\) -Interactive' -and $setupSource -notmatch "'--licenses'") 'required-package licenses retain a direct interactive console'
 Assert (-not (Test-Path (Join-Path $app 'config\app_config.local.json'))) 'preview does not fabricate backend credentials'
 $result=Run-Setup @('-ConfigPath',$config,'-NoOpen')
 Assert ($result.Code -eq 0 -and (Test-Path (Join-Path $app 'config\app_config.local.json'))) 'client config import and repeat setup succeed'

@@ -3,6 +3,43 @@
 All project paths below are relative to the repository or the opened `app` folder.
 Use SDK locations belonging to your own computer.
 
+## Windows setup assistant
+
+On Windows 10/11 x64, extract the **whole repository ZIP**, then double-click
+**START_HERE.bat** in the repository root. Keep `scripts` and `app` beside it.
+No author-specific installation folder is required.
+
+1. Press Enter for a UI preview, or type **I** and choose a client configuration
+   JSON supplied by your project maintainer. Preview cannot sign in to Supabase.
+2. Review and accept the Android Studio/Android SDK license prompts when shown.
+   Allow time for several gigabytes of official tools and first-build dependencies.
+3. The assistant installs missing tools, restores locked packages, builds a Debug
+   APK, then opens the `app` project in Android Studio. Select **UniServe Ready**,
+   choose an Android device and press **Run**.
+
+The first build can also install additional SDK platforms/CMake required by
+individual plugins after you accept their licenses.
+
+It uses official, checksum-verified Git, Android Studio, Flutter and Android
+command-line-tool archives. It checks that Java actually launches, supports both
+`jbr` and older `jre` IDE layouts, and installs a separate Java runtime if needed.
+WinGet is not required. Tools and a separate IDE profile are stored under your
+Windows user account; the helper generates this computer's SDK paths and project
+settings. It does not publish or create backend credentials.
+
+If preparation fails, the window keeps the error visible. Correct the reported
+issue and rerun; completed downloads are reused. Logs are in
+`app/.local/setup/`. The generated `state.json` records selected local tool paths.
+Running `START_HERE.bat -Check` performs a read-only preflight. For a repeatable
+isolated tool/profile/cache installation, use `START_HERE.bat -Isolated`.
+
+The assistant does not silently accept licenses, enable hardware virtualization,
+create Supabase accounts, or authorize a phone. A physical phone still needs USB
+debugging permission. Alternatively, `START_HERE.bat -WithEmulator` prepares an
+emulator when supported hardware acceleration is available. Internet access and
+sufficient disk space remain necessary; downloads can be blocked by a proxy or
+firewall.
+
 ## Manual Android Studio setup
 
 ### 1. Install the tools
