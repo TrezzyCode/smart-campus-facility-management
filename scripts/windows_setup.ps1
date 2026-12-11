@@ -127,6 +127,11 @@ try {
         $versionText = Invoke-Tool $flutterCommand @('--suppress-analytics','--version','--machine') -Capture
         $version = Read-FlutterVersion $versionText
         if ($version.frameworkVersion -ne $script:FlutterVersion) { throw 'Flutter version mismatch. The project requires exactly 3.47.9.' }
+        if ($configured) {
+            Write-Host 'Checking imported Supabase project connection (no credentials are printed)...'
+            $dartCommand=Join-Path $flutter 'bin\cache\dart-sdk\bin\dart.exe'
+            Invoke-Tool $dartCommand @((Join-Path $app 'tools\verify_supabase_connection.dart'),$configTarget)
+        }
         $userSettings = Join-Path $env:USERPROFILE '.flutter_settings'
         $settingsBackup = Join-Path $local 'flutter-settings.previous.json'
         if ((Test-Path -LiteralPath $userSettings) -and -not (Test-Path -LiteralPath $settingsBackup)) { Copy-Item -LiteralPath $userSettings -Destination $settingsBackup }

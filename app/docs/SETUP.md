@@ -17,6 +17,23 @@ No author-specific installation folder is required.
    APK, then opens the `app` project in Android Studio. Select **UniServe Ready**,
    choose an Android device and press **Run**.
 
+### Connect another computer to the existing backend
+
+Copy `app/config/app_config.local.json` from the working computer separately from
+GitHub, using a private transfer. This project-specific JSON contains the existing
+Project URL and client Publishable key; it is not a Firebase service account or
+a database password. Import it by typing **I** in the assistant's initial prompt,
+or place it directly at `app/config/app_config.local.json` before launching the
+assistant. Do not press Enter for preview when you want real sign-in.
+
+After Flutter is available, configured setup automatically makes a read-only
+Supabase Auth connection check. Look for **Supabase project connection succeeded.**
+An unreachable project or rejected key stops setup before it claims readiness.
+This verifies network access and key acceptance, not a user's email/password.
+Use an existing active account on that same project after launching the Android
+app. No new Supabase project, SQL reinstall or backend running on the original
+computer is required. Firebase configuration is separate and optional for push.
+
 The first build can also install additional SDK platforms/CMake required by
 individual plugins after you accept their licenses.
 

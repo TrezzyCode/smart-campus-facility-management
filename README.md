@@ -28,7 +28,8 @@ the verified build target; iOS packaging has not been configured in this reposit
 
 **Windows shortcut:** extract the entire repository and double-click
 **START_HERE.bat**. Choose preview or import your own backend JSON, review license
-prompts, and let it prepare tools, build a Debug APK and open Android Studio.
+prompts, and let it prepare tools, check the imported Supabase connection, build
+a Debug APK and open Android Studio.
 Then choose a device and run **UniServe Ready**. See the
 [setup assistant guide](app/docs/SETUP.md#windows-setup-assistant).
 
@@ -120,7 +121,7 @@ signing key; store distribution requires your own private release signing setup.
 - [Security and configuration](SECURITY.md)
 
 The application was checked with 144 Flutter tests and clean-source Debug/Release
-builds. The Windows assistant passed 37 setup regression checks and a real isolated
+builds. The Windows assistant passed 39 setup regression checks and a real isolated
 installation of Git, Android Studio, Flutter, Android SDK and IDE plugins. A fresh
 pub/Gradle cache produced a Debug APK, and the actual IDE opened the project with
 **UniServe Ready** selected. Official installer archives were cached; installed

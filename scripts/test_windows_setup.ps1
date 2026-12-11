@@ -10,6 +10,8 @@ Copy-Item -LiteralPath (Join-Path $repo 'START_HERE.bat') -Destination $fixture
 Write-Utf8 (Join-Path $app 'pubspec.lock') 'fixture lock'
 Write-Utf8 (Join-Path $studio 'bin\studio64.exe') 'fixture'
 Add-Type -TypeDefinition 'public class SetupJvmFixture { public static void Main(string[] args) { System.Console.WriteLine("openjdk version 21.0.1"); } }' -OutputAssembly (Join-Path $studio 'jbr\bin\java.exe') -OutputType ConsoleApplication
+[IO.Directory]::CreateDirectory((Join-Path $sdk 'bin\cache\dart-sdk\bin')) | Out-Null
+Add-Type -TypeDefinition 'public class SetupDartFixture { public static int Main(string[] args) { if (args.Length != 2 || !args[0].EndsWith("verify_supabase_connection.dart")) return 12; if (System.Environment.GetEnvironmentVariable("UNISERVE_SETUP_TEST_AUTH_FAIL") == "1") return 13; System.Console.WriteLine("backend connectivity fixture invoked"); return 0; } }' -OutputAssembly (Join-Path $sdk 'bin\cache\dart-sdk\bin\dart.exe') -OutputType ConsoleApplication
 Write-Utf8 (Join-Path $studio 'jbr\release') 'JAVA_VERSION="21.0.1"'
 Write-Utf8 (Join-Path $studio 'product-info.json') '{"dataDirectoryName":"AndroidStudioFixture"}'
 Write-Utf8 (Join-Path $sdk 'bin\cache\flutter.version.json') '{"frameworkVersion":"3.47.9"}'
@@ -89,6 +91,13 @@ Assert ($setupSource -match '\+ \$missing\) -Interactive' -and $setupSource -not
 Assert (-not (Test-Path (Join-Path $app 'config\app_config.local.json'))) 'preview does not fabricate backend credentials'
 $result=Run-Setup @('-ConfigPath',$config,'-NoOpen')
 Assert ($result.Code -eq 0 -and (Test-Path (Join-Path $app 'config\app_config.local.json'))) 'client config import and repeat setup succeed'
+Assert ($result.Output -match 'backend connectivity fixture invoked') 'configured setup performs backend connectivity check'
+$previousFailure=$env:UNISERVE_SETUP_TEST_AUTH_FAIL
+try {
+    $env:UNISERVE_SETUP_TEST_AUTH_FAIL='1'
+    $failedBackend=Run-Setup @('-ConfigPath',$config,'-NoOpen')
+    Assert ($failedBackend.Code -ne 0 -and $failedBackend.Output -match 'exit 13' -and $failedBackend.Output -notmatch 'Debug build passed') 'failed backend check prevents a misleading ready result'
+} finally { $env:UNISERVE_SETUP_TEST_AUTH_FAIL=$previousFailure }
 $originalTool=(Get-Command Invoke-Tool).ScriptBlock
 $script:pluginFixture=Join-Path $fixture 'fresh-profile'
 $script:pluginArguments=$null
