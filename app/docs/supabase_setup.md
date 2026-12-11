@@ -1,9 +1,23 @@
 # Supabase setup
 
+## Use an already configured UniServe project
+
+Request its Project URL and client Publishable key from the maintainer and enter
+them in `config/app_config.local.json`. Obtain a confirmed test account on that
+same project. Every computer connects to the same cloud database; no original PC
+path or local database server is needed. Skip SQL installation for this option.
+
+From the `app` folder, run `dart run tools/verify_supabase_connection.dart` to
+check network access and key acceptance without exposing the key. Then select
+the shared **UniServe** configuration in Android Studio and run it.
+
+## Create a new project
+
 1. Create your own Supabase project. Enable Email/Password under Authentication.
-2. In SQL Editor, execute every file in `supabase/migrations/` in filename order,
-   001 through 033. Keep the migration history: later files intentionally replace
-   earlier functions and policies. Existing deployments apply only missing files.
+2. For a **new, empty project**, execute [`supabase/fresh_install.sql`](../supabase/fresh_install.sql)
+   in SQL Editor. It combines migrations 001–033 in filename order. Alternatively,
+   execute the individual migration files in that order. Existing deployments use
+   **only missing migrations**, not the fresh-install bundle.
 3. Create users in Authentication. The profile trigger creates their profile rows.
    New users default to Student. As the project owner, use SQL Editor to assign
    `staff` or `admin` only to accounts you control, for example:

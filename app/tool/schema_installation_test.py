@@ -5,11 +5,13 @@ Auth and Storage service behavior is not simulated; this verifies SQL installati
 order and real database permissions/functions.
 """
 from pathlib import Path
+import argparse
 import tempfile
 from attendance_db_test import BIN, M, run
 
 
 def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--install-file',type=Path);args=parser.parse_args()
     scratch=Path(tempfile.mkdtemp(prefix='uniserve-schema-pg-'));started=False;checks=0
     try:
         run([BIN/'initdb.exe','-D',scratch/'data','-U','postgres','-A','trust','--encoding=UTF8','--locale=C'])
@@ -32,8 +34,11 @@ $$ select (string_to_array($1,'/'))[1:array_length(string_to_array($1,'/'),1)-1]
 grant usage on schema public,auth,storage to anon,authenticated,service_role;
 create publication supabase_realtime;
 """)
-        for migration in sorted(M.glob('*.sql')):
-            run(psql+['-f',migration]);print('INSTALLED',migration.name,flush=True)
+        if args.install_file:
+            run(psql+['-f',args.install_file.resolve()]);print('INSTALLED BUNDLE',args.install_file.name,flush=True)
+        else:
+            for migration in sorted(M.glob('*.sql')):
+                run(psql+['-f',migration]);print('INSTALLED',migration.name,flush=True)
         latest=next(M.glob('*0033*.sql'));run(psql+['-f',latest])
         def uid(n):return f'00000000-0000-0000-0000-{n:012d}'
         def user(n,query,role='authenticated'):
